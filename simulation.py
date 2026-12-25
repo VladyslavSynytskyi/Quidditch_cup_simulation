@@ -196,12 +196,14 @@ def simulate_match(team1, team2, time_limit = None):
             if random.random() < 0.20:  # 20% chance
                 timeout_count += 1
                 # Who calls it?
-                if team1_score < team2_score and random.random() < 0.75:
-                    calling_team, other_team = team1_sim, team2_sim
-                elif team2_score == team1_score: # tie
+                if team1_score == team2_score:  # tie
                     calling_team, other_team = random.choice([(team1_sim, team2_sim), (team2_sim, team1_sim)])
-                else:  
-                    calling_team, other_team = team2_sim, team1_sim
+                else:
+                    trailing, leading = (team1_sim, team2_sim) if team1_score < team2_score else (team2_sim, team1_sim)
+                    if random.random() < 0.75:
+                        calling_team, other_team = trailing, leading
+                    else:
+                        calling_team, other_team = leading, trailing
 
                 # How long for each team's boost (random independently)
                 call_team_duration = random.randint(5, 10)
