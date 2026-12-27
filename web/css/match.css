@@ -83,7 +83,6 @@ h1 span {
 }
 .team { grid-area: 1 / 1 / 5; }
 #score + .team { grid-column: 3; }
-.team img { display: block; margin: auto; filter: drop-shadow(0 6px 6px #00181260); }
 .team h2 { font-size: clamp(1.7rem, 3vw, 2.3rem); margin-top: .65rem; line-height: 1.12; }
 #score {
   grid-area: 2 / 2;
@@ -254,7 +253,7 @@ dialog {
 dialog::backdrop { background: #031c20ad; }
 @media (max-width: 900px) {
   #score { font-size: 5vw; }
-  .team img { width: 80px; height: auto; }
+  .team .badge { width: 80px; }
   .team h2 { text-shadow: 0 2px 6px #032121; }
   .columns { gap: .85rem; }
   .card-heading { padding-inline: 1rem; }
@@ -275,7 +274,7 @@ dialog::backdrop { background: #031c20ad; }
   .eyebrow { grid-area: 1 / 1 / 2 / 4; margin-bottom: 1rem; font-size: .68rem; }
   .team { grid-row: 2; }
   .team h2 { font-size: clamp(1.04rem, 4vw, 1.5rem); }
-  .team img { width: clamp(58px, 15vw, 80px); }
+  .team .badge { width: clamp(58px, 15vw, 80px); }
   #score { font-size: 5.6vw; }
   #score.versus { font-size: 2.1rem; }
   #outcome { grid-area: 3 / 1 / 4 / 4; font-size: .83rem; margin-top: 1rem; }

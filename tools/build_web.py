@@ -13,8 +13,8 @@ OUTPUT = ROOT / "dist" / "quidditch-cup.zip"
 def build(output=OUTPUT):
     """Keep the same relative URLs as a checkout, even under a project subpath."""
     engine_files = json.loads((ROOT / MANIFEST).read_text(encoding="utf-8"))
-    files = {MANIFEST, "web/index.html", *engine_files}
-    for pattern in ("web/js/*.js", "web/css/*.css", "web/assets/*.svg"):
+    files = {MANIFEST, "web/index.html", "web/assets/flags/LICENSE.txt", *engine_files}
+    for pattern in ("web/js/*.js", "web/css/*.css", "web/assets/**/*.svg"):
         files.update(path.relative_to(ROOT).as_posix() for path in ROOT.glob(pattern))
 
     for name in files:

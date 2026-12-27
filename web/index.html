@@ -7,6 +7,7 @@
   <title>Quidditch Cup Simulator</title>
   <link rel="icon" href="assets/cup.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/badge.css">
   <link rel="stylesheet" href="css/match.css">
   <script defer src="js/playback.js"></script>
   <script defer src="js/identity.js"></script>
@@ -50,12 +51,12 @@
       <div class="fixture">
         <p id="phase" class="eyebrow">Exhibition match</p>
         <div class="team">
-          <img id="home-badge" alt="" width="106" height="120">
+          <span class="badge"><img id="home-badge" alt="" width="106" height="120"></span>
           <h2 id="home"></h2>
         </div>
         <div id="score" class="versus" aria-live="polite">vs</div>
         <div class="team">
-          <img id="away-badge" alt="" width="106" height="120">
+          <span class="badge"><img id="away-badge" alt="" width="106" height="120"></span>
           <h2 id="away"></h2>
         </div>
         <p id="outcome" role="status" hidden></p>

@@ -58,9 +58,25 @@ async function run() {
   const catalogue = [{ id: "country:KOR", name: "South Korea" }, { id: "country:DNK", name: "Denmark" }];
   check(identify({ name: "Danmark", catalogueId: "country:DNK" }, catalogue).badge === "assets/denmark.svg",
         "Badge selection follows the ID even when a team is renamed");
-  check(identify({ name: "Denmark", catalogueId: null }, catalogue).id === null &&
-        identify({ name: "Unknown" }, catalogue).badge === "assets/cup.svg",
+  const custom = identify({ name: "Denmark", catalogueId: null }, catalogue);
+  check(custom.id === null && custom.badge === "assets/neutral.svg" &&
+        identify({ name: "Unknown" }, catalogue).badge === custom.badge,
         "Custom and unknown teams can use a neutral badge");
+  const frame = app.contentDocument.createElement("span");
+  const image = app.contentDocument.createElement("img");
+  frame.append(image);
+  const showBadge = app.contentWindow.showBadge;
+  for (const [id, file] of [["country:JPN", "flags/JPN"], ["house:ravenclaw", "houses/ravenclaw"]]) {
+    showBadge(image, identify({ catalogueId: id }, [{ id }]));
+    await image.decode();
+    check(image.src.endsWith("/assets/" + file + ".svg") && frame.classList.contains("framed"),
+          "Local framed artwork loads for " + id);
+  }
+  showBadge(image, identify({ name: "Denmark" }, catalogue));
+  image.dispatchEvent(new Event("error"));
+  await image.decode();
+  check(image.src.endsWith("/assets/neutral.svg") && image.onerror === null &&
+        frame.classList.contains("framed"), "Missing artwork falls back once to the neutral shield");
   check(get("speed").value === "1", "Playback defaults to 1×");
   await play();
   check(get("score").textContent === "0 – 0" && !find(".event").length, "No early score or highlights");

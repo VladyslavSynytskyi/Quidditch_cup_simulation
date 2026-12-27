@@ -5,11 +5,35 @@ import tempfile
 import unittest
 from pathlib import Path
 from zipfile import ZipFile
+from xml.etree import ElementTree
 
+from engine.catalogue import load_catalogue
 from tools.build_web import build
 
 
 class WebPackageTests(unittest.TestCase):
+    def test_badges_cover_the_catalogue_in_the_archive(self):
+        shields = {"country:DNK": "denmark.svg", "country:KOR": "korea.svg"}
+        folders = {"country": "flags", "house": "houses"}
+        expected = {"field.svg", "shield.svg", "neutral.svg"}
+        for entry in load_catalogue():
+            filename = entry.id.split(":")[1] + ".svg"
+            expected.add(shields.get(entry.id, folders[entry.kind] + "/" + filename))
+
+        with tempfile.TemporaryDirectory() as folder:
+            with ZipFile(build(Path(folder) / "preview.zip")) as archive:
+                self.assertIn("web/css/badge.css", archive.namelist())
+                self.assertIn(b"Panayiotis Lipiridis", archive.read("web/assets/flags/LICENSE.txt"))
+                for name in sorted(expected):
+                    with self.subTest(asset=name):
+                        svg = ElementTree.fromstring(archive.read("web/assets/" + name))
+                        self.assertEqual(svg.tag, "{http://www.w3.org/2000/svg}svg")
+                        self.assertIn("viewBox", svg.attrib)
+                for code, source in {"NFK": "mp", "ENG": "gb-eng", "SCT": "gb-sct",
+                                     "NIR": "gb-nir", "WLS": "gb-wls", "COD": "cd", "COG": "cg"}.items():
+                    svg = ElementTree.fromstring(archive.read(f"web/assets/flags/{code}.svg"))
+                    self.assertEqual(svg.get("id"), "flag-icons-" + source)
+
     def test_static_host_entry_and_required_files(self):
         with tempfile.TemporaryDirectory() as folder:
             path = build(Path(folder) / "preview.zip")

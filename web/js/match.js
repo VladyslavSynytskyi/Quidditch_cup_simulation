@@ -49,7 +49,7 @@ const matchView = (() => {
   function showTeam(side, team, catalogue) {
     const identity = teamIdentity(team, catalogue);
     get(side).textContent = team.name;
-    get(side + "-badge").src = identity.badge;
+    showBadge(get(side + "-badge"), identity);
   }
 
   function prepare([home, away], catalogue) {

@@ -104,6 +104,10 @@ and look for **All checks passed**.
   the real worker and engine, play a match, compare its replay, run five
   rematches and check the layout at 1280 and 375 pixels wide.
 
+Open the [badge gallery](http://127.0.0.1:8000/tests/badges.html) to inspect
+the four house emblems, the custom team shield and every country badge.
+The gallery checks that the browser can decode each image.
+
 ## Project Structure
 
 - `models.py` – Definitions of `Player` and `Team` with helper functions for random creation.
@@ -133,8 +137,31 @@ three-letter codes, such as `country:DNK`. Houses use IDs such as
 `house:ravenclaw`. Loading the catalogue generates no players or matches.
 
 The browser still opens the Denmark and South Korea fixture. It matches
-existing rosters by exact name and looks up the badge by ID. Teams without
-dedicated artwork use the cup symbol. Saved roster files stay unchanged.
+existing rosters by exact name and looks up the badge by ID. Custom teams
+and missing images use a neutral winged ball shield. Saved roster files
+stay unchanged.
+
+### Badge artwork
+
+Denmark and South Korea retain their original shields. The remaining 235
+country and territory flags are bundled locally from
+[flag-icons 7.10.0](https://github.com/lipis/flag-icons)
+under its [MIT license](web/assets/flags/LICENSE.txt). The four original
+house illustrations live in `web/assets/houses/`. The simulator only
+requests the badges it displays.
+
+To refresh the bundled flags, download the
+[flag-icons archive](https://registry.npmjs.org/flag-icons/-/flag-icons-7.10.0.tgz)
+to `dist/` and run the following command from the project root.
+
+```bash
+python -m tools.import_flags dist/flag-icons-7.10.0.tgz
+```
+
+The importer matches territory names and saves each SVG under the project's
+three-letter code. For example, the CSV uses `NFK` for the Northern Mariana
+Islands, so `NFK.svg` contains the upstream `mp` flag. The normal build
+uses the checked-in assets and needs no download.
 
 ## Running a tournament without the CLI
 
