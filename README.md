@@ -23,16 +23,18 @@ Follow the menu prompts to create teams, save/load them, simulate matches, or st
 
 ### Browser preview
 
-The preview checks that Python can start in a background worker. Match simulation
-is currently available through the CLI. From the repository root, run
+The browser preview runs Denmark vs South Korea with the same Python match
+engine and `DenSKo.json` rosters as the CLI. From the repository root, run
 
 ```bash
 python -m http.server 8000 --bind 127.0.0.1
 ```
 
 Open [the local preview](http://127.0.0.1:8000/web/) in a modern browser.
-The worker downloads Pyodide from `cdn.jsdelivr.net` and runs Python to report
-its version. A successful startup shows **Ready** and three checkmarks.
+The worker downloads Pyodide from `cdn.jsdelivr.net` and loads the engine
+and rosters from the project. Once **Ready** appears, select **Simulate match**.
+Expand **View match JSON** to inspect the full result, statistics and events.
+**Simulate again** runs a fresh match with the same teams.
 If the download fails, check your connection and select **Try again**.
 Press Ctrl+C in the terminal to stop the server.
 

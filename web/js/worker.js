@@ -1,17 +1,35 @@
-// Keep the runtime in this worker for subsequent simulation requests.
+import { loadEngine } from "./engine.js";
+
 const runtimeURL = "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/";
-let runtime;
+let engine;
+let initializing = false;
 
 self.onmessage = async ({ data }) => {
-  if (data.type !== "init" || runtime) return;
+  if (data.type === "simulate" && engine) {
+    try {
+      self.postMessage({ type: "result", result: engine.simulate() });
+    } catch (error) {
+      console.error("Match simulation failed", error);
+      self.postMessage({ type: "error", phase: "match" });
+    }
+    return;
+  }
+  if (data.type !== "init" || initializing || engine) return;
+  initializing = true;
   self.postMessage({ type: "connected" });
+  let phase = "python";
   try {
     const { loadPyodide } = await import(runtimeURL + "pyodide.mjs");
-    runtime = await loadPyodide({ indexURL: runtimeURL });
+    const runtime = await loadPyodide({ indexURL: runtimeURL });
     const pythonVersion = runtime.runPython("import sys\nsys.version.split()[0]");
-    self.postMessage({ type: "ready", pythonVersion });
+    self.postMessage({ type: "python", pythonVersion });
+    phase = "engine";
+    engine = await loadEngine(runtime);
+    self.postMessage({ type: "ready", teams: engine.teams });
   } catch (error) {
-    console.error("Python startup failed", error);
-    self.postMessage({ type: "error" });
+    console.error("Startup failed", error);
+    self.postMessage({ type: "error", phase });
+  } finally {
+    initializing = false;
   }
 };

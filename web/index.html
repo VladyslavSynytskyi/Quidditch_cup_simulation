@@ -21,9 +21,17 @@
         <li id="browser">Browser</li>
         <li id="worker">Background worker</li>
         <li id="python">Python runtime</li>
+        <li id="engine">Match engine</li>
       </ol>
+      <p id="fixture" hidden></p>
+      <output id="score" hidden></output>
       <p id="message" aria-live="polite"></p>
+      <button id="simulate" hidden>Simulate match</button>
       <button id="retry" hidden>Try again</button>
+      <details id="report" hidden>
+        <summary>View match JSON</summary>
+        <pre id="result" tabindex="0" aria-label="Full match result"></pre>
+      </details>
       <noscript>Enable JavaScript to run the simulator.</noscript>
     </section>
   </main>
