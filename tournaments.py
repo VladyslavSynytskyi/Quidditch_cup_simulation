@@ -2,7 +2,7 @@ import csv
 import random
 from collections import defaultdict
 from models import create_random_team
-from simulation import simulate_match
+from cli.matches import simulate_match
 
 TEAM_NAMES = ["Gryffindor", "Slytherin", "Hufflepuff", "Ravenclaw"]
 

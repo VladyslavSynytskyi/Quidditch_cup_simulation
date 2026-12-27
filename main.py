@@ -1,7 +1,7 @@
 import random
 import json
 from models import Player, Team, create_random_team
-from simulation import simulate_match
+from cli.matches import simulate_match
 from tournaments import tournament_4_teams, run_tournament
 
 def save_teams(teams):

@@ -32,7 +32,10 @@ To simulate a Hogwarts House Cup:
 ## Project Structure
 
 - `models.py` – Definitions of `Player` and `Team` with helper functions for random creation.
-- `simulation.py` – Core logic for simulating a match including weather effects and special events.
+- `engine/simulation.py` – `simulate_match_detailed()` runs a match silently and returns a `MatchResult`.
+- `results.py` – Match results, statistics and ordered events for playback.
+- `cli/matches.py` – `simulate_match()` plays and reports a fresh match. `print_match_result(result)` displays an existing result without rerunning it.
+- `simulation.py` – Preserves the original imports for existing callers.
 - `random_factors.py` – Implements the random factors that modify player skills and match flow.
 - `tournaments.py` – Functions for four-team and World Cup style tournaments.
 - `world_population.csv` – Country data used to randomly select teams for large tournaments.
