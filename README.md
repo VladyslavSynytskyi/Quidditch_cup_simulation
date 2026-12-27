@@ -33,8 +33,11 @@ using the same engine as the CLI.
 Start with Denmark and South Korea or select **Change team** on either side.
 Browse **Countries** or **Houses**, search by name, or enter a three-letter
 code such as `JPN` and press Enter. You can play a house against a country.
-**Random matchup** picks two new teams so you can review their lineups
-before kickoff.
+**Random team** picks a replacement from the current search results and
+filter, keeping the other side's lineup intact. For example, choose
+**Houses** and then **Random team** for a surprise house opponent.
+**Random matchup** picks two new teams before kickoff or at full time.
+You can review the new lineups before starting the match.
 
 Denmark and South Korea use the saved lineups from `DenSKo.json`. The
 simulator generates seven players for each other team the first time you
@@ -54,8 +57,9 @@ Open **Conditions** to see how weather, injuries and other
 factors affected the match, or **Lineups** to review base skills.
 At full time, **Replay** shows the same match again without rerunning the
 engine. **Rematch** generates a new match with the same teams. To set up
-another fixture, select **Change team** at full time. Choosing a replacement
-clears the last report and replay. Closing the picker keeps both.
+another fixture, select **Change team** or **Random matchup** at full time.
+Changing either team clears the last report and replay. Closing the picker
+keeps both.
 
 If startup fails, check that you opened the HTTP link and that the server
 can access both `web/` and `engine/`. Opening `index.html` directly from disk

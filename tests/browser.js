@@ -68,8 +68,10 @@ async function checkPicker() {
   filter("country");
   check(options.childElementCount === 237, "Country filter includes every territory");
   query("no-such-country");
-  check(!options.querySelector("button") && options.textContent.includes("No teams"),
-        "An empty search explains how to recover");
+  check(!options.querySelector("button") && options.textContent.includes("No teams") &&
+        get("random-team").disabled, "An empty search explains how to recover and disables random selection");
+  query("South Korea");
+  check(get("random-team").disabled, "Random selection cannot choose the opponent");
   get("picker").querySelector("form button").click();
   check(!get("picker").open && report() === previous && !get("replay").hidden,
         "Cancelling selection keeps the report and replay");
@@ -101,16 +103,41 @@ async function checkPicker() {
   get("replay").click();
   get("skip").click();
   check(report() === selectedReport, "The selected fixture replays exactly");
+  const awayLineup = find(".roster.away")[0].textContent;
+  get("change-home").click();
+  filter("house");
+  get("random-team").click();
+  await selected();
+  check(["Gryffindor", "Slytherin", "Hufflepuff"].includes(get("home").textContent) &&
+        find(".roster.away")[0].textContent === awayLineup && get("replay").hidden,
+        "Random house at full time changes only the home team");
+  const homeLineup = find(".roster.home")[0].textContent;
+  get("change-away").click();
+  query("JPN");
+  get("random-team").click();
+  await selected();
+  check(get("away").textContent === "Japan" && find(".roster.home")[0].textContent === homeLineup,
+        "Random away team respects search and leaves the home lineup intact");
   get("change-home").click();
   option("country:VCT").click();
   await selected();
   check(app.contentDocument.documentElement.scrollWidth <= app.clientWidth,
         "Long team names fit a mobile viewport");
+  await play();
+  get("skip").click();
+  check(["replay", "simulate", "shuffle"].every(id => get(id).getClientRects().length && !get(id).disabled),
+        "Full time offers replay, rematch and a new random matchup");
   get("shuffle").click();
   await selected();
   const pair = [get("home").textContent, get("away").textContent];
-  check(pair[0] !== pair[1] && pair.every(name => !["Saint Vincent and the Grenadines", "Canada"].includes(name)) &&
-        find(".player").length === 14, "Random matchup picks two different new teams");
+  check(pair[0] !== pair[1] && pair.every(name => !["Saint Vincent and the Grenadines", "Japan"].includes(name)) &&
+        find(".player").length === 14 && !get("lineups").hidden && get("replay").hidden &&
+        !find(".event").length && get("score").textContent === "vs",
+        "Full-time shuffle replaces both teams and shows the new lineups before kickoff");
+  get("shuffle").click();
+  await selected();
+  check(!pair.includes(get("home").textContent) && !pair.includes(get("away").textContent),
+        "The new matchup can be shuffled again before kickoff");
 }
 
 async function run() {

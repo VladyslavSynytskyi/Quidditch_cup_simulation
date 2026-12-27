@@ -74,7 +74,7 @@
           <button id="simulate"><span aria-hidden="true"></span><b>Simulate match</b></button>
           <button id="shuffle">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M3 6h2q3 0 5 3m4 6q2 3 5 3h2m-3-3 3 3-3 3M3 18h2c6 0 8-12 14-12h2m-3-3 3 3-3 3"/>
+              <path id="shuffle-icon" d="M3 6h2q3 0 5 3m4 6q2 3 5 3h2m-3-3 3 3-3 3M3 18h2c6 0 8-12 14-12h2m-3-3 3 3-3 3"/>
             </svg>
             Random matchup
           </button>
@@ -151,10 +151,16 @@
           </svg>
           <input type="search" id="team-search" aria-label="Search teams" placeholder="Search by name or country code" autocomplete="off" autofocus>
         </label>
-        <div id="team-filters" role="group" aria-label="Team type">
+        <div id="team-filters" role="group" aria-label="Team choices">
           <button data-kind="all">All teams</button>
           <button data-kind="country">Countries</button>
           <button data-kind="house">Houses</button>
+          <button id="random-team" aria-label="Random team from these results">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <use href="#shuffle-icon"/>
+            </svg>
+            <span>Random<span> team</span></span>
+          </button>
         </div>
       </div>
       <div id="team-options"></div>

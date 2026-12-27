@@ -29,9 +29,9 @@
   transform: rotate(45deg);
 }
 .change-team:hover, #shuffle:hover { text-decoration: underline; text-underline-offset: .25em; }
-.fixture:has(#playback:not([hidden])) .change-team,
-#actions #replay:not([hidden]) ~ #shuffle { display: none; }
-#actions:has(#replay[hidden]) { flex-direction: column; gap: .15rem; }
+.fixture:has(#playback:not([hidden])) .change-team { display: none; }
+#actions { display: grid; grid-template-columns: auto auto; row-gap: .15rem; }
+#replay[hidden] + #simulate, #shuffle { grid-column: 1 / -1; }
 #selection-error { text-align: center; color: #a4263d; }
 
 #picker {
@@ -92,6 +92,20 @@ body:has(#picker[open]) { overflow: hidden; }
 }
 #team-filters button[aria-pressed=true] { border-color: #207160; color: var(--ink); }
 #team-filters button:hover { color: #207160; }
+#team-filters #random-team {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  margin-left: auto;
+  padding: .5rem .75rem;
+  border: 0;
+  border-radius: .45rem;
+  background: #e1efe6;
+  color: #145748;
+  white-space: nowrap;
+}
+#team-filters #random-team:enabled:hover { background: #cbe4d6; }
+#team-filters #random-team:disabled { cursor: default; opacity: .5; }
 #team-options {
   flex: 1;
   min-height: 0;
@@ -131,7 +145,7 @@ body:has(#picker[open]) { overflow: hidden; }
 #selection-note { text-align: right; }
 @media (max-width: 740px) {
   #match .change-team { padding-inline: 0; font-size: .78rem; }
-  #actions:has(#replay[hidden]) { margin-top: .5rem; }
+  #actions { margin-top: .5rem; }
 }
 @media (max-width: 540px) {
   #team-options { grid-template-columns: 1fr; padding: .45rem; }
@@ -139,6 +153,13 @@ body:has(#picker[open]) { overflow: hidden; }
   .picker-heading h2 { font-size: 1.5rem; }
   .picker-foot { padding: .7rem 1rem; font-size: .76rem; }
   #team-filters { justify-content: space-between; gap: .4rem; }
+  #team-filters button { font-size: .85rem; }
+  #team-filters #random-team { margin-left: 0; padding-inline: .5rem; }
+  #random-team span span { display: none; }
+}
+@media (max-width: 360px) {
+  #random-team svg { display: none; }
+  .picker-head { padding-inline: .65rem; }
 }
 @media (max-height: 450px) {
   #picker { height: 96dvh; }

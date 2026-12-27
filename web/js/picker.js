@@ -6,11 +6,13 @@ function createTeamPicker(onSelect) {
   const filters = dialog.querySelectorAll("[data-kind]");
   const options = document.getElementById("team-options");
   const changes = document.querySelectorAll(".change-team");
+  const randomTeam = document.getElementById("random-team");
   const shuffle = document.getElementById("shuffle");
   let catalogue;
   let ids;
   let side;
   let kind;
+  let candidates;
 
   function setTeams(teams, entries) {
     catalogue = entries;
@@ -49,6 +51,8 @@ function createTeamPicker(onSelect) {
     const matches = catalogue.filter(entry =>
       (kind === "all" || kind === entry.kind) &&
       (entry.name.toLowerCase().includes(query) || entry.id === code));
+    candidates = matches.filter(entry => !ids.includes(entry.id));
+    randomTeam.disabled = !candidates.length;
     // Put exact codes first even when they occur in other names (e.g. CAN).
     const exact = matches.findIndex(entry => entry.id === code || entry.name.toLowerCase() === query);
     if (exact > 0) matches.unshift(matches.splice(exact, 1)[0]);
@@ -88,23 +92,28 @@ function createTeamPicker(onSelect) {
       options.querySelector("button:enabled:is(:only-child, [data-exact])")?.click();
     }
   });
-  options.addEventListener("click", event => {
-    const button = event.target.closest("button:enabled");
-    if (!button) return;
+  function choose(id) {
     const next = [...ids];
-    next[side] = button.dataset.id;
+    next[side] = id;
     dialog.close();
     onSelect(next);
+  }
+
+  function draw(pool) {
+    return pool.splice(Math.floor(Math.random() * pool.length), 1)[0].id;
+  }
+
+  options.addEventListener("click", event => {
+    const button = event.target.closest("button:enabled");
+    if (button) choose(button.dataset.id);
   });
+  randomTeam.addEventListener("click", () => choose(draw(candidates)));
   dialog.addEventListener("close", () => {
     if (!dialog.open) options.replaceChildren();
   });
   shuffle.addEventListener("click", () => {
     const pool = catalogue.filter(entry => !ids.includes(entry.id));
-    function draw() {
-      return pool.splice(Math.floor(Math.random() * pool.length), 1)[0].id;
-    }
-    onSelect([draw(), draw()]);
+    onSelect([draw(pool), draw(pool)]);
   });
 
   function setBusy(busy) {
