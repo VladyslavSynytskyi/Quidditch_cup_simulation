@@ -107,6 +107,7 @@ and look for **All checks passed**.
 ## Project Structure
 
 - `models.py` – Definitions of `Player` and `Team` with helper functions for random creation.
+- `engine/catalogue.py` – Built-in team identities and the shared country data reader.
 - `engine/simulation.py` – `simulate_match_detailed()` runs a match silently and returns a `MatchResult`.
 - `results.py` – Match results, statistics and ordered events for playback.
 - `cli/matches.py` – `simulate_match()` plays and reports a fresh match. `print_match_result(result)` displays an existing result without rerunning it.
@@ -119,8 +120,21 @@ and look for **All checks passed**.
 - `DenSKo.json` – Example JSON file containing two premade teams.
 - `main.py` – Command-line interface that ties everything together.
 - `web/` – Browser interface, playback controls, worker and Python bridge.
+- `web/js/identity.js` – Maps catalogue IDs to bundled badges.
 - `tools/build_web.py` – Builds the static site archive.
 - `tests/` – Python suite and browser test pages.
+
+## Team catalogue
+
+`engine.catalogue.load_catalogue()` lists the four houses and the countries
+and territories in `world_population.csv`. Each entry has an ID, a display
+name, a kind and, for countries, a continent. Country IDs use the CSV's
+three-letter codes, such as `country:DNK`. Houses use IDs such as
+`house:ravenclaw`. Loading the catalogue generates no players or matches.
+
+The browser still opens the Denmark and South Korea fixture. It matches
+existing rosters by exact name and looks up the badge by ID. Teams without
+dedicated artwork use the cup symbol. Saved roster files stay unchanged.
 
 ## Running a tournament without the CLI
 

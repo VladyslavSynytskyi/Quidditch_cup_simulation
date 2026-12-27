@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 
 from engine.simulation import simulate_match_detailed
-from web.python.bridge import load_teams, simulate_match_json
+from web.python.bridge import load_teams, setup_json, simulate_match_json
 
 
 class BrowserBridgeTests(unittest.TestCase):
@@ -22,6 +22,16 @@ class BrowserBridgeTests(unittest.TestCase):
             path.write_text(json.dumps(rosters), encoding="utf-8")
             with self.assertRaises(ValueError):
                 load_teams(path)
+
+    def test_setup_includes_identities_without_changing_rosters_or_randomness(self):
+        teams = load_teams()
+        state = random.getstate()
+        setup = json.loads(setup_json(teams))
+        self.assertEqual(random.getstate(), state)
+        self.assertEqual(setup["teams"], [team.to_dict() for team in teams])
+        ids = {entry["name"]: entry["id"] for entry in setup["catalogue"]}
+        self.assertEqual([ids[team.name] for team in teams], ["country:DNK", "country:KOR"])
+        self.assertEqual(ids["Ravenclaw"], "house:ravenclaw")
 
     def test_successive_requests_match_native_engine_and_random_state(self):
         self.addCleanup(random.setstate, random.getstate())

@@ -25,7 +25,7 @@ self.onmessage = async ({ data }) => {
     self.postMessage({ type: "python", pythonVersion });
     phase = "engine";
     engine = await loadEngine(runtime);
-    self.postMessage({ type: "ready", teams: engine.teams });
+    self.postMessage({ type: "ready", ...engine.setup });
   } catch (error) {
     console.error("Startup failed", error);
     self.postMessage({ type: "error", phase });

@@ -20,6 +20,7 @@ class WebPackageTests(unittest.TestCase):
                 self.assertIn(".nojekyll", names)
                 self.assertIn("web/index.html", names)
                 self.assertIn("web/js/worker.js", names)
+                self.assertIn("web/js/identity.js", names)
                 self.assertIn("web/css/match.css", names)
                 self.assertIn("web/assets/pitch.svg", names)
                 self.assertTrue(set(json.loads(archive.read("web/engine-files.json"))) <= names)
@@ -34,8 +35,8 @@ class WebPackageTests(unittest.TestCase):
                 archive.extractall(site)
             code = (
                 "import sys; sys.path.insert(0, '.'); "
-                "from web.python.bridge import load_teams, simulate_match_json; "
-                "print(simulate_match_json(load_teams()))"
+                "from web.python.bridge import load_teams, setup_json, simulate_match_json; "
+                "teams = load_teams(); setup_json(teams); print(simulate_match_json(teams))"
             )
             result = json.loads(subprocess.check_output([sys.executable, "-I", "-B", "-c", code], cwd=site))
             self.assertEqual((result["team1"], result["team2"]), ("Denmark", "South Korea"))

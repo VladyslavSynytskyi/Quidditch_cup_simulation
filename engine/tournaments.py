@@ -1,18 +1,16 @@
 """Step-by-step House Cup and World Cup simulation without terminal I/O."""
 
-import csv
 import random
 from collections import defaultdict
 from dataclasses import asdict, dataclass, field
-from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
+from engine.catalogue import COUNTRY_DATA, HOUSE_NAMES, country_rows
 from engine.simulation import simulate_match_detailed
 from models import create_random_team
 from results import MatchResult
 
-TEAM_NAMES = ["Gryffindor", "Slytherin", "Hufflepuff", "Ravenclaw"]
-COUNTRY_DATA = Path(__file__).resolve().parents[1] / "world_population.csv"
+TEAM_NAMES = list(HOUSE_NAMES)
 
 # Predefined round-robin schedule for 4 teams (indices)
 SCHEDULE_INDICES = [
@@ -46,17 +44,15 @@ def init_results_table(names=TEAM_NAMES, fifa_style=True):
 def load_countries_by_continent(filename):
     countries_by_continent = defaultdict(list)
     populations_by_continent = defaultdict(list)
-    with open(filename, encoding='utf-8') as f:
-        reader = csv.DictReader(f)
-        for row in reader:
-            country = row['Country/Territory']
-            continent = row['Continent']
-            try:
-                pop = int(row['2022 Population'].replace(',', ''))
-            except (ValueError, AttributeError):
-                continue
-            countries_by_continent[continent].append(country)
-            populations_by_continent[continent].append(pop)
+    for row in country_rows(filename):
+        country = row['Country/Territory']
+        continent = row['Continent']
+        try:
+            pop = int(row['2022 Population'].replace(',', ''))
+        except (ValueError, AttributeError):
+            continue
+        countries_by_continent[continent].append(country)
+        populations_by_continent[continent].append(pop)
     return countries_by_continent, populations_by_continent
 
 

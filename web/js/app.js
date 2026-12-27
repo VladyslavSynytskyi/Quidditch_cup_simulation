@@ -87,7 +87,7 @@ function start() {
       case "ready":
         clearTimeout(timer);
         engine.dataset.state = "done";
-        matchView.prepare(data.teams);
+        matchView.prepare(data.teams, data.catalogue);
         startup.hidden = true;
         matchPage.hidden = false;
         simulate.disabled = false;

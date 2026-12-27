@@ -46,11 +46,17 @@ const matchView = (() => {
     return card;
   }
 
-  function prepare([home, away]) {
+  function showTeam(side, team, catalogue) {
+    const identity = teamIdentity(team, catalogue);
+    get(side).textContent = team.name;
+    get(side + "-badge").src = identity.badge;
+  }
+
+  function prepare([home, away], catalogue) {
     playback.stop();
     currentMatch = null;
-    get("home").textContent = home.name;
-    get("away").textContent = away.name;
+    showTeam("home", home, catalogue);
+    showTeam("away", away, catalogue);
     get("phase").textContent = "Exhibition match";
     get("score").textContent = "vs";
     get("score").classList.add("versus");

@@ -18,15 +18,15 @@ export async function loadEngine(runtime) {
   }));
 
   // Only JSON strings cross the Python boundary, so no Python proxies escape.
-  const teams = runtime.runPython(`
-import json, sys
+  const setup = runtime.runPython(`
+import sys
 sys.path.insert(0, "/simulator")
-from web.python.bridge import load_teams, simulate_match_json
+from web.python.bridge import load_teams, setup_json, simulate_match_json
 teams = load_teams()
-json.dumps([team.to_dict() for team in teams])
+setup_json(teams)
 `);
   return {
-    teams: JSON.parse(teams),
+    setup: JSON.parse(setup),
     simulate: () => JSON.parse(runtime.runPython("simulate_match_json(teams)")),
   };
 }

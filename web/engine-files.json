@@ -1,9 +1,11 @@
 [
   "engine/__init__.py",
+  "engine/catalogue.py",
   "engine/simulation.py",
   "models.py",
   "random_factors.py",
   "results.py",
   "DenSKo.json",
+  "world_population.csv",
   "web/python/bridge.py"
 ]

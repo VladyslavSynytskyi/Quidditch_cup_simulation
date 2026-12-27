@@ -49,6 +49,18 @@ async function run() {
   await waitFor(() => !get("match").hidden, "the engine");
   check(find(".player").length === 14 && get("home").textContent === "Denmark" &&
         get("away").textContent === "South Korea", "Worker loads both complete rosters");
+  const homeBadge = get("home-badge");
+  const awayBadge = get("away-badge");
+  await Promise.all([homeBadge.decode(), awayBadge.decode()]);
+  check(homeBadge.src.endsWith("/assets/denmark.svg") && awayBadge.src.endsWith("/assets/korea.svg"),
+        "Legacy roster names resolve to the correct bundled badges");
+  const identify = app.contentWindow.teamIdentity;
+  const catalogue = [{ id: "country:KOR", name: "South Korea" }, { id: "country:DNK", name: "Denmark" }];
+  check(identify({ name: "Danmark", catalogueId: "country:DNK" }, catalogue).badge === "assets/denmark.svg",
+        "Badge selection follows the ID even when a team is renamed");
+  check(identify({ name: "Denmark", catalogueId: null }, catalogue).id === null &&
+        identify({ name: "Unknown" }, catalogue).badge === "assets/cup.svg",
+        "Custom and unknown teams can use a neutral badge");
   check(get("speed").value === "1", "Playback defaults to 1×");
   await play();
   check(get("score").textContent === "0 – 0" && !find(".event").length, "No early score or highlights");
