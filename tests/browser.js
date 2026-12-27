@@ -341,6 +341,16 @@ async function run() {
   await waitFor(() => !get("match").hidden, "the engine");
   check(find(".player").length === 14 && get("home").textContent === "Denmark" &&
         get("away").textContent === "South Korea", "Worker loads both complete rosters");
+  get("export-teams").click();
+  check(get("team-files").open && find("#file-teams input:checked").length === 2,
+        "Export opens with both starting teams selected before any team changes");
+  get("cancel-file").click();
+  for (const side of ["home", "away"]) {
+    find(".roster." + side + " .edit-lineup")[0].click();
+    check(get("lineup-editor").open && get("editor-title").textContent === get(side).textContent,
+          "Edit lineup opens for the starting " + side + " team");
+    get("cancel-lineup").click();
+  }
   const homeBadge = get("home-badge");
   const awayBadge = get("away-badge");
   await Promise.all([homeBadge.decode(), awayBadge.decode()]);
