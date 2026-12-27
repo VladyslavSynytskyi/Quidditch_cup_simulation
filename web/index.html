@@ -11,11 +11,11 @@
   <link rel="stylesheet" href="css/match.css">
   <link rel="stylesheet" href="css/picker.css">
   <link rel="stylesheet" href="css/lineup.css">
-  <link rel="stylesheet" href="css/team-files.css">
+  <link rel="stylesheet" href="css/team-files.css?v=3">
   <script defer src="js/playback.js"></script>
-  <!-- Keep the team file and lineup scripts on the same API revision across cached visits. -->
+  <!-- Version changed assets so cached visits use the scripts for this page. -->
   <script defer src="js/identity.js?v=2"></script>
-  <script defer src="js/team-files.js?v=2"></script>
+  <script defer src="js/team-files.js?v=3"></script>
   <script defer src="js/match.js"></script>
   <script defer src="js/picker.js?v=2"></script>
   <script defer src="js/lineup.js?v=2"></script>
@@ -194,6 +194,9 @@
       </div>
       <p id="file-summary"></p>
       <div id="file-teams"></div>
+      <label id="export-name-label" hidden>File name
+        <input id="export-name" type="text" maxlength="120" spellcheck="false" autocomplete="off" aria-describedby="file-note">
+      </label>
       <label id="file-side-label">Play as
         <select id="file-side">
           <option value="home">Home</option>

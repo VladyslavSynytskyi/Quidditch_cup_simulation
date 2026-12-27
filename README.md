@@ -70,8 +70,11 @@ the previous report and replay. The editor is unavailable during playback.
 Use **Import** and **Export** beside **Starting lineups** before kickoff
 or in **Lineups** at full time. Files are processed locally in your browser.
 
-- **Export** lets you select one or both teams. **Download JSON** saves
-  the names, positions, skills and any custom badges in one file.
+- **Export** lets you select one or both teams and enter a file name.
+  **Save as…** opens a dialog to choose the folder and confirm the name.
+  If your browser offers **Download JSON** instead, its download settings
+  determine where the file goes. The simulator adds `.json` if needed and
+  includes names, positions, skills and custom badges in one file.
 - **Import** previews a JSON file up to 10 MB. Try the included
   `DenSKo.json` or a file saved by the CLI. For a single team, choose
   home or away. For a larger list, the first two teams play. You can

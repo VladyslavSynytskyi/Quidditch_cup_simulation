@@ -74,6 +74,21 @@ body:has(#team-files[open]) { overflow: hidden; }
 #file-teams label:has(:checked) { background: #eff7f0; border-color: #9dbbaa; }
 #file-teams input { width: 1.15rem; height: 1.15rem; margin-left: auto; accent-color: #145748; flex-shrink: 0; }
 #file-teams .badge { width: 37px; flex-shrink: 0; margin: 0; filter: none; }
+#export-name-label {
+  display: grid;
+  gap: .3rem;
+  margin: 0 1.25rem 1rem;
+  font-size: .88rem;
+  font-weight: 600;
+}
+#export-name {
+  width: 100%;
+  font: 1rem/1.5 system-ui, sans-serif;
+  color: var(--ink);
+  border: 1px solid #bec9bb;
+  border-radius: .45rem;
+  padding: .5rem .7rem;
+}
 #file-side-label { display: flex; align-items: center; gap: .75rem; }
 #file-side { padding: .35rem; font: inherit; color: inherit; }
 #team-files #file-note { color: var(--muted); font-size: .86rem; }

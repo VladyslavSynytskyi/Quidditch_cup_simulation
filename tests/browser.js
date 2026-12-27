@@ -256,17 +256,18 @@ async function checkTeamFiles() {
     await waitFor(() => !dialog.open || !get("file-error").hidden, "the import result");
     if (dialog.open) throw new Error(get("file-error").textContent);
   }
-  async function download() {
+  async function download(name) {
     // Read the real download blob without writing files on the test user's machine.
     const anchor = win.HTMLAnchorElement.prototype;
     const click = anchor.click;
-    let response;
+    let response, savedName;
     try {
-      anchor.click = function () { response = win.fetch(this.href); };
+      anchor.click = function () { savedName = this.download; response = win.fetch(this.href); };
       get("confirm-file").click();
     } finally {
       anchor.click = click;
     }
+    check(savedName === name, "Download uses the chosen name " + name);
     return (await response).json();
   }
   const editHome = () => find(".roster.home .edit-lineup")[0].click();
@@ -285,15 +286,57 @@ async function checkTeamFiles() {
   get("player-name-0").value = "Zoë";
   get("save-lineup").click();
   await waitFor(() => !get("lineup-editor").open, "the saved badge");
-  get("export-teams").click();
-  check(dialog.open && dialog.scrollWidth <= dialog.clientWidth, "Export fits a phone screen");
-  const pair = await download();
+  // Exercise both save paths without opening a native dialog or writing to disk.
+  const picker = win.showSaveFilePicker;
+  let pair, single;
+  try {
+    win.showSaveFilePicker = undefined;
+    get("export-teams").click();
+    check(dialog.open && dialog.scrollWidth <= dialog.clientWidth && get("confirm-file").textContent === "Download JSON",
+          "Download fallback fits a phone screen");
+    const name = get("export-name");
+    name.value = "teams/invalid";
+    get("confirm-file").click();
+    check(!get("file-error").hidden && dialog.open, "A folder path is rejected as a file name");
+    name.value = "My match";
+    pair = await download("My match.json");
+    get("export-teams").click();
+    find("#file-teams input")[1].click();
+    name.value = "Home.json";
+    single = await download("Home.json");
+
+    win.showSaveFilePicker = async () => { throw new win.DOMException("Cancelled", "AbortError"); };
+    get("export-teams").click();
+    find("#file-teams input")[0].click();
+    name.value = "Away team";
+    const save = get("confirm-file");
+    save.click();
+    await waitFor(() => !save.disabled, "the cancelled Save As dialog");
+    check(dialog.open && get("file-error").hidden && name.value === "Away team" && !find("#file-teams input")[0].checked,
+          "Cancelling Save As keeps the export choices");
+    win.showSaveFilePicker = async () => ({ createWritable: async () => { throw new Error("Read only"); } });
+    save.click();
+    await waitFor(() => !save.disabled, "the failed save");
+    check(dialog.open && !get("file-error").hidden, "A failed save can be retried");
+    let suggested, written, closed;
+    win.showSaveFilePicker = async options => {
+      suggested = options.suggestedName;
+      return { createWritable: async () => ({
+        write: async blob => { written = JSON.parse(await blob.text()); },
+        close: async () => { closed = true; },
+      }) };
+    };
+    save.click();
+    await waitFor(() => !save.disabled, "the completed save");
+    check(!dialog.open && closed && suggested === "Away team.json" &&
+          JSON.stringify(written) === JSON.stringify([pair[1]]), "Save As writes only the selected team and closes the file");
+  } finally {
+    if (picker) win.showSaveFilePicker = picker;
+    else delete win.showSaveFilePicker;
+  }
   check(pair.length === 2 && pair[0].badge === get("home-badge").src && !pair[1].badge &&
         pair[0].players[0].name === "Zoë" && !("catalogueId" in pair[0]),
         "Export includes both lineups and embeds only custom badge images");
-  get("export-teams").click();
-  find("#file-teams input")[1].click();
-  const single = await download();
   check(single.length === 1 && single[0].name === pair[0].name, "Export can save just one team");
   editHome();
   get("restore-badge").click();

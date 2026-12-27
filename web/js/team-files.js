@@ -31,13 +31,17 @@ async function embeddedBadge(value) {
   return badgeImage(new Blob([bytes], { type: "image/png" }));
 }
 
-function downloadTeams(teams) {
+function teamFile(teams) {
   // ASCII escapes also work with the CLI's platform-default file encoding.
   const text = JSON.stringify(teams, null, 2).replace(/[^\x00-\x7f]/g,
     c => "\\u" + c.charCodeAt(0).toString(16).padStart(4, "0"));
+  return new Blob([text], { type: "application/json" });
+}
+
+function downloadTeams(blob, name) {
   const link = document.createElement("a");
-  link.href = URL.createObjectURL(new Blob([text], { type: "application/json" }));
-  link.download = "quidditch-teams.json";
+  link.href = URL.createObjectURL(blob);
+  link.download = name;
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 30000);
 }
@@ -46,10 +50,11 @@ function createTeamFiles(send) {
   const get = id => document.getElementById(id);
   const dialog = get("team-files");
   const file = get("team-file");
+  const filename = get("export-name");
   const list = get("file-teams");
   const action = get("confirm-file");
   const error = get("file-error");
-  let teams, catalogue, importing, draft;
+  let teams, catalogue, importing, draft, usePicker;
   let busy = false;
 
   function setTeams(next, entries) {
@@ -61,6 +66,8 @@ function createTeamFiles(send) {
     busy = value;
     get("import-teams").disabled = get("export-teams").disabled = value;
     file.disabled = get("cancel-file").disabled = get("file-side").disabled = value;
+    filename.disabled = value;
+    for (const check of list.querySelectorAll("input")) check.disabled = value;
     action.disabled = value || !draft?.length;
   }
 
@@ -77,7 +84,8 @@ function createTeamFiles(send) {
     const note = get("file-note");
     summary.textContent = note.textContent = "";
     if (!importing) {
-      summary.textContent = "Select teams to download with their players, skills and custom badges.";
+      summary.textContent = "Select teams to save with their players, skills and custom badges.";
+      if (!usePicker) note.textContent = "Your browser’s download settings determine where the file is saved.";
     } else if (draft.length) {
       summary.textContent = draft.length === 1 ? "One team found" : draft.length + " teams found";
       const extra = draft.length > 2 ? "The first two teams will play. Find the rest under Change team. " : "";
@@ -110,9 +118,12 @@ function createTeamFiles(send) {
 
   function open(isImport) {
     importing = isImport;
+    usePicker = typeof window.showSaveFilePicker === "function";
     get("files-title").textContent = importing ? "Import teams" : "Export teams";
     get("import-source").hidden = !importing;
-    action.textContent = importing ? "Import" : "Download JSON";
+    get("export-name-label").hidden = importing;
+    filename.value = "quidditch-teams.json";
+    action.textContent = importing ? "Import" : usePicker ? "Save as…" : "Download JSON";
     file.value = "";
     draft = importing ? [] : teams.map(team => ({
       name: team.name, players: team.players, badge: teamEntry(team, catalogue).badge,
@@ -155,12 +166,52 @@ function createTeamFiles(send) {
     }
   });
 
-  action.addEventListener("click", () => {
-    if (!importing) {
-      downloadTeams(draft.filter((_, i) => list.children[i].querySelector("input").checked));
+  async function saveExport() {
+    const stem = filename.value.trim().replace(/\.json$/i, "").trim();
+    if (!stem || /^\.+$/.test(stem) || /[<>:"/\\|?*\x00-\x1f]/.test(stem)) {
+      filename.focus();
+      return showError("Enter a file name without a folder path or special characters.");
+    }
+    const name = stem + ".json";
+    const blob = teamFile(draft.filter((_, i) => list.children[i].querySelector("input").checked));
+    error.hidden = true;
+    if (!usePicker) {
+      downloadTeams(blob, name);
       dialog.close();
       return;
     }
+
+    setBusy(true);
+    let handle;
+    try {
+      handle = await window.showSaveFilePicker({
+        suggestedName: name,
+        types: [{ description: "Quidditch teams", accept: { "application/json": [".json"] } }],
+      });
+      const stream = await handle.createWritable();
+      await stream.write(blob);
+      await stream.close();
+      dialog.close();
+    } catch (reason) {
+      if (!handle && reason.name === "AbortError") return;
+      if (!handle && reason.name === "SecurityError") {
+        usePicker = false;
+        action.textContent = "Download JSON";
+        showError("The browser blocked Save As. You can download the file instead.");
+      } else {
+        showError("Could not save this file. Try another name or folder.");
+      }
+    } finally {
+      setBusy(false);
+      if (dialog.open) action.focus();
+    }
+  }
+
+  filename.addEventListener("keydown", event => {
+    if (event.key === "Enter" && !event.isComposing) action.click();
+  });
+  action.addEventListener("click", () => {
+    if (!importing) return saveExport();
     const side = get("file-side").value;
     if (draft.length === 1 && draft[0].name.toLowerCase() === teams[side === "home" ? 1 : 0].name.toLowerCase()) {
       return showError("This team is already the opponent. Choose the other side.");
