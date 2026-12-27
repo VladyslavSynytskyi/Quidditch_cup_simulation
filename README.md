@@ -52,14 +52,40 @@ Leave a name blank to use the position. The average updates as you move the slid
 Every team keeps three Chasers, two Beaters, a Keeper and a Seeker.
 
 - **Random skills** keeps the names you entered and rerolls the skills.
+- **Change badge** previews a local PNG, JPEG or WebP up to 5 MB.
+  The browser crops the centre square to fit the shield. **Use default**
+  restores the built-in badge or the neutral shield for a custom team.
 - **Clear names** removes all custom names from the draft and keeps the skills.
 - **Reset** restores the lineup you started editing. **Cancel** discards
   the draft and closes the editor.
 - **Save lineup** applies the changes to that team for the current session.
-  Rematches and switching teams keep your edits. Reloading clears them.
+  Rematches and switching teams keep your edits. Export before reloading
+  if you want to keep them.
 
 At full time, open **Lineups** to edit either team. Saving changes clears
 the previous report and replay. The editor is unavailable during playback.
+
+### Import and export teams
+
+Use **Import** and **Export** beside **Starting lineups** before kickoff
+or in **Lineups** at full time. Files are processed locally in your browser.
+
+- **Export** lets you select one or both teams. **Download JSON** saves
+  the names, positions, skills and any custom badges in one file.
+- **Import** previews a JSON file up to 10 MB. Try the included
+  `DenSKo.json` or a file saved by the CLI. For a single team, choose
+  home or away. For a larger list, the first two teams play. You can
+  find all imported teams by name under **Change team**.
+- Confirming an import replaces lineups and badges with matching team
+  names and clears the previous match. Cancelling or loading an invalid
+  file leaves the match intact.
+
+The file is a JSON list of teams. Each needs a unique name and seven
+players with the usual positions and whole-number skills from 1 to 10.
+Team and player names can contain up to 60 characters. The browser
+embeds each custom badge as a 192 × 192 PNG data URL in an optional
+`badge` field. External image links are rejected. The CLI can load
+exported rosters, but saving them again in the CLI drops custom images.
 
 ### Play a match
 
@@ -136,7 +162,7 @@ and look for **All checks passed**.
 - [Playback tests](http://127.0.0.1:8000/tests/playback.html) check the clock,
   speeds, event order, filters and playback controls without downloading Pyodide.
 - [Browser integration tests](http://127.0.0.1:8000/tests/browser.html) check
-  team selection, lineup editing, random matchups, simulation, replay and rematches with
+  team selection, lineup editing, team files, custom badges, random matchups, simulation, replay and rematches with
   the real worker and engine, plus layout at 1280 and 375 pixels wide.
 
 Open the [badge gallery](http://127.0.0.1:8000/tests/badges.html) to inspect
@@ -172,8 +198,8 @@ three-letter codes, such as `country:DNK`. Houses use IDs such as
 `house:ravenclaw`. Loading the catalogue generates no players or matches.
 
 The browser matches the bundled rosters by exact name and looks up
-selected teams, cached rosters and badges by ID. Custom teams
-and missing images use a neutral winged ball shield. Saved roster files
+selected teams, cached rosters and badges by ID. Imported teams without
+a matching identity or custom image use a neutral winged ball shield. Saved roster files
 stay unchanged.
 
 ### Badge artwork

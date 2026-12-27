@@ -35,11 +35,12 @@ function createTeamPicker(onSelect) {
     image.alt = "";
     image.loading = "lazy";
     badge.append(image);
-    showBadge(image, { id: entry.id, badge: badgeFor(entry.id) });
+    showBadge(image, { badge: entry.badge || badgeFor(entry.id) });
     const label = document.createElement("span");
     label.textContent = entry.name;
     const detail = document.createElement("small");
-    detail.textContent = current ? "Selected" : opponent ? "Opponent" : entry.continent || "Hogwarts";
+    const category = entry.kind === "custom" ? "Imported team" : entry.continent || "Hogwarts";
+    detail.textContent = current ? "Selected" : opponent ? "Opponent" : category;
     label.append(detail);
     button.append(badge, label);
     return button;

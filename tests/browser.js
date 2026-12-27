@@ -237,6 +237,106 @@ async function checkLineups() {
         "Clearing a custom name restores the role and preserves the skill");
 }
 
+async function checkTeamFiles() {
+  const win = app.contentWindow;
+  const dialog = get("team-files");
+  function chooseFile(input, file) {
+    const transfer = new win.DataTransfer();
+    transfer.items.add(file);
+    input.files = transfer.files;
+    input.dispatchEvent(new win.Event("change"));
+  }
+  async function preview(data) {
+    if (!dialog.open) get("import-teams").click();
+    chooseFile(get("team-file"), new win.File([JSON.stringify(data)], "teams.json", { type: "application/json" }));
+    await waitFor(() => !get("team-file").disabled, "the team file preview");
+  }
+  async function confirmImport() {
+    get("confirm-file").click();
+    await waitFor(() => !dialog.open || !get("file-error").hidden, "the import result");
+    if (dialog.open) throw new Error(get("file-error").textContent);
+  }
+  async function download() {
+    // Read the real download blob without writing files on the test user's machine.
+    const anchor = win.HTMLAnchorElement.prototype;
+    const click = anchor.click;
+    let response;
+    try {
+      anchor.click = function () { response = win.fetch(this.href); };
+      get("confirm-file").click();
+    } finally {
+      anchor.click = click;
+    }
+    return (await response).json();
+  }
+  const editHome = () => find(".roster.home .edit-lineup")[0].click();
+  editHome();
+  const original = get("home-badge").src;
+  chooseFile(get("badge-file"), new win.File(["bad"], "broken.png", { type: "image/png" }));
+  await waitFor(() => !get("save-lineup").disabled, "the invalid badge");
+  check(!get("badge-error").hidden && get("editor-badge").src === original, "Invalid images preserve the draft badge");
+  const canvas = document.createElement("canvas");
+  canvas.getContext("2d").fillRect(0, 0, canvas.width, canvas.height);
+  const png = await new Promise(resolve => canvas.toBlob(resolve));
+  chooseFile(get("badge-file"), new win.File([png], "badge.png", { type: "image/png" }));
+  await waitFor(() => !get("save-lineup").disabled, "the badge preview");
+  check(get("editor-badge").src.startsWith("data:image/png;base64,") && get("home-badge").src === original,
+        "Badge preview stays in the editor until saved");
+  get("player-name-0").value = "Zoë";
+  get("save-lineup").click();
+  await waitFor(() => !get("lineup-editor").open, "the saved badge");
+  get("export-teams").click();
+  check(dialog.open && dialog.scrollWidth <= dialog.clientWidth, "Export fits a phone screen");
+  const pair = await download();
+  check(pair.length === 2 && pair[0].badge === get("home-badge").src && !pair[1].badge &&
+        pair[0].players[0].name === "Zoë" && !("catalogueId" in pair[0]),
+        "Export includes both lineups and embeds only custom badge images");
+  get("export-teams").click();
+  find("#file-teams input")[1].click();
+  const single = await download();
+  check(single.length === 1 && single[0].name === pair[0].name, "Export can save just one team");
+  editHome();
+  get("restore-badge").click();
+  get("save-lineup").click();
+  await waitFor(() => !get("lineup-editor").open, "the default badge");
+  check(get("home-badge").src === original, "Use default restores the original team artwork");
+
+  await play();
+  get("skip").click();
+  find('[aria-controls="lineups"]')[0].click();
+  const previous = report();
+  await preview([{ ...single[0], badge: "https://example.invalid/badge.png" }]);
+  check(!get("file-error").hidden && get("confirm-file").disabled, "External badge URLs are rejected");
+  const invalid = structuredClone(pair);
+  invalid[1].players[6].skill = 0;
+  await preview(invalid);
+  get("confirm-file").click();
+  await waitFor(() => !get("file-error").hidden, "the rejected lineup");
+  check(report() === previous && !get("replay").hidden && get("home-badge").src === original,
+        "Rejected imports preserve the match, replay and badges");
+  await preview(pair);
+  check(!get("confirm-file").disabled && dialog.scrollWidth <= dialog.clientWidth, "Import preview fits a phone screen");
+  await confirmImport();
+  await get("home-badge").decode();
+  check(get("replay").hidden && get("home-badge").naturalWidth === 192 && get("home").textContent === pair[0].name,
+        "Reimporting a pair restores the custom image and clears the old replay");
+
+  single[0].name = "Oslo <Owls>";
+  await preview(single);
+  select("file-side", "away");
+  await confirmImport();
+  check(get("home").textContent === pair[0].name && get("away").textContent === single[0].name &&
+        get("away-badge").src.startsWith("data:image/png;") && find(".roster.away .player-name")[0].textContent.includes("Zoë"),
+        "A single imported team replaces only the selected side");
+  await play();
+  get("skip").click();
+  check(find("#stats .away")[0].textContent === single[0].name, "The engine plays the imported team");
+  get("change-away").click();
+  check(find('#team-options [data-id^="custom:"] img')[0].src.startsWith("data:image/png;"),
+        "The picker retains the custom team badge");
+  get("picker").close();
+}
+
 async function run() {
   await waitFor(() => !get("match").hidden, "the engine");
   check(find(".player").length === 14 && get("home").textContent === "Denmark" &&
@@ -319,6 +419,7 @@ async function run() {
   check(find(".player").length === 14 && find(".stat").length === 5, "Five rematches replace old reports");
   await checkPicker();
   await checkLineups();
+  await checkTeamFiles();
   results.textContent += "\nAll checks passed.";
   results.dataset.state = "passed";
 }

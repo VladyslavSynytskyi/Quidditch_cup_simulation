@@ -9,13 +9,17 @@ function badgeFor(id) {
   return neutralBadge;
 }
 
-function teamIdentity(team, catalogue) {
+function teamEntry(team, catalogue) {
   // Saved rosters predate catalogue IDs. An explicit null means a custom team.
-  const entry = team.catalogueId === undefined
+  return team.catalogueId === undefined
     ? catalogue.find(item => item.name === team.name)
     : catalogue.find(item => item.id === team.catalogueId);
+}
+
+function teamIdentity(team, catalogue) {
+  const entry = teamEntry(team, catalogue);
   const id = entry?.id ?? null;
-  return { id, badge: badgeFor(id) };
+  return { id, badge: entry?.badge || badgeFor(id) };
 }
 
 function showBadge(image, identity) {

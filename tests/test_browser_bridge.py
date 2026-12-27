@@ -9,6 +9,57 @@ from web.python.bridge import MatchSetup, load_teams, simulate_match_json
 
 
 class BrowserBridgeTests(unittest.TestCase):
+    def test_import_uses_cli_names_and_preserves_custom_rosters(self):
+        fixture = MatchSetup()
+        home, away = [team.to_dict() for team in fixture.teams]
+        home["name"] = "  Aurora  "
+        home["players"].reverse()
+        home["players"][0]["name"] = "Zoë"
+        away["name"] = "ravenclaw"
+        extra = dict(away, name="Falcons")
+        state = random.getstate()
+        result = json.loads(fixture.import_teams_json(json.dumps({"teams": [home, away, extra]})))
+        first, second, third = result["entries"]
+        self.assertEqual([first["kind"], second["id"], third["kind"]], ["custom", "house:ravenclaw", "custom"])
+        self.assertEqual([team.name for team in fixture.teams], ["Aurora", "Ravenclaw"])
+        self.assertEqual(result["teams"][0]["players"], home["players"])
+        swapped = json.loads(fixture.select_json(json.dumps([third["id"], first["id"]])))
+        self.assertEqual(swapped[0]["name"], "Falcons")
+        self.assertEqual(swapped[1], result["teams"][0])
+        self.assertEqual(random.getstate(), state)
+
+    def test_single_import_updates_one_side_and_keeps_its_id(self):
+        fixture = MatchSetup()
+        home, away = fixture.teams
+        data = dict(home.to_dict(), name="Aurora")
+        payload = {"teams": [data], "side": "away"}
+        fixture.import_teams_json(json.dumps(payload))
+        key = fixture.ids[1]
+        self.assertIs(fixture.teams[0], home)
+        data["players"][0]["skill"] = 9
+        fixture.import_teams_json(json.dumps(payload))
+        self.assertEqual(fixture.ids[1], key)
+        self.assertEqual(fixture.teams[1].players[0].skill, 9)
+        self.assertIs(fixture.rosters["country:KOR"], away)
+
+    def test_import_rejects_bad_files_without_partial_changes(self):
+        fixture = MatchSetup()
+        before = fixture.setup_json()
+        cache = fixture.rosters.copy()
+        home, away = [team.to_dict() for team in fixture.teams]
+        custom = dict(away, name="Falcons")
+        invalid = [None, {}, {"teams": []}, {"teams": [home], "side": "away"},
+                   {"teams": [custom], "side": "other"}, {"teams": [custom, dict(custom, name=" FALCONS ")]},
+                   {"teams": [home, dict(custom, name=" ")]}, {"teams": [home, dict(custom, players=[])]}]
+        for change in ({"role": "Keeper"}, {"skill": False}, {"skill": 11}, {"name": None}):
+            players = custom["players"]
+            invalid.append({"teams": [home, dict(custom, players=players[:-1] + [dict(players[-1], **change)])]})
+        for payload in invalid:
+            with self.subTest(payload=payload), self.assertRaises(ValueError):
+                fixture.import_teams_json(json.dumps(payload))
+            self.assertEqual(fixture.setup_json(), before)
+            self.assertEqual(fixture.rosters, cache)
+
     def test_house_and_country_rosters_default_to_roles(self):
         self.addCleanup(random.setstate, random.getstate())
         fixture = MatchSetup()

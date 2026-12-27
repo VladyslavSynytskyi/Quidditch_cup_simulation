@@ -4,7 +4,7 @@ import json
 from dataclasses import asdict
 from pathlib import Path
 
-from engine.catalogue import load_catalogue
+from engine.catalogue import TeamIdentity, load_catalogue
 from engine.simulation import simulate_match_detailed
 from models import ROLE_LIMITS, Player, Team, create_random_team
 
@@ -24,6 +24,25 @@ def load_teams(filename=Path(__file__).resolve().parents[2] / "DenSKo.json"):
     if home.name == away.name or home.missing_roles() or away.missing_roles():
         raise ValueError("The preview needs two distinct teams with complete rosters.")
     return home, away
+
+
+def checked_roster(name, players):
+    """Validate before Team.add_player can silently drop an invalid slot."""
+    if not isinstance(players, list) or len(players) != sum(ROLE_LIMITS.values()):
+        raise ValueError("A lineup needs seven players.")
+    team = Team(name)
+    for player in players:
+        if not isinstance(player, dict) or not isinstance(player.get("role"), str):
+            raise ValueError("Every player needs a position.")
+        label, skill = player.get("name"), player.get("skill")
+        if not isinstance(label, str) or not 1 <= len(label.strip()) <= 60:
+            raise ValueError("Enter a name of up to 60 characters for each player.")
+        if type(skill) is not int or not 1 <= skill <= 10:
+            raise ValueError("Skills must be whole numbers from 1 to 10.")
+        if not team.can_add_role(player["role"]):
+            raise ValueError("Invalid combination of positions.")
+        team.add_player(Player(label.strip(), player["role"], skill))
+    return team
 
 
 class MatchSetup:
@@ -53,12 +72,46 @@ class MatchSetup:
             if key not in self.rosters:
                 self.rosters[key] = random_roster(self.catalogue[key].name)
         self.ids = ids
-        return self._lineups_json()
+        return json.dumps(self._lineups())
 
-    def _lineups_json(self):
+    def _lineups(self):
         self.teams = tuple(self.rosters[key] for key in self.ids)
-        return json.dumps([dict(team.to_dict(), catalogueId=key)
-                           for team, key in zip(self.teams, self.ids)])
+        return [dict(team.to_dict(), catalogueId=key) for team, key in zip(self.teams, self.ids)]
+
+    def import_teams_json(self, payload):
+        """Validate the entire CLI team list before changing the current match."""
+        data = json.loads(payload)
+        if not isinstance(data, dict) or not isinstance(data.get("teams"), list) or not data["teams"]:
+            raise ValueError("Choose a nonempty team list.")
+        known = {entry.name.casefold(): entry for entry in self.catalogue.values()}
+        entries, rosters = {}, {}
+        for item in data["teams"]:
+            if not isinstance(item, dict) or not isinstance(item.get("name"), str):
+                raise ValueError("Every team needs a name.")
+            name = item["name"].strip()
+            if not 1 <= len(name) <= 60 or not name.isprintable():
+                raise ValueError("Enter a team name of up to 60 characters.")
+            entry = known.get(name.casefold())
+            if entry is None:
+                entry = TeamIdentity(f"custom:{len(known)}", name, "custom")
+                known[name.casefold()] = entry
+            if entry.id in entries:
+                raise ValueError("Duplicate team name.")
+            entries[entry.id] = entry
+            rosters[entry.id] = checked_roster(entry.name, item.get("players"))
+
+        ids = list(entries)[:2]
+        if len(ids) == 1:
+            if data.get("side") not in ("home", "away"):
+                raise ValueError("Choose the home or away team.")
+            ids = self.ids.copy()
+            ids[0 if data["side"] == "home" else 1] = next(iter(entries))
+            if ids[0] == ids[1]:
+                raise ValueError("Choose two different teams.")
+        self.catalogue.update(entries)
+        self.rosters.update(rosters)
+        self.ids = ids
+        return json.dumps({"entries": [asdict(e) for e in entries.values()], "teams": self._lineups()})
 
     def draft_json(self, key):
         if key not in self.ids:
@@ -72,21 +125,11 @@ class MatchSetup:
             raise ValueError("Choose a team in this match.")
         key = data["id"]
         current = self.rosters[key]
-        players = data.get("players")
-        if not isinstance(players, list) or len(players) != len(current.players):
-            raise ValueError("A lineup needs seven players.")
-        updated = Team(current.name)
-        for slot, player in zip(current.players, players):
-            if not isinstance(player, dict) or player.get("role") != slot.role:
-                raise ValueError("Keep each position in its original slot.")
-            name, skill = player.get("name"), player.get("skill")
-            if not isinstance(name, str) or not 1 <= len(name.strip()) <= 60:
-                raise ValueError("Enter a name of up to 60 characters for each player.")
-            if type(skill) is not int or not 1 <= skill <= 10:
-                raise ValueError("Skills must be whole numbers from 1 to 10.")
-            updated.add_player(Player(name.strip(), slot.role, skill))
+        updated = checked_roster(current.name, data.get("players"))
+        if any(p.role != slot.role for p, slot in zip(updated.players, current.players)):
+            raise ValueError("Keep each position in its original slot.")
         self.rosters[key] = updated
-        return self._lineups_json()
+        return json.dumps(self._lineups())
 
 
 def simulate_match_json(teams):

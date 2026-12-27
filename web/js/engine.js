@@ -27,6 +27,10 @@ fixture.setup_json()
 `);
   return {
     setup: JSON.parse(setup),
+    importTeams(teams, side) {
+      runtime.globals.set("team_file", JSON.stringify({ teams, side }));
+      return JSON.parse(runtime.runPython("fixture.import_teams_json(team_file)"));
+    },
     select(ids) {
       runtime.globals.set("selection", JSON.stringify(ids));
       return JSON.parse(runtime.runPython("fixture.select_json(selection)"));

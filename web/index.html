@@ -11,8 +11,10 @@
   <link rel="stylesheet" href="css/match.css">
   <link rel="stylesheet" href="css/picker.css">
   <link rel="stylesheet" href="css/lineup.css">
+  <link rel="stylesheet" href="css/team-files.css">
   <script defer src="js/playback.js"></script>
   <script defer src="js/identity.js"></script>
+  <script defer src="js/team-files.js"></script>
   <script defer src="js/match.js"></script>
   <script defer src="js/picker.js"></script>
   <script defer src="js/lineup.js"></script>
@@ -115,6 +117,18 @@
         <div class="section-title">
           <h2 id="lineup-title">Starting lineups</h2>
           <span>Base skill · 1–10</span>
+          <div class="file-actions">
+            <button id="import-teams" aria-haspopup="dialog">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M4 15v5h16v-5M12 16V3m-5 5 5-5 5 5"/>
+              </svg>Import
+            </button>
+            <button id="export-teams" aria-haspopup="dialog">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M4 15v5h16v-5M12 3v12m-5-5 5 5 5-5"/>
+              </svg>Export
+            </button>
+          </div>
         </div>
         <div class="columns" id="rosters"></div>
       </section>
@@ -171,6 +185,27 @@
         <span id="selection-note"></span>
       </div>
     </dialog>
+    <dialog id="team-files" aria-labelledby="files-title">
+      <h2 id="files-title"></h2>
+      <div id="import-source">
+        <p>Choose a JSON file saved by the simulator or the CLI. Your file stays in this browser.</p>
+        <input id="team-file" type="file" accept=".json,application/json" aria-label="Team file">
+      </div>
+      <p id="file-summary"></p>
+      <div id="file-teams"></div>
+      <label id="file-side-label">Play as
+        <select id="file-side">
+          <option value="home">Home</option>
+          <option value="away">Away</option>
+        </select>
+      </label>
+      <p id="file-note"></p>
+      <p id="file-error" role="alert" hidden></p>
+      <div class="editor-footer">
+        <button id="cancel-file">Cancel</button>
+        <button id="confirm-file"></button>
+      </div>
+    </dialog>
     <dialog id="lineup-editor" aria-labelledby="editor-title" aria-describedby="editor-note">
       <form id="lineup-form" autocomplete="off">
         <div class="editor-heading">
@@ -178,6 +213,11 @@
           <div>
             <span class="editor-label">Edit lineup</span>
             <h2 id="editor-title"></h2>
+            <div class="badge-actions">
+              <button type="button" id="change-badge">Change badge</button>
+              <button type="button" id="restore-badge">Use default</button>
+              <input type="file" id="badge-file" accept="image/png,image/jpeg,image/webp" hidden>
+            </div>
           </div>
           <div class="editor-average">Avg. skill <strong id="draft-average"></strong></div>
         </div>
@@ -189,11 +229,12 @@
             Random skills
           </button>
           <button type="button" id="clear-names" title="Clear custom names and keep skills">Clear names</button>
-          <button type="button" id="reset-lineup" title="Restore names and skills from when you opened the editor">Reset</button>
+          <button type="button" id="reset-lineup" title="Restore names, skills and badge from when you opened the editor">Reset</button>
         </div>
         <div id="editor-players"></div>
         <div class="editor-footer">
           <p id="editor-note"></p>
+          <p id="badge-error" role="alert" hidden>Choose a valid PNG, JPEG or WebP up to 5 MB.</p>
           <p id="editor-error" role="alert" hidden>Could not update the lineup. Check the names and skills and try again.</p>
           <button type="button" id="cancel-lineup">Cancel</button>
           <button id="save-lineup" type="submit">Save lineup</button>

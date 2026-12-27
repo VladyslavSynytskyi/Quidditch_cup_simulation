@@ -7,7 +7,7 @@ function createLineupEditor(send) {
   const list = get("editor-players");
   const error = get("editor-error");
   const rosters = get("rosters");
-  let teams, catalogue, team, id, side;
+  let teams, catalogue, team, entry, side, badge;
   let busy = false;
 
   function setTeams(next, entries) {
@@ -63,10 +63,39 @@ function createLineupEditor(send) {
 
   function resetDraft() {
     error.hidden = true;
+    previewBadge(entry.badge);
     list.replaceChildren(...team.players.map(playerRow));
     list.scrollTop = 0;
     updateSkills();
   }
+
+  function previewBadge(value) {
+    badge = value;
+    get("badge-error").hidden = true;
+    get("restore-badge").hidden = !badge;
+    showBadge(get("editor-badge"), { badge: badge || badgeFor(entry.id) });
+  }
+
+  function saveBadge() {
+    entry.badge = badge;
+  }
+
+  get("change-badge").addEventListener("click", () => get("badge-file").click());
+  get("restore-badge").addEventListener("click", () => previewBadge(undefined));
+  get("badge-file").addEventListener("change", async event => {
+    const file = event.target.files[0];
+    if (!file) return;
+    event.target.value = "";
+    setBusy(true);
+    try {
+      previewBadge(await badgeImage(file));
+    } catch {
+      get("badge-error").hidden = false;
+    } finally {
+      setBusy(false);
+      get("change-badge").focus({ preventScroll: true });
+    }
+  });
 
   function applySkills(skills) {
     error.hidden = true;
@@ -80,9 +109,7 @@ function createLineupEditor(send) {
     if (!button || busy || !get("playback").hidden) return;
     side = button.dataset.side;
     team = teams[side === "home" ? 0 : 1];
-    const identity = teamIdentity(team, catalogue);
-    id = identity.id;
-    showBadge(get("editor-badge"), identity);
+    entry = teamEntry(team, catalogue);
     get("editor-title").textContent = team.name;
     get("editor-note").textContent = get("replay").hidden
       ? "Leave a name blank to use the role."
@@ -93,7 +120,7 @@ function createLineupEditor(send) {
   list.addEventListener("input", event => {
     if (event.target.type === "range") updateSkills();
   });
-  get("random-skills").addEventListener("click", () => send({ type: "draft", id }));
+  get("random-skills").addEventListener("click", () => send({ type: "draft", id: entry.id }));
   get("clear-names").addEventListener("click", () => {
     for (const input of list.querySelectorAll("[type=text]")) input.value = "";
   });
@@ -114,11 +141,11 @@ function createLineupEditor(send) {
         skill: row.querySelector("[type=range]").valueAsNumber,
       };
     });
-    if (players.every((p, i) => p.name === team.players[i].name && p.skill === team.players[i].skill)) {
+    if (badge === entry.badge && players.every((p, i) => p.name === team.players[i].name && p.skill === team.players[i].skill)) {
       dialog.close();
       return;
     }
-    send({ type: "save-lineup", lineup: { id, players } });
+    send({ type: "save-lineup", lineup: { id: entry.id, players } });
   });
-  return { setTeams, setBusy, applySkills, showError: () => { error.hidden = false; } };
+  return { setTeams, setBusy, applySkills, saveBadge, showError: () => { error.hidden = false; } };
 }

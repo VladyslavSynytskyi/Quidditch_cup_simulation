@@ -15,16 +15,16 @@ const startupTimeout = 90000;
 let worker;
 let timer;
 let catalogue;
-const editor = createLineupEditor(request => {
+function requestUpdate(request, label) {
   setBusy(true);
-  timer = setTimeout(() => fail(engine, "Lineup update timed out. Try restarting the engine."), 30000);
+  timer = setTimeout(() => fail(engine, label + " timed out. Try restarting the engine."), 30000);
   worker.postMessage(request);
-});
+}
+const teamFiles = createTeamFiles(request => requestUpdate(request, "Import"));
+const editor = createLineupEditor(request => requestUpdate(request, "Lineup update"));
 const picker = createTeamPicker(ids => {
   document.getElementById("selection-error").hidden = true;
-  setBusy(true);
-  timer = setTimeout(() => fail(engine, "Team selection timed out. Try restarting the engine."), 30000);
-  worker.postMessage({ type: "select", ids });
+  requestUpdate({ type: "select", ids }, "Team selection");
 });
 
 function setBusy(busy) {
@@ -32,6 +32,7 @@ function setBusy(busy) {
   document.getElementById("replay").disabled = busy;
   picker.setBusy(busy);
   editor.setBusy(busy);
+  teamFiles.setBusy(busy);
 }
 
 function fail(check, explanation, canRetry = true) {
@@ -110,10 +111,14 @@ function start() {
         break;
       case "ready":
       case "selected":
+      case "imported":
       case "lineup-saved":
         clearTimeout(timer);
         engine.dataset.state = "done";
         if (data.type === "ready") catalogue = data.catalogue;
+        if (data.type === "imported") teamFiles.accept(data.entries);
+        if (data.type === "lineup-saved") editor.saveBadge();
+        teamFiles.setTeams(data.teams, catalogue);
         picker.setTeams(data.teams, catalogue);
         matchView.prepare(data.teams, catalogue);
         setBusy(false);
@@ -121,16 +126,21 @@ function start() {
         document.getElementById("selection-error").hidden = true;
         startup.hidden = true;
         matchPage.hidden = false;
-        if (data.type === "selected") simulate.focus({ preventScroll: true });
+        if (data.type === "selected" || data.type === "imported") simulate.focus({ preventScroll: true });
         break;
       case "result":
         clearTimeout(timer);
         picker.setBusy(false);
         editor.setBusy(false);
+        teamFiles.setBusy(false);
         matchView.play(data.result);
         break;
       case "error":
-        if (data.phase === "lineup") {
+        if (data.phase === "import") {
+          clearTimeout(timer);
+          setBusy(false);
+          teamFiles.showError();
+        } else if (data.phase === "lineup") {
           clearTimeout(timer);
           setBusy(false);
           editor.showError();

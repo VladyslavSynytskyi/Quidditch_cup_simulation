@@ -5,6 +5,15 @@ let engine;
 let initializing = false;
 
 self.onmessage = async ({ data }) => {
+  if (data.type === "import-teams" && engine) {
+    try {
+      self.postMessage({ type: "imported", ...engine.importTeams(data.teams, data.side) });
+    } catch (error) {
+      console.error("Team import failed", error);
+      self.postMessage({ type: "error", phase: "import" });
+    }
+    return;
+  }
   if ((data.type === "draft" || data.type === "save-lineup") && engine) {
     try {
       if (data.type === "draft") {

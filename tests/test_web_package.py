@@ -48,6 +48,8 @@ class WebPackageTests(unittest.TestCase):
                 self.assertIn("web/css/picker.css", names)
                 self.assertIn("web/js/lineup.js", names)
                 self.assertIn("web/css/lineup.css", names)
+                self.assertIn("web/js/team-files.js", names)
+                self.assertIn("web/css/team-files.css", names)
                 self.assertIn("web/css/match.css", names)
                 self.assertIn("web/assets/pitch.svg", names)
                 self.assertTrue(set(json.loads(archive.read("web/engine-files.json"))) <= names)
