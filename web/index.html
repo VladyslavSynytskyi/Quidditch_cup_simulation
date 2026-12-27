@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#081e22">
+  <title>Quidditch Cup Simulator</title>
+  <link rel="icon" href="assets/cup.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+  <script defer src="js/app.js"></script>
+</head>
+<body>
+  <main>
+    <img class="crest" src="assets/cup.svg" alt="" width="180" height="104">
+    <h1>Quidditch Cup</h1>
+    <p class="subtitle">Simulator</p>
+
+    <section aria-labelledby="status">
+      <h2 id="status" role="status">Starting up…</h2>
+      <ol aria-label="Startup checks">
+        <li id="browser">Browser</li>
+        <li id="worker">Background worker</li>
+        <li id="python">Python runtime</li>
+      </ol>
+      <p id="message" aria-live="polite"></p>
+      <button id="retry" hidden>Try again</button>
+      <noscript>Enable JavaScript to run the simulator.</noscript>
+    </section>
+  </main>
+</body>
+</html>

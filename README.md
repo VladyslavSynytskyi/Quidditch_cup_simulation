@@ -21,6 +21,21 @@ python3 main.py
 
 Follow the menu prompts to create teams, save/load them, simulate matches, or start tournaments.
 
+### Browser preview
+
+The preview checks that Python can start in a background worker. Match simulation
+is currently available through the CLI. From the repository root, run
+
+```bash
+python -m http.server 8000 --bind 127.0.0.1
+```
+
+Open [the local preview](http://127.0.0.1:8000/web/) in a modern browser.
+The worker downloads Pyodide from `cdn.jsdelivr.net` and runs Python to report
+its version. A successful startup shows **Ready** and three checkmarks.
+If the download fails, check your connection and select **Try again**.
+Press Ctrl+C in the terminal to stop the server.
+
 ### Example
 
 To simulate a Hogwarts House Cup:

@@ -1,0 +1,96 @@
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+  padding: 2rem 1rem 4rem;
+  background:
+    url("../assets/grounds.svg") center bottom / max(100%, 840px) auto no-repeat,
+    radial-gradient(ellipse at 50% 95%, #39786c 0%, #103937 46%, #071a21 85%);
+  color: #fff5da;
+  text-align: center;
+  font: 1rem/1.5 system-ui, sans-serif;
+}
+
+main { width: min(100%, 37rem); }
+.crest { display: block; margin: 0 auto .6rem; }
+h1, h2 { margin: 0; font-family: Georgia, serif; font-weight: normal; }
+h1 { font-size: clamp(2.35rem, 9.5vw, 5rem); line-height: 1.1; letter-spacing: -.045em; }
+.subtitle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  margin: .7rem 0 2.4rem;
+  color: #efcc86;
+  text-transform: uppercase;
+  font-size: .78rem;
+  letter-spacing: .44em;
+  font-weight: 600;
+}
+.subtitle::before, .subtitle::after {
+  content: "";
+  width: 3.6rem;
+  height: 1px;
+  background: #d3b47999;
+}
+section {
+  width: min(100%, 23rem);
+  margin: auto;
+  padding: 1.35rem 1.7rem;
+  border: 1px solid #dcb87570;
+  border-radius: .85rem;
+  background: #081e21ed;
+  box-shadow: 0 1rem 3rem #00181840;
+}
+h2 { font-size: 1.65rem; }
+ol {
+  margin: 1rem 0;
+  padding: .8rem 0;
+  border-block: 1px solid #dcb87530;
+  list-style: none;
+}
+li {
+  display: flex;
+  align-items: center;
+  gap: .85rem;
+  padding: .35rem 0;
+  font-size: .95rem;
+  color: #d8e6e1;
+}
+li::before {
+  content: "";
+  width: 1.1rem;
+  height: 1.1rem;
+  border: 1px solid #64807d;
+  border-radius: 50%;
+  font: bold .85rem/1.1rem system-ui, sans-serif;
+}
+[data-state="done"]::before { content: "✓"; background: #95debc; border-color: #95debc; color: #082823; }
+[data-state="failed"]::before { content: "!"; color: #ffc4a5; border-color: currentColor; }
+[data-state="loading"]::before {
+  border-color: #efcc8655;
+  border-top-color: #efcc86;
+  animation: spin 1s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  [data-state="loading"]::before { animation: none; border-color: #efcc86; }
+}
+#message, noscript { color: #b7cfca; font-size: .85rem; margin: 0; overflow-wrap: anywhere; }
+button {
+  margin-top: 1rem;
+  padding: .6rem 1.5rem;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  border-radius: .45rem;
+  border: 0;
+  background: #efcc86;
+  color: #082823;
+}
+button:hover { background: #ffdfa3; }
+button:focus-visible { outline: 2px solid white; outline-offset: 4px; }
