@@ -12,6 +12,16 @@
   flex-shrink: 0;
 }
 .edit-lineup:hover, .editor-tools button:hover { background: #cbe4d6; }
+#match .team .edit-lineup {
+  position: relative;
+  display: flex;
+  margin: 0 auto;
+  padding: .4rem .8rem;
+  border: 1px solid #e3c58791;
+  background: #092c2bdb;
+  color: #fff3d4;
+}
+#match .team .edit-lineup:hover { background: #154e48; }
 #match:has(#playback:not([hidden])) .edit-lineup { display: none; }
 body:has(#lineup-editor[open]) { overflow: hidden; }
 #lineup-editor {
@@ -105,8 +115,11 @@ body:has(#lineup-editor[open]) { overflow: hidden; }
   .editor-player input[type=text] { padding-block: .3rem; }
   .editor-footer p { flex-basis: 100%; }
 }
+@media (max-width: 740px) {
+  #match .team .edit-lineup { font-size: .78rem; padding-inline: .5rem; }
+}
 @media (max-width: 360px) {
-  #random-lineup svg { display: none; }
+  #random-skills svg { display: none; }
 }
 @media (max-height: 490px) {
   .editor-heading, .editor-footer, .editor-tools { padding-block: .35rem; }

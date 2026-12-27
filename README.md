@@ -43,20 +43,22 @@ You can review the new lineups before starting the match.
 
 Denmark and South Korea start with the saved lineups from `DenSKo.json`.
 The first time you pick any other team, the simulator generates seven
-players with fictional names and random skills.
+players with random skills. Players are identified by their positions,
+such as Chaser 1, Beater 2, Keeper and Seeker.
 
-Select **Edit lineup** on either team card to rename players or adjust
-their skills from 1 to 10. The average updates as you move the sliders.
+Select **Edit lineup** under either team on the scoreboard or in the
+starting lineup card. Enter optional names and adjust skills from 1 to 10.
+Leave a name blank to use the position. The average updates as you move the sliders.
 Every team keeps three Chasers, two Beaters, a Keeper and a Seeker.
 
-- **Random lineup** generates new names and skills for all seven positions.
 - **Random skills** keeps the names you entered and rerolls the skills.
+- **Use role names** clears all custom names in the draft and keeps the skills.
 - **Reset** restores the lineup you started editing. **Cancel** discards
   the draft and closes the editor.
 - **Save lineup** applies the changes to that team for the current session.
   Rematches and switching teams keep your edits. Reloading clears them.
 
-At full time, open **Lineups** to edit either team. Saving changes clears
+At full time, edit either team from the scoreboard or **Lineups**. Saving changes clears
 the previous report and replay. The editor is unavailable during playback.
 
 ### Play a match

@@ -58,12 +58,14 @@
           <span class="badge"><img id="home-badge" alt="" width="106" height="120"></span>
           <h2 id="home"></h2>
           <button class="change-team" id="change-home" aria-haspopup="dialog" aria-controls="picker">Change team</button>
+          <button class="edit-lineup" data-side="home" aria-haspopup="dialog" aria-controls="lineup-editor">Edit lineup</button>
         </div>
         <div id="score" class="versus" aria-live="polite">vs</div>
         <div class="team">
           <span class="badge"><img id="away-badge" alt="" width="106" height="120"></span>
           <h2 id="away"></h2>
           <button class="change-team" id="change-away" aria-haspopup="dialog" aria-controls="picker">Change team</button>
+          <button class="edit-lineup" data-side="away" aria-haspopup="dialog" aria-controls="lineup-editor">Edit lineup</button>
         </div>
         <p id="outcome" role="status" hidden></p>
         <div id="actions">
@@ -182,13 +184,13 @@
           <div class="editor-average">Avg. skill <strong id="draft-average"></strong></div>
         </div>
         <div class="editor-tools">
-          <button type="button" id="random-lineup">
+          <button type="button" id="random-skills">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <use href="#shuffle-icon"/>
             </svg>
-            Random lineup
+            Random skills
           </button>
-          <button type="button" id="random-skills">Random skills</button>
+          <button type="button" id="role-names">Use role names</button>
           <button type="button" id="reset-lineup">Reset</button>
         </div>
         <div id="editor-players"></div>

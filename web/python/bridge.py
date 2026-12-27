@@ -1,32 +1,20 @@
 """Use the same rosters and match engine as the CLI, returning JSON for the worker."""
 
 import json
-import random
 from dataclasses import asdict
 from pathlib import Path
 
 from engine.catalogue import load_catalogue
 from engine.simulation import simulate_match_detailed
-from models import Player, Team, create_random_team
-
-
-GIVEN_NAMES = (
-    "Ari", "Bea", "Cleo", "Dara", "Elio", "Finn", "Gia", "Hugo", "Inez", "Jules",
-    "Kai", "Leila", "Mika", "Noor", "Omar", "Priya", "Remy", "Sofia", "Tariq", "Yuna",
-)
-FAMILY_NAMES = (
-    "Vale", "Thorne", "Park", "Khan", "Cruz", "Sato", "Moreau", "Silva", "Okafor", "Lund",
-    "Chen", "Singh", "Santos", "Kaya", "Kim", "Costa", "Berg", "Rossi", "Diaz", "Reed",
-)
+from models import ROLE_LIMITS, Player, Team, create_random_team
 
 
 def random_roster(name):
-    """Use the engine's positions and skills, adding fictional names for the browser."""
+    """Keep the CLI's numbered roles, except for the lone Keeper and Seeker."""
     team = create_random_team(name)
-    count = len(team.players)
-    for player, first, last in zip(team.players, random.sample(GIVEN_NAMES, count),
-                                   random.sample(FAMILY_NAMES, count)):
-        player.name = f"{first} {last}"
+    for player in team.players:
+        if ROLE_LIMITS[player.role] == 1:
+            player.name = player.role
     return team
 
 
@@ -75,7 +63,7 @@ class MatchSetup:
     def draft_json(self, key):
         if key not in self.ids:
             raise ValueError("Choose a team in this match.")
-        return json.dumps(random_roster(self.catalogue[key].name).to_dict()["players"])
+        return json.dumps([p.skill for p in create_random_team(self.catalogue[key].name).players])
 
     def save_lineup_json(self, payload):
         """Validate all seven slots before replacing the active, cached roster."""

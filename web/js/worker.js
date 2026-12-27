@@ -8,7 +8,7 @@ self.onmessage = async ({ data }) => {
   if ((data.type === "draft" || data.type === "save-lineup") && engine) {
     try {
       if (data.type === "draft") {
-        self.postMessage({ type: "draft", players: engine.draft(data.id), skillsOnly: data.skillsOnly });
+        self.postMessage({ type: "draft", skills: engine.draft(data.id) });
       } else {
         self.postMessage({ type: "lineup-saved", teams: engine.saveLineup(data.lineup) });
       }

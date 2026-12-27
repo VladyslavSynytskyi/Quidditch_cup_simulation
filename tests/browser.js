@@ -163,18 +163,26 @@ async function checkLineups() {
 
   const away = roster("away");
   const home = roster("home");
-  edit("away");
-  const original = names();
+  const shortcuts = find(".team .edit-lineup");
+  check(shortcuts.length === 2 && [...shortcuts].every(button => button.getClientRects().length),
+        "Both teams have visible scoreboard editor shortcuts");
+  shortcuts[1].click();
   check(editor.open && skills().length === 7 && editor.scrollWidth <= editor.clientWidth,
         "Mobile editor fits the viewport and includes seven skill sliders");
-  await generate("random-lineup");
-  check(new Set(names()).size === 7 && skills().every(input => input.value >= 1 && input.value <= 10),
-        "Random lineup supplies seven distinct names and valid skills");
+  const roles = ["Chaser 1", "Chaser 2", "Chaser 3", "Beater 1", "Beater 2", "Keeper", "Seeker"];
+  check(get("editor-title").textContent === get("away").textContent &&
+        names().every(name => name === "") &&
+        [...find(".roster.away .player-name")].every((label, i) => label.textContent === roles[i]),
+        "Generated players use their roles until the user supplies names");
+  change(get("player-name-0"), "First player");
+  await generate("random-skills");
+  const draft = skills().map(input => input.value).join();
+  get("role-names").click();
+  check(names().every(name => !name) && skills().map(input => input.value).join() === draft,
+        "Restoring role names leaves skills unchanged");
   get("reset-lineup").click();
-  check(JSON.stringify(names()) === JSON.stringify(original), "Reset restores the original names");
-  change(get("player-name-0"), "   ");
-  get("save-lineup").click();
-  check(editor.open && !get("player-name-0").validity.valid, "Blank player names are rejected");
+  check(skills().every((input, i) => input.value === find(".roster.away .rating")[i].textContent),
+        "Reset restores the original skills");
   get("cancel-lineup").click();
   check(roster("away") === away && !editor.open, "Cancelled drafts leave the roster unchanged");
 
@@ -192,7 +200,7 @@ async function checkLineups() {
   const saved = roster("home");
   await play();
   find('[aria-controls="lineups"]')[0].click();
-  check(!find(".edit-lineup")[0].getClientRects().length, "Live lineups cannot be edited");
+  check([...find(".edit-lineup")].every(button => !button.getClientRects().length), "Live lineups cannot be edited");
   get("skip").click();
   const finished = report();
   edit("home");
@@ -202,13 +210,20 @@ async function checkLineups() {
   get("replay").click();
   get("skip").click();
   check(report() === finished, "A match with edited players replays exactly");
-  find('[aria-controls="lineups"]')[0].click();
-  edit("away");
+  shortcuts[1].click();
+  check(editor.open && get("editor-title").textContent === get("away").textContent,
+        "The editor opens directly from the full-time scoreboard");
   change(get("player-name-6"), "New Seeker");
   await save();
   check(get("replay").hidden && !find(".event").length && get("score").textContent === "vs" &&
         roster("away").includes("New Seeker") && roster("home") === saved,
         "Saving a new lineup at full time clears the old replay and keeps the opponent");
+  edit("home");
+  change(get("player-name-0"), "   ");
+  await save();
+  check(find(".roster.home .player-name")[0].textContent === "Chaser 1" &&
+        find(".roster.home .rating")[0].textContent === "10",
+        "Clearing a custom name restores the role and preserves the skill");
 }
 
 async function run() {

@@ -9,6 +9,14 @@ from web.python.bridge import MatchSetup, load_teams, simulate_match_json
 
 
 class BrowserBridgeTests(unittest.TestCase):
+    def test_house_and_country_rosters_default_to_roles(self):
+        self.addCleanup(random.setstate, random.getstate())
+        fixture = MatchSetup()
+        teams = json.loads(fixture.select_json('["country:CAN", "house:gryffindor"]'))
+        for team in teams:
+            self.assertEqual([p["name"] for p in team["players"]],
+                             ["Chaser 1", "Chaser 2", "Chaser 3", "Beater 1", "Beater 2", "Keeper", "Seeker"])
+
     def test_preview_uses_the_bundled_rosters(self):
         source = Path(__file__).resolve().parents[1] / "DenSKo.json"
         self.assertEqual([team.to_dict() for team in load_teams()],
@@ -65,9 +73,8 @@ class BrowserBridgeTests(unittest.TestCase):
         fixture = MatchSetup()
         original = fixture.setup_json()
         draft = json.loads(fixture.draft_json("country:DNK"))
-        self.assertEqual(len({p["name"] for p in draft}), 7)
-        self.assertEqual([p["role"] for p in draft], [p.role for p in fixture.teams[0].players])
-        self.assertTrue(all(1 <= p["skill"] <= 10 for p in draft))
+        self.assertEqual(len(draft), 7)
+        self.assertTrue(all(type(skill) is int and 1 <= skill <= 10 for skill in draft))
         with self.assertRaises(ValueError):
             fixture.draft_json("country:JPN")
         self.assertEqual(fixture.setup_json(), original)

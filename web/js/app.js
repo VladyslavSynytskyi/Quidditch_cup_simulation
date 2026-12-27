@@ -106,8 +106,7 @@ function start() {
       case "draft":
         clearTimeout(timer);
         setBusy(false);
-        editor.applyDraft(data.players, data.skillsOnly);
-        document.getElementById(data.skillsOnly ? "random-skills" : "random-lineup").focus({ preventScroll: true });
+        editor.applySkills(data.skills);
         break;
       case "ready":
       case "selected":
@@ -117,11 +116,11 @@ function start() {
         if (data.type === "ready") catalogue = data.catalogue;
         picker.setTeams(data.teams, catalogue);
         matchView.prepare(data.teams, catalogue);
+        setBusy(false);
         editor.setTeams(data.teams, catalogue);
         document.getElementById("selection-error").hidden = true;
         startup.hidden = true;
         matchPage.hidden = false;
-        setBusy(false);
         if (data.type === "selected") simulate.focus({ preventScroll: true });
         break;
       case "result":
