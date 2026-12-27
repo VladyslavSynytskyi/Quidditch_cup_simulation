@@ -37,10 +37,31 @@ To simulate a Hogwarts House Cup:
 - `cli/matches.py` – `simulate_match()` plays and reports a fresh match. `print_match_result(result)` displays an existing result without rerunning it.
 - `simulation.py` – Preserves the original imports for existing callers.
 - `random_factors.py` – Implements the random factors that modify player skills and match flow.
-- `tournaments.py` – Functions for four-team and World Cup style tournaments.
+- `engine/tournaments.py` – Tournament schedules, standings, qualification and knockout rounds.
+- `cli/tournaments.py` – Interactive tournament prompts and reports.
+- `tournaments.py` – Preserves the original tournament imports.
 - `world_population.csv` – Country data used to randomly select teams for large tournaments.
 - `DenSKo.json` – Example JSON file containing two premade teams.
 - `main.py` – Command-line interface that ties everything together.
+
+## Running a tournament without the CLI
+
+```python
+from engine.tournaments import Tournament
+
+cup = Tournament.world_cup(16, fifa_style=False)  # Cannon rules
+first_match = cup.simulate_next()
+cup.simulate_round()        # Finish the current group
+cup.simulate_group_stage()  # Stop before the first knockout match
+champion = cup.simulate_remaining()
+```
+
+Use `Tournament.house_cup()` for the four houses. In either format, inspect
+`cup.stage`, `cup.current_round` and `cup.next_fixture` before advancing.
+Once the stage is `"complete"`, there is no next fixture and `simulate_next()`
+raises `RuntimeError`. Each round retains its completed matches in `results`.
+Reading them or exporting a JSON-ready snapshot with `cup.to_dict()` does
+not rerun any matches.
 
 ## Saving and Loading Teams
 

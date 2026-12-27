@@ -6,7 +6,23 @@ from pathlib import Path
 from unittest.mock import patch
 
 import tournaments
+from engine.simulation import simulate_match_detailed
 from models import create_random_team
+from results import MatchEvent, MatchResult, MatchStatistics
+
+
+def scripted_match(play):
+    """Supply the original score fixtures at the engine's structured match boundary."""
+    def simulate(a, b, limit):
+        args = (a, b) if limit is None else (a, b, limit)
+        left, right, catcher, duration = play(*args)
+        events = []
+        if catcher is None:
+            events.append(MatchEvent(duration, "time_limit", None, 0, (left, right), "Time expired"))
+        return MatchResult(a.name, b.name, left, right, catcher, duration,
+                           MatchStatistics(), MatchStatistics(), [], events)
+
+    return patch("engine.tournaments.simulate_match_detailed", side_effect=simulate)
 
 
 class TournamentTests(unittest.TestCase):
@@ -26,10 +42,10 @@ class TournamentTests(unittest.TestCase):
         def draw(a, b):
             return 150, 150, a.name, 60
 
-        with patch("tournaments.simulate_match", side_effect=draw) as play:
-            with patch("tournaments.print_results_table") as display:
+        with scripted_match(draw) as play:
+            with patch("cli.tournaments.print_results_table") as display:
                 tournaments.tournament_4_teams()
-        fixtures = [frozenset((a.name, b.name)) for (a, b), _ in play.call_args_list]
+        fixtures = [frozenset((a.name, b.name)) for (a, b, limit), _ in play.call_args_list]
         self.assertCountEqual(fixtures, map(frozenset, combinations(tournaments.TEAM_NAMES, 2)))
         standings = display.call_args[0][0]
         for name in tournaments.TEAM_NAMES:
@@ -47,7 +63,7 @@ class TournamentTests(unittest.TestCase):
             left, right = scores[a.name, b.name]
             return left, right, a.name if left >= right else b.name, 60
 
-        with patch("tournaments.simulate_match", side_effect=play):
+        with scripted_match(play):
             qualifiers = tournaments.round_robin_group(self.names, self.teams)
         self.assertEqual(qualifiers, ["B", "A"])
         self.assertIn("B (2.0 pts, 20 diff, 450 for, 430 conceded)", self.output.getvalue())
@@ -61,7 +77,7 @@ class TournamentTests(unittest.TestCase):
                         return margin, 0, None, limit
                     return 0, 0, None, limit
 
-                with patch("tournaments.simulate_match", side_effect=play):
+                with scripted_match(play):
                     winner, stats = tournaments.cannon_group(self.names, self.teams)
                 self.assertEqual(winner, "A")
                 self.assertEqual(stats["points"], 2 + bonus + 2)  # One win and two draws
@@ -75,7 +91,7 @@ class TournamentTests(unittest.TestCase):
                 return 150, 150, "C", 60
             return 0, 0, None, limit
 
-        with patch("tournaments.simulate_match", side_effect=play):
+        with scripted_match(play):
             winner, stats = tournaments.cannon_group(self.names, self.teams)
         self.assertEqual(winner, "C")
         self.assertEqual(stats["snitches caught"], 1)
@@ -102,25 +118,23 @@ class TournamentTests(unittest.TestCase):
                 self.assertEqual(len(set(countries)), size)
 
     def test_world_cup_crowns_the_final_winner_in_both_formats(self):
-        simulate = tournaments.simulate_match
-
         def record_match(a, b, *args):
-            result = simulate(a, b, *args)
-            matches.append((a.name, b.name, result))
+            result = simulate_match_detailed(a, b, *args)
+            matches.append(result)
             return result
 
         for fifa_style in (True, False):
             with self.subTest(fifa_style=fifa_style):
                 matches = []
                 countries = [f"Team {i}" for i in range(16)]
-                with patch("tournaments.pick_random_teams_by_continent", return_value=countries), \
-                        patch("tournaments.simulate_match", side_effect=record_match):
+                with patch("engine.tournaments.pick_random_teams_by_continent", return_value=countries), \
+                        patch("engine.tournaments.simulate_match_detailed", side_effect=record_match):
                     tournaments.run_tournament(16, fifa_style)
                 qualifiers = 8 if fifa_style else 4
                 self.assertEqual(len(matches), 4 * 6 + qualifiers - 1)
-                a, b, (left, right, catcher, _) = matches[-1]
-                winner = a if left > right else b
-                if left == right:
-                    winner = catcher
+                final = matches[-1]
+                winner = final.team1 if final.team1_score > final.team2_score else final.team2
+                if final.team1_score == final.team2_score:
+                    winner = final.snitch_catcher
                 last_line = self.output.getvalue().strip().splitlines()[-1]
                 self.assertIn(f"{winner} WINS THE QUIDDITCH WORLD CUP!", last_line)

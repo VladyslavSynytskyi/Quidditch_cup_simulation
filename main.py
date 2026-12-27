@@ -2,7 +2,7 @@ import random
 import json
 from models import Player, Team, create_random_team
 from cli.matches import simulate_match
-from tournaments import tournament_4_teams, run_tournament
+from cli.tournaments import tournament_4_teams, run_tournament
 
 def save_teams(teams):
     filename = input("Enter filename to save teams (e.g., teams.json): ").strip()
