@@ -48,15 +48,15 @@ try {
   let frame;
   const player = new MatchPlayback(state => { frame = state; }, result => completed.push(result));
   player.start(match);
-  check([...timers.values()][0] === 1000, "Default playback advances one match minute per second");
-  for (const speed of [0.25, 0.5, 1, 2, 4]) {
+  check(player.speed === 1 && [...timers.values()][0] === 1000, "Default 1× advances one match minute per second");
+  for (const [speed, delay] of [[0.5, 2000], [1, 1000], [2, 500], [4, 250], [8, 125]]) {
     player.setSpeed(speed);
-    check(timers.size === 1 && [...timers.values()][0] === 500 / speed, "Playback speed " + speed + "×");
+    check(timers.size === 1 && [...timers.values()][0] === delay, "Playback speed " + speed + "×");
   }
   advance();
   check(frame.minute === 1 && !frame.events.length, "Clock advances without revealing future plays");
   player.togglePause();
-  player.setSpeed(0.25);
+  player.setSpeed(0.5);
   check(!timers.size && frame.minute === 1, "Speed changes leave a paused clock stopped");
   player.togglePause();
   check(timers.size === 1 && [...timers.values()][0] === 2000, "Resume uses the selected speed");

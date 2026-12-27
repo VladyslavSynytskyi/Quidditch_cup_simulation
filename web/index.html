@@ -70,11 +70,11 @@
         <div id="playback" role="group" aria-label="Match playback" hidden>
           <button id="pause"><span aria-hidden="true"></span><b>Pause</b></button>
           <select id="speed" aria-label="Playback speed">
-            <option value="0.25">0.25×</option>
-            <option value="0.5" selected>0.5×</option>
-            <option value="1">1×</option>
+            <option value="0.5">0.5×</option>
+            <option value="1" selected>1×</option>
             <option value="2">2×</option>
             <option value="4">4×</option>
+            <option value="8">8×</option>
           </select>
           <button id="next" class="secondary">Next highlight
             <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
@@ -108,7 +108,7 @@
           <div class="card-heading"><h2>Match statistics</h2></div>
           <div id="stats"></div>
         </section>
-        <section class="card">
+        <section class="card highlights">
           <div class="card-heading">
             <h2>Highlights</h2>
             <select id="filter" aria-label="Filter highlights">

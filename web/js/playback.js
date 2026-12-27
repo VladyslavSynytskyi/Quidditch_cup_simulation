@@ -5,7 +5,7 @@ class MatchPlayback {
   constructor(onFrame, onFinish) {
     this.onFrame = onFrame;
     this.onFinish = onFinish;
-    this.speed = 0.5;
+    this.speed = 1;
     this.stop();
   }
 
@@ -34,7 +34,7 @@ class MatchPlayback {
   schedule() {
     clearTimeout(this.timer);
     if (this.match && !this.paused) {
-      this.timer = setTimeout(() => this.tick(), 500 / this.speed);
+      this.timer = setTimeout(() => this.tick(), 1000 / this.speed);
     }
   }
 

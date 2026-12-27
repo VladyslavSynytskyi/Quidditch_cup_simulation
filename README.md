@@ -34,8 +34,8 @@ Open [the local preview](http://127.0.0.1:8000/web/) in a modern browser.
 The worker downloads Pyodide from `cdn.jsdelivr.net` and loads the engine
 and rosters from the project. Compare the starting lineups, then select
 **Simulate match**. The clock, score, statistics and highlights update as
-each recorded event plays. Choose 0.25×, 0.5×, 1×, 2× or 4×. The default
-0.5× shows about one match minute per second. Long breaks are shortened.
+each recorded event plays. Choose 0.5×, 1×, 2×, 4× or 8×. The default
+1× shows about one match minute per second. Long breaks are shortened.
 
 New highlights appear at the bottom of the list. Use **Next highlight**
 to jump to the next event matching the current filter. Pause first to step
