@@ -4,7 +4,9 @@ const matchView = (() => {
   const get = id => document.getElementById(id);
   const views = get("views").querySelectorAll("button");
   const filter = get("filter");
+  const playback = new MatchPlayback(showFrame, finish);
   let currentMatch;
+  let replaying = false;
 
   function element(tag, className, text) {
     const node = document.createElement(tag);
@@ -44,12 +46,17 @@ const matchView = (() => {
   }
 
   function prepare([home, away]) {
+    playback.stop();
     currentMatch = null;
     get("home").textContent = home.name;
     get("away").textContent = away.name;
     get("phase").textContent = "Exhibition match";
     get("score").textContent = "vs";
+    get("score").classList.add("versus");
     get("outcome").hidden = true;
+    get("actions").hidden = false;
+    get("playback").hidden = true;
+    get("replay").hidden = true;
     get("simulate").querySelector("b").textContent = "Simulate match";
     get("rosters").replaceChildren(roster(home, "home"), roster(away, "away"));
     get("views").hidden = true;
@@ -89,24 +96,27 @@ const matchView = (() => {
     other: event => ["weather_timeout", "strategic_timeout", "referee_bias"].includes(event.type),
   };
 
+  function eventRow(event) {
+    const row = element("li", "event " + event.type);
+    const side = event.team === currentMatch.team1 ? "home" : "away";
+    let text = event.description;
+    if (event.type === "goal") text = event.team + " scores a goal!";
+    if (event.type === "penalty_scored") text = event.team + " scores a penalty through " + event.details.chaser + ".";
+    row.append(element("strong", "minute", event.minute + "′"),
+      element("span", "event-text", text));
+    if (event.points) {
+      row.append(element("strong", "event-score " + side, event.score.join(" – ")));
+    }
+    return row;
+  }
+
   function renderEvents() {
     const list = get("events");
     const rows = document.createDocumentFragment();
     const events = currentMatch.events.filter(filters[filter.value]).reverse();
-    for (const event of events) {
-      const row = element("li", "event " + event.type);
-      const side = event.team === currentMatch.team1 ? "home" : "away";
-      let text = event.description;
-      if (event.type === "goal") text = event.team + " scores a goal!";
-      if (event.type === "penalty_scored") text = event.team + " scores a penalty through " + event.details.chaser + ".";
-      row.append(element("strong", "minute", event.minute + "′"),
-        element("span", "event-text", text));
-      if (event.points) {
-        row.append(element("strong", "event-score " + side, event.score.join(" – ")));
-      }
-      rows.append(row);
-    }
-    if (!events.length) rows.append(element("li", "empty", "No matching events in this match."));
+    for (const event of events) rows.append(eventRow(event));
+    if (!events.length) rows.append(element("li", "empty",
+      playback.match ? "Waiting for events…" : "No matching events in this match."));
     list.replaceChildren(rows);
     list.scrollTop = 0;
   }
@@ -124,8 +134,66 @@ const matchView = (() => {
     });
   }
 
+  function play(match, replay = false) {
+    replaying = replay;
+    get("actions").hidden = true;
+    get("playback").hidden = false;
+    get("views").hidden = false;
+    get("outcome").hidden = false;
+    get("score").classList.remove("versus");
+    filter.value = "all";
+    renderConditions(match.random_factors);
+    showView("overview");
+    playback.start(match);
+    get("pause").focus({ preventScroll: true });
+  }
+
+  function showFrame(frame, event) {
+    const paused = playback.paused;
+    const phase = paused ? "Paused" : replaying ? "Replay" : "Live";
+    get("phase").textContent = phase + " · " + frame.minute + " min";
+    get("pause").classList.toggle("paused", paused);
+    get("pause").querySelector("b").textContent = paused ? "Resume" : "Pause";
+    if (currentMatch !== frame) {
+      currentMatch = frame;
+      get("score").textContent = "0 – 0";
+      get("outcome").textContent = "The match begins";
+      renderStats(frame);
+      renderEvents();
+    }
+    if (event) showEvent(event);
+  }
+
+  function showEvent(event) {
+    if (event.points) get("score").textContent = event.score.join(" – ");
+    const commentary = {
+      goal: event.team + " scores! +10",
+      save: event.team + " makes a save",
+      penalty_scored: event.team + " scores a penalty! +10",
+      penalty_saved: event.team + " has a penalty saved",
+      strategic_timeout: event.team + " calls a timeout",
+      weather_timeout: "Weather break · " + event.details.duration + " min",
+      referee_bias: "Referee decision favors " + event.team,
+    };
+    get("outcome").textContent = commentary[event.type] || event.description;
+    renderStats(currentMatch);
+    if (filters[filter.value](event)) {
+      const list = get("events");
+      list.querySelector(".empty")?.remove();
+      const atTop = list.scrollTop === 0;
+      list.prepend(eventRow(event));
+      if (atTop) list.scrollTop = 0;
+    }
+  }
+
   function finish(match) {
     currentMatch = match;
+    const moveFocus = get("playback").contains(document.activeElement);
+    get("playback").hidden = true;
+    get("actions").hidden = false;
+    get("replay").hidden = false;
+    get("replay").disabled = false;
+    get("simulate").disabled = false;
     const { team1, team2, team1_score: left, team2_score: right } = match;
     get("phase").textContent = "Full time · " + match.duration + " min";
     get("score").textContent = left + " – " + right;
@@ -136,17 +204,18 @@ const matchView = (() => {
       ? winner + " catches the Snitch and wins"
       : outcome + " · " + catchText;
     get("outcome").hidden = false;
-    get("simulate").querySelector("b").textContent = "Simulate again";
-    filter.value = "all";
+    get("simulate").querySelector("b").textContent = "Rematch";
     renderStats(match);
     renderEvents();
-    renderConditions(match.random_factors);
-    get("views").hidden = false;
-    showView("overview");
+    if (moveFocus) get("replay").focus({ preventScroll: true });
   }
 
+  get("pause").addEventListener("click", () => playback.togglePause());
+  get("speed").addEventListener("change", event => playback.setSpeed(Number(event.target.value)));
+  get("skip").addEventListener("click", () => playback.finish());
+  get("replay").addEventListener("click", () => play(currentMatch, true));
   filter.addEventListener("change", renderEvents);
   views.forEach(button => button.addEventListener("click", () => showView(button.getAttribute("aria-controls"))));
   get("rules").addEventListener("click", () => document.querySelector("dialog").showModal());
-  return { prepare, finish };
+  return { prepare, play, stop: () => playback.stop() };
 })();

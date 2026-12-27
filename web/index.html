@@ -8,6 +8,7 @@
   <link rel="icon" href="assets/cup.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/match.css">
+  <script defer src="js/playback.js"></script>
   <script defer src="js/match.js"></script>
   <script defer src="js/app.js"></script>
 </head>
@@ -51,13 +52,35 @@
           <img src="assets/denmark.svg" alt="" width="106" height="120">
           <h2 id="home"></h2>
         </div>
-        <div id="score" aria-live="polite">vs</div>
+        <div id="score" class="versus" aria-live="polite">vs</div>
         <div class="team">
           <img src="assets/korea.svg" alt="" width="106" height="120">
           <h2 id="away"></h2>
         </div>
         <p id="outcome" role="status" hidden></p>
-        <button id="simulate"><span aria-hidden="true"></span><b>Simulate match</b></button>
+        <div id="actions">
+          <button id="replay" class="secondary" hidden>
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M3 4v6h6M3 10a9 9 0 1 1 2 8"/>
+            </svg>
+            Replay
+          </button>
+          <button id="simulate"><span aria-hidden="true"></span><b>Simulate match</b></button>
+        </div>
+        <div id="playback" role="group" aria-label="Match playback" hidden>
+          <button id="pause"><span aria-hidden="true"></span><b>Pause</b></button>
+          <select id="speed" aria-label="Playback speed">
+            <option value="1">1×</option>
+            <option value="2">2×</option>
+            <option value="5">5×</option>
+            <option value="10">10×</option>
+          </select>
+          <button id="skip" class="secondary">Skip to end
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+              <path d="M1 2v12l10-6zM12 2h2v12h-2z"/>
+            </svg>
+          </button>
+        </div>
       </div>
     </section>
 

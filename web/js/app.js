@@ -19,6 +19,7 @@ function fail(check, explanation, canRetry = true) {
   clearTimeout(timer);
   worker?.terminate();
   worker = null;
+  matchView.stop();
   statusHeading.textContent = matchPage.hidden ? "Startup interrupted" : "Match interrupted";
   matchPage.hidden = true;
   startup.hidden = false;
@@ -93,8 +94,7 @@ function start() {
         break;
       case "result":
         clearTimeout(timer);
-        matchView.finish(data.result);
-        simulate.disabled = false;
+        matchView.play(data.result);
         break;
       case "error":
         if (data.phase === "match") {
@@ -112,6 +112,7 @@ function start() {
 
 simulate.addEventListener("click", () => {
   simulate.disabled = true;
+  document.querySelector("#replay").disabled = true;
   simulate.querySelector("b").textContent = "Simulating…";
   timer = setTimeout(() => fail(engine, "The match took too long. Try restarting the engine."), 30000);
   worker.postMessage({ type: "simulate" });
