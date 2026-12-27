@@ -1,0 +1,109 @@
+"use strict";
+
+// Exercise the real page, worker and Python runtime without a test framework.
+const app = document.querySelector("iframe");
+const results = document.querySelector("#results");
+const get = id => app.contentDocument.getElementById(id);
+const find = selector => app.contentDocument.querySelectorAll(selector);
+
+function check(condition, name) {
+  if (!condition) throw new Error(name);
+  results.textContent += "\nPASS " + name;
+}
+
+function waitFor(condition, label) {
+  return new Promise((resolve, reject) => {
+    const observer = new MutationObserver(inspect);
+    const timer = setTimeout(() => finish("Timed out waiting for " + label), 95000);
+    function finish(error) {
+      observer.disconnect();
+      clearTimeout(timer);
+      if (error) reject(new Error(error));
+      else resolve();
+    }
+    function inspect() {
+      if (!get("retry").hidden) finish(get("message").textContent);
+      else if (condition()) finish();
+    }
+    observer.observe(app.contentDocument.body, { attributes: true, childList: true, subtree: true });
+    inspect();
+  });
+}
+
+function select(id, value) {
+  get(id).value = value;
+  get(id).dispatchEvent(new Event("change"));
+}
+
+function report() {
+  return ["phase", "outcome", "score", "stats", "events", "factors"].map(id => get(id).textContent).join("\n");
+}
+
+async function play() {
+  get("simulate").click();
+  await waitFor(() => !get("playback").hidden, "match playback");
+  get("pause").click();
+}
+
+async function run() {
+  await waitFor(() => !get("match").hidden, "the engine");
+  check(find(".player").length === 14 && get("home").textContent === "Denmark" &&
+        get("away").textContent === "South Korea", "Worker loads both complete rosters");
+  check(get("speed").value === "1", "Playback defaults to 1×");
+  await play();
+  check(get("score").textContent === "0 – 0" && !find(".event").length, "No early score or highlights");
+  select("speed", "8");
+  get("next").click();
+  // A Snitch catch can be the first event, so the first step can also end the game.
+  check(find(".event").length === 1, "Manual step reveals exactly one play");
+  if (!get("playback").hidden) get("skip").click();
+
+  const first = report();
+  const events = [...find(".event")];
+  const minutes = events.map(row => parseInt(row.querySelector(".minute").textContent, 10));
+  check(minutes.every((minute, i) => !i || minute >= minutes[i - 1]), "Event times are chronological");
+  check(events.at(-1).classList.contains("snitch_caught") &&
+        events.at(-1).querySelector(".event-score").textContent === get("score").textContent,
+        "Final event and scoreboard agree");
+  check(find(".stat").length === 5 && find("#factors dd").length > 0, "Statistics and conditions are present");
+  select("filter", "points");
+  check(find(".event").length === events.filter(row => row.querySelector(".event-score")).length,
+        "Scoring filter hides non-scoring plays");
+  select("filter", "all");
+
+  for (const width of [1280, 375]) {
+    app.width = width;
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    const list = get("events");
+    const bottom = node => node.getBoundingClientRect().bottom;
+    check(app.contentDocument.documentElement.scrollWidth <= app.clientWidth,
+          "No horizontal page overflow at " + width + "px");
+    check(Math.abs(bottom(list.parentElement) - bottom(list)) < 2 &&
+          Math.abs(list.scrollHeight - list.clientHeight - list.scrollTop) < 2,
+          "Highlights fill the card and follow the latest event at " + width + "px");
+  }
+
+  get("replay").click();
+  check(!find(".event").length && get("phase").textContent.startsWith("Replay"), "Replay starts cleanly");
+  get("skip").click();
+  check(report() === first, "Replay preserves the complete report");
+  for (let i = 0; i < 5; i++) {
+    await play();
+    if (find(".event").length || get("score").textContent !== "0 – 0") {
+      throw new Error("Previous match leaked into rematch " + (i + 1));
+    }
+    get("skip").click();
+    if (find(".snitch_caught").length !== 1) throw new Error("Unexpected rematch ending");
+  }
+  check(find(".player").length === 14 && find(".stat").length === 5, "Five rematches replace old reports");
+  results.textContent += "\nAll checks passed.";
+  results.dataset.state = "passed";
+}
+
+app.addEventListener("load", () => {
+  run().catch(error => {
+    results.textContent += "\nFAIL " + error.message;
+    results.dataset.state = "failed";
+  });
+}, { once: true });
+app.src = "../web/";

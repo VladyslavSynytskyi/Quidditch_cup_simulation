@@ -1,0 +1,9 @@
+[
+  "engine/__init__.py",
+  "engine/simulation.py",
+  "models.py",
+  "random_factors.py",
+  "results.py",
+  "DenSKo.json",
+  "web/python/bridge.py"
+]

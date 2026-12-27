@@ -1,19 +1,17 @@
 // Resolve against the checkout, including when hosted under a project subpath.
 const root = new URL("../../", import.meta.url);
-const files = [
-  "engine/__init__.py",
-  "engine/simulation.py",
-  "models.py",
-  "random_factors.py",
-  "results.py",
-  "DenSKo.json",
-  "web/python/bridge.py",
-];
+
+async function fetchFile(path) {
+  const response = await fetch(new URL(path, root));
+  if (!response.ok) throw new Error(`Could not load ${path} (HTTP ${response.status})`);
+  return response;
+}
 
 export async function loadEngine(runtime) {
+  const manifest = await fetchFile("web/engine-files.json");
+  const files = await manifest.json();
   await Promise.all(files.map(async (path) => {
-    const response = await fetch(new URL(path, root));
-    if (!response.ok) throw new Error(`Could not load ${path} (HTTP ${response.status})`);
+    const response = await fetchFile(path);
     const target = "/simulator/" + path;
     runtime.FS.mkdirTree(target.slice(0, target.lastIndexOf("/")));
     runtime.FS.writeFile(target, new Uint8Array(await response.arrayBuffer()));

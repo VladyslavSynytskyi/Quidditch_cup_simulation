@@ -1,6 +1,8 @@
 # Quidditch Cup Simulation
 
-This project provides a simple command-line simulation of Quidditch matches and tournaments written in Python. You can create teams, manage players, run individual matches, or stage full tournaments with either Hogwarts houses or randomly selected countries.
+Watch Denmark play South Korea in the browser, or use the command line to
+create teams and run full tournaments. Both interfaces use the same Python
+match engine.
 
 ## Features
 
@@ -11,28 +13,24 @@ This project provides a simple command-line simulation of Quidditch matches and 
 
 ## Getting Started
 
-1. Install Python 3 (no external packages are required).
-2. Clone this repository and open a terminal inside the project directory.
-3. Run the CLI with:
-
-```bash
-python3 main.py
-```
-
-Follow the menu prompts to create teams, save/load them, simulate matches, or start tournaments.
+For local use, install Python 3 and open a terminal in the repository root.
+No extra packages are required. If your system uses `python3` or `py`, use
+that command in place of `python` below.
 
 ### Browser preview
 
-The browser preview runs Denmark vs South Korea with the same Python match
-engine and `DenSKo.json` rosters as the CLI. From the repository root, run
+Start a local web server with
 
 ```bash
 python -m http.server 8000 --bind 127.0.0.1
 ```
 
 Open [the local preview](http://127.0.0.1:8000/web/) in a modern browser.
-The worker downloads Pyodide from `cdn.jsdelivr.net` and loads the engine
-and rosters from the project. Compare the starting lineups, then select
+The first launch needs internet access to download Pyodide from
+`cdn.jsdelivr.net`. The match runs in a background worker in your browser
+using the engine and `DenSKo.json` rosters from this project.
+
+Compare the starting lineups, then select
 **Simulate match**. The clock, score, statistics and highlights update as
 each recorded event plays. Choose 0.5×, 1×, 2×, 4× or 8×. The default
 1× shows about one match minute per second. Long breaks are shortened.
@@ -48,19 +46,63 @@ At full time, **Replay** shows the same match again without rerunning the
 engine. **Rematch** generates a new match with the same teams. Only the
 latest match is kept in memory, and refreshing the page clears it.
 
-If the download fails, check your connection and select **Try again**.
-Press Ctrl+C in the terminal to stop the server.
+If startup fails, check that you opened the HTTP link and that the server
+can access both `web/` and `engine/`. Opening `index.html` directly from disk
+won't start the worker. Check your connection to jsDelivr and select
+**Try again**. Press Ctrl+C in the terminal to stop the server.
 
-To check the playback controls without downloading Pyodide, open the
-[playback tests](http://127.0.0.1:8000/tests/playback.html) on the same server.
+### Command line
 
-### Example
+```bash
+python main.py
+```
 
-To simulate a Hogwarts House Cup:
+Follow the menu prompts to create teams, save or load them, simulate matches,
+or start tournaments. The CLI works offline.
+
+To simulate a Hogwarts House Cup, follow these steps.
 
 1. Choose **Play a tournament** from the menu.
 2. Enter `4` when asked for the number of teams.
 3. Watch the simulated matches and view the standings.
+
+## Package the browser preview
+
+Run this command from the repository root to build a ZIP for a static host.
+
+```bash
+python tools/build_web.py
+```
+
+Extract `dist/quidditch-cup.zip` and serve the entire extracted folder.
+For a local check, run the web server command above inside that folder
+and open [the site root](http://127.0.0.1:8000/). It redirects to `./web/`
+and also works when the site lives under a project subdirectory.
+
+Keep the directory structure intact. The browser loads files listed in
+`web/engine-files.json`, including Python modules outside `web/`. Keep
+`.nojekyll` when using [GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/creating-a-github-pages-site)
+so files such as `engine/__init__.py` are served unchanged. Building the
+ZIP does not publish it. Visitors to a hosted copy need a browser and
+access to jsDelivr. They don't need to install Python.
+
+## Run the tests
+
+From the repository root, run the Python suite, including a match played
+from an isolated copy of the extracted ZIP.
+
+```bash
+python -m unittest discover -v
+```
+
+With the local server running from the repository root, open each test page
+and look for **All checks passed**.
+
+- [Playback tests](http://127.0.0.1:8000/tests/playback.html) check the clock,
+  speeds, event order, filters and playback controls without downloading Pyodide.
+- [Browser integration tests](http://127.0.0.1:8000/tests/browser.html) load
+  the real worker and engine, play a match, compare its replay, run five
+  rematches and check the layout at 1280 and 375 pixels wide.
 
 ## Project Structure
 
@@ -76,6 +118,9 @@ To simulate a Hogwarts House Cup:
 - `world_population.csv` – Country data used to randomly select teams for large tournaments.
 - `DenSKo.json` – Example JSON file containing two premade teams.
 - `main.py` – Command-line interface that ties everything together.
+- `web/` – Browser interface, playback controls, worker and Python bridge.
+- `tools/build_web.py` – Builds the static site archive.
+- `tests/` – Python suite and browser test pages.
 
 ## Running a tournament without the CLI
 
