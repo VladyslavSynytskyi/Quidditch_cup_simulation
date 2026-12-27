@@ -70,14 +70,20 @@
         <div id="playback" role="group" aria-label="Match playback" hidden>
           <button id="pause"><span aria-hidden="true"></span><b>Pause</b></button>
           <select id="speed" aria-label="Playback speed">
+            <option value="0.25">0.25×</option>
+            <option value="0.5" selected>0.5×</option>
             <option value="1">1×</option>
             <option value="2">2×</option>
-            <option value="5">5×</option>
-            <option value="10">10×</option>
+            <option value="4">4×</option>
           </select>
-          <button id="skip" class="secondary">Skip to end
+          <button id="next" class="secondary">Next highlight
             <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
               <path d="M1 2v12l10-6zM12 2h2v12h-2z"/>
+            </svg>
+          </button>
+          <button id="skip" class="secondary">Skip to end
+            <svg width="17" height="14" viewBox="0 0 20 16" fill="currentColor" aria-hidden="true">
+              <path d="M1 2v12l8-6zM9 2v12l8-6zM17 2h2v12h-2z"/>
             </svg>
           </button>
         </div>
@@ -112,7 +118,7 @@
               <option value="other">Interruptions</option>
             </select>
           </div>
-          <ol id="events" aria-label="Match events, latest first" tabindex="0"></ol>
+          <ol id="events" aria-label="Match events, oldest first" tabindex="0"></ol>
         </section>
       </div>
       <section id="conditions" aria-labelledby="conditions-title" hidden>

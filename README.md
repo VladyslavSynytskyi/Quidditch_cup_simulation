@@ -34,12 +34,15 @@ Open [the local preview](http://127.0.0.1:8000/web/) in a modern browser.
 The worker downloads Pyodide from `cdn.jsdelivr.net` and loads the engine
 and rosters from the project. Compare the starting lineups, then select
 **Simulate match**. The clock, score, statistics and highlights update as
-each recorded event plays. Pause and resume, change speed from 1× to 10×,
-or select **Skip to end** to see the final report. At 1×, about two match
-minutes pass each second. Long breaks are shortened.
+each recorded event plays. Choose 0.25×, 0.5×, 1×, 2× or 4×. The default
+0.5× shows about one match minute per second. Long breaks are shortened.
 
-Filter the highlights for scoring plays, saves
-or interruptions. Open **Conditions** to see how weather, injuries and other
+New highlights appear at the bottom of the list. Use **Next highlight**
+to jump to the next event matching the current filter. Pause first to step
+through plays at your own pace. The score and statistics include every
+play, even those hidden by a filter. **Skip to end** opens the final report.
+
+Open **Conditions** to see how weather, injuries and other
 factors affected the match, or **Lineups** to review base skills.
 At full time, **Replay** shows the same match again without rerunning the
 engine. **Rematch** generates a new match with the same teams. Only the

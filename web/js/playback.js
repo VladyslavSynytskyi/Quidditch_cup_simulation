@@ -5,7 +5,7 @@ class MatchPlayback {
   constructor(onFrame, onFinish) {
     this.onFrame = onFrame;
     this.onFinish = onFinish;
-    this.speed = 1;
+    this.speed = 0.5;
     this.stop();
   }
 
@@ -57,16 +57,34 @@ class MatchPlayback {
     frame.minute = Math.min(event.minute, Math.max(frame.minute + 1, event.minute - 4));
     if (frame.minute < event.minute) {
       this.onFrame(frame);
-    } else if (frame.events.length + 1 === this.match.events.length) {
-      // The final event ends the game. Use the engine's complete report.
-      this.finish();
-      return;
+      this.schedule();
     } else {
+      this.nextHighlight();
+    }
+  }
+
+  nextHighlight(matches = () => true) {
+    if (!this.match) return false;
+    const { events } = this.match;
+    const frame = this.frame;
+    let index = frame.events.length;
+    while (index < events.length && !matches(events[index])) index++;
+    if (index === events.length) return false;
+    if (index === events.length - 1) {
+      this.finish();
+      return true;
+    }
+
+    // Keep every intervening play in the stats and in the unfiltered feed.
+    while (frame.events.length <= index) {
+      const event = events[frame.events.length];
       frame.events.push(event);
       this.countEvent(event);
-      this.onFrame(frame, event);
     }
+    frame.minute = events[index].minute;
+    this.onFrame(frame, events[index]);
     this.schedule();
+    return true;
   }
 
   countEvent(event) {

@@ -48,13 +48,18 @@ try {
   let frame;
   const player = new MatchPlayback(state => { frame = state; }, result => completed.push(result));
   player.start(match);
+  check([...timers.values()][0] === 1000, "Default playback advances one match minute per second");
+  for (const speed of [0.25, 0.5, 1, 2, 4]) {
+    player.setSpeed(speed);
+    check(timers.size === 1 && [...timers.values()][0] === 500 / speed, "Playback speed " + speed + "×");
+  }
   advance();
   check(frame.minute === 1 && !frame.events.length, "Clock advances without revealing future plays");
   player.togglePause();
-  player.setSpeed(5);
+  player.setSpeed(0.25);
   check(!timers.size && frame.minute === 1, "Speed changes leave a paused clock stopped");
   player.togglePause();
-  check(timers.size === 1 && [...timers.values()][0] === 100, "Resume uses the selected speed");
+  check(timers.size === 1 && [...timers.values()][0] === 2000, "Resume uses the selected speed");
   advance();
   check(frame.team1_stats.saves === 1 && frame.team2_stats.attacks === 1, "Save credits the defender");
   advance();
@@ -76,10 +81,27 @@ try {
   player.finish();
   check(!timers.size && completed.length === 2 && completed[1] === match, "Skip while paused finishes exactly once");
   player.start(match);
-  player.setSpeed(10);
+  player.setSpeed(4);
   advance();
   player.stop();
   check(!timers.size && completed.length === 2, "Stopping cancels all pending ticks");
+  player.start(match);
+  player.nextHighlight();
+  check(frame.minute === 2 && frame.events.length === 1 && timers.size === 1,
+        "Next highlight jumps over quiet minutes and keeps playing");
+  player.togglePause();
+  player.nextHighlight();
+  check(frame.minute === 2 && frame.events.length === 2 && !timers.size && player.paused,
+        "Manual step reveals exactly one same-minute play while paused");
+  player.nextHighlight(event => event.type === "weather_timeout");
+  check(frame.minute === 100 && frame.events.length === 5 && frame.team1_stats.goals === 1 &&
+        frame.team1_stats.penalties_awarded === 1 && !timers.size,
+        "Filtered jump includes all intervening events and statistics");
+  check(!player.nextHighlight(event => event.type === "save") && frame.minute === 100 &&
+        frame.events.length === 5 && player.paused, "No matching highlight leaves the clock unchanged");
+  player.nextHighlight();
+  check(!timers.size && completed.length === 3 && completed[2] === match && !player.nextHighlight(),
+        "Stepping onto the final event ends playback once");
   check(JSON.stringify(match) === original, "Playback never edits the recorded result");
   output.textContent += "All checks passed.";
 } finally {
