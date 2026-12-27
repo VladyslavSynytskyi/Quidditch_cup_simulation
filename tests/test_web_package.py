@@ -13,12 +13,11 @@ from tools.build_web import build
 
 class WebPackageTests(unittest.TestCase):
     def test_badges_cover_the_catalogue_in_the_archive(self):
-        shields = {"country:DNK": "denmark.svg", "country:KOR": "korea.svg"}
         folders = {"country": "flags", "house": "houses"}
         expected = {"field.svg", "shield.svg", "neutral.svg"}
         for entry in load_catalogue():
             filename = entry.id.split(":")[1] + ".svg"
-            expected.add(shields.get(entry.id, folders[entry.kind] + "/" + filename))
+            expected.add(folders[entry.kind] + "/" + filename)
 
         with tempfile.TemporaryDirectory() as folder:
             with ZipFile(build(Path(folder) / "preview.zip")) as archive:
@@ -29,7 +28,7 @@ class WebPackageTests(unittest.TestCase):
                         svg = ElementTree.fromstring(archive.read("web/assets/" + name))
                         self.assertEqual(svg.tag, "{http://www.w3.org/2000/svg}svg")
                         self.assertIn("viewBox", svg.attrib)
-                for code, source in {"NFK": "mp", "ENG": "gb-eng", "SCT": "gb-sct",
+                for code, source in {"DNK": "dk", "KOR": "kr", "NFK": "mp", "ENG": "gb-eng", "SCT": "gb-sct",
                                      "NIR": "gb-nir", "WLS": "gb-wls", "COD": "cd", "COG": "cg"}.items():
                     svg = ElementTree.fromstring(archive.read(f"web/assets/flags/{code}.svg"))
                     self.assertEqual(svg.get("id"), "flag-icons-" + source)

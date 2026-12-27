@@ -38,8 +38,7 @@ def import_flags(archive):
         codes.update(ALIASES)
         files = {"LICENSE.txt": package.extractfile("package/LICENSE").read()}
         for team in load_catalogue():
-            # The original exhibition teams already have hand-drawn shields.
-            if team.kind != "country" or team.id in ("country:DNK", "country:KOR"):
+            if team.kind != "country":
                 continue
             code = codes[team.name]
             asset = package.extractfile(f"package/flags/1x1/{code}.svg")

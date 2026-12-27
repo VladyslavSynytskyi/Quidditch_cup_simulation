@@ -143,8 +143,7 @@ stay unchanged.
 
 ### Badge artwork
 
-Denmark and South Korea retain their original shields. The remaining 235
-country and territory flags are bundled locally from
+All 237 countries and territories use the same shield frame and local flags from
 [flag-icons 7.10.0](https://github.com/lipis/flag-icons)
 under its [MIT license](web/assets/flags/LICENSE.txt). The four original
 house illustrations live in `web/assets/houses/`. The simulator only
