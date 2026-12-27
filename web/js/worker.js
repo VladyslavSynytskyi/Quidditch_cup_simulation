@@ -5,6 +5,19 @@ let engine;
 let initializing = false;
 
 self.onmessage = async ({ data }) => {
+  if ((data.type === "draft" || data.type === "save-lineup") && engine) {
+    try {
+      if (data.type === "draft") {
+        self.postMessage({ type: "draft", players: engine.draft(data.id), skillsOnly: data.skillsOnly });
+      } else {
+        self.postMessage({ type: "lineup-saved", teams: engine.saveLineup(data.lineup) });
+      }
+    } catch (error) {
+      console.error("Lineup update failed", error);
+      self.postMessage({ type: "error", phase: "lineup" });
+    }
+    return;
+  }
   if (data.type === "select" && engine) {
     try {
       self.postMessage({ type: "selected", teams: engine.select(data.ids) });

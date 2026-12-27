@@ -28,13 +28,20 @@ const matchView = (() => {
     const card = element("article", "card roster " + side);
     const heading = element("div", "card-heading");
     const average = team.players.reduce((sum, p) => sum + p.skill, 0) / team.players.length;
+    const edit = element("button", "edit-lineup", "Edit lineup");
+    edit.dataset.side = side;
+    edit.setAttribute("aria-label", "Edit lineup for " + team.name);
+    edit.setAttribute("aria-haspopup", "dialog");
+    edit.setAttribute("aria-controls", "lineup-editor");
     heading.append(element("h3", "team-name", team.name),
-      element("span", "average", "Avg. skill " + average.toFixed(1)));
+      element("span", "average", "Avg. skill " + average.toFixed(1)), edit);
     const list = element("ul", "players");
     for (const player of team.players) {
       const row = element("li", "player");
-      const name = element("span", "player-name", player.name);
-      if (!player.name.toLowerCase().startsWith(player.role.toLowerCase())) {
+      const placeholder = new RegExp("^" + player.role + "( \\d+)?$", "i").test(player.name);
+      const name = element("span", "player-name", placeholder
+        ? player.role + player.name.slice(player.role.length) : player.name);
+      if (!placeholder) {
         name.append(element("small", "", player.role));
       }
       const meter = element("span", "meter");

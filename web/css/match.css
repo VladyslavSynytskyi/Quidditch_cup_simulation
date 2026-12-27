@@ -175,8 +175,8 @@ h1 span {
   font-size: .93rem;
 }
 .player + .player, .event + .event, .condition + .condition { border-top: 1px solid #ebeae1; }
-.player-name { text-transform: capitalize; }
-.player-name small { margin-left: .45rem; color: var(--muted); }
+.player-name { overflow-wrap: anywhere; padding-block: .2rem; line-height: 1.28; }
+.player-name small { display: block; color: var(--muted); }
 .rating { text-align: right; }
 .meter {
   height: .5rem;

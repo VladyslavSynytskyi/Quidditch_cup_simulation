@@ -60,6 +60,55 @@ class BrowserBridgeTests(unittest.TestCase):
         self.assertIs(fixture.teams, original)
         self.assertEqual(random.getstate(), state)
 
+    def test_drafting_does_not_replace_a_team(self):
+        self.addCleanup(random.setstate, random.getstate())
+        fixture = MatchSetup()
+        original = fixture.setup_json()
+        draft = json.loads(fixture.draft_json("country:DNK"))
+        self.assertEqual(len({p["name"] for p in draft}), 7)
+        self.assertEqual([p["role"] for p in draft], [p.role for p in fixture.teams[0].players])
+        self.assertTrue(all(1 <= p["skill"] <= 10 for p in draft))
+        with self.assertRaises(ValueError):
+            fixture.draft_json("country:JPN")
+        self.assertEqual(fixture.setup_json(), original)
+
+    def test_saved_players_reach_engine_and_follow_their_team(self):
+        self.addCleanup(random.setstate, random.getstate())
+        fixture = MatchSetup()
+        home, away = fixture.teams
+        players = away.to_dict()["players"]
+        players[0].update(name="  Zoë O'Neil  ", skill=10)
+        players[-1].update(name="Jin", skill=1)
+        state = random.getstate()
+        saved = json.loads(fixture.save_lineup_json(json.dumps({"id": "country:KOR", "players": players})))
+        self.assertEqual(state, random.getstate())
+        self.assertIs(fixture.teams[0], home)
+        self.assertEqual(saved[1]["players"][0]["name"], "Zoë O'Neil")
+        self.assertEqual(fixture.teams[1].players[-1].skill, 1)
+        self.assertEqual([p.to_dict() for p in fixture.teams[1].players], saved[1]["players"])
+        simulate_match_json(fixture.teams)
+        fixture.select_json('["country:DNK", "house:gryffindor"]')
+        switched = json.loads(fixture.select_json('["country:KOR", "country:DNK"]'))
+        self.assertEqual(switched, saved[::-1])
+        self.assertEqual(load_teams()[1].to_dict(), away.to_dict())
+
+    def test_invalid_edits_leave_cached_and_active_rosters_intact(self):
+        fixture = MatchSetup()
+        before = fixture.setup_json()
+        players = fixture.teams[0].to_dict()["players"]
+        players[0]["name"] = "Valid first edit"
+        invalid = [{"id": "country:JPN", "players": players},
+                   {"id": "country:DNK", "players": players[:-1]}]
+        for change in ({"role": "Keeper"}, {"name": "  "}, {"name": None}, {"name": "a" * 61},
+                       {"skill": 0}, {"skill": 11}, {"skill": 1.5}, {"skill": True}, {"skill": "1"}):
+            invalid.append({"id": "country:DNK", "players": players[:-1] + [dict(players[-1], **change)]})
+        for payload in invalid:
+            with self.subTest(payload=payload), self.assertRaises(ValueError):
+                fixture.save_lineup_json(json.dumps(payload))
+        self.assertEqual(fixture.setup_json(), before)
+        fixture.select_json('["country:DNK", "country:KOR"]')
+        self.assertEqual(fixture.setup_json(), before)
+
     def test_successive_requests_match_native_engine_and_random_state(self):
         self.addCleanup(random.setstate, random.getstate())
         teams = load_teams()

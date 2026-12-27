@@ -31,6 +31,14 @@ fixture.setup_json()
       runtime.globals.set("selection", JSON.stringify(ids));
       return JSON.parse(runtime.runPython("fixture.select_json(selection)"));
     },
+    draft(id) {
+      runtime.globals.set("team_id", id);
+      return JSON.parse(runtime.runPython("fixture.draft_json(team_id)"));
+    },
+    saveLineup(lineup) {
+      runtime.globals.set("lineup", JSON.stringify(lineup));
+      return JSON.parse(runtime.runPython("fixture.save_lineup_json(lineup)"));
+    },
     simulate: () => JSON.parse(runtime.runPython("simulate_match_json(fixture.teams)")),
   };
 }

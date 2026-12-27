@@ -1,0 +1,115 @@
+.roster .team-name { margin-right: auto; }
+.edit-lineup, .editor-tools button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: .4rem;
+  background: #e1efe6;
+  color: #145748;
+  font-size: .86rem;
+  line-height: 1.4;
+  padding: .55rem .75rem;
+  flex-shrink: 0;
+}
+.edit-lineup:hover, .editor-tools button:hover { background: #cbe4d6; }
+#match:has(#playback:not([hidden])) .edit-lineup { display: none; }
+body:has(#lineup-editor[open]) { overflow: hidden; }
+#lineup-editor {
+  width: min(94%, 38rem);
+  max-height: 94dvh;
+  padding: 0;
+  background: #fffef9;
+  border: 0;
+  box-shadow: 0 1.5rem 5rem #02131455;
+}
+#lineup-editor::backdrop { backdrop-filter: blur(4px); }
+#lineup-form {
+  display: flex;
+  flex-direction: column;
+  max-height: 92dvh;
+  font-variant-numeric: tabular-nums;
+}
+.editor-heading, .editor-tools, .editor-footer {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  padding: 1rem 1.35rem;
+}
+.editor-heading { background: #103936; color: #fff7df; }
+.editor-heading .badge { margin: 0; width: 46px; flex-shrink: 0; }
+.editor-label {
+  color: var(--gold);
+  font-size: .7rem;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: .16em;
+}
+#editor-title { font-size: 1.7rem; line-height: 1.1; overflow-wrap: anywhere; }
+.editor-average { margin-left: auto; font-size: .8rem; text-align: center; white-space: nowrap; }
+.editor-average strong { display: block; font: 1.65rem Georgia, serif; color: var(--gold); }
+.editor-tools { border-bottom: 1px solid var(--rule); padding-block: .8rem; }
+#match #reset-lineup { margin-left: auto; background: transparent; padding-inline: .25rem; }
+#reset-lineup:hover { text-decoration: underline; }
+#editor-players { overflow: auto; padding: 0 1.35rem; overscroll-behavior: contain; }
+.editor-player {
+  display: grid;
+  grid-template-columns: 4.8rem 1.6fr 1fr 1.25rem;
+  gap: .9rem;
+  align-items: center;
+  padding: .55rem 0;
+}
+.editor-player + .editor-player { border-top: 1px solid #ebeae1; }
+.editor-player label { color: var(--muted); font-size: .86rem; font-weight: 600; }
+.editor-player input[type=text] {
+  width: 100%;
+  font: inherit;
+  color: var(--ink);
+  border: 1px solid #c8d2c7;
+  border-radius: .4rem;
+  padding: .4rem .55rem;
+}
+.editor-player input[type=range] {
+  width: 100%;
+  margin: 0;
+  height: 2rem;
+  accent-color: #207160;
+  cursor: pointer;
+}
+.editor-player strong { text-align: right; }
+.editor-footer {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--rule);
+  background: var(--paper);
+}
+.editor-footer p { margin: 0 auto 0 0; font-size: .82rem; color: var(--muted); flex: 1 1 12rem; }
+#editor-error { color: #a4263d; flex-basis: 100%; }
+.editor-footer button { padding: .6rem 1rem; font-size: .93rem; }
+#cancel-lineup { background: transparent; }
+#cancel-lineup:hover { text-decoration: underline; }
+#save-lineup { background: #145748; color: #fffef9; }
+#save-lineup:hover { background: #0c4036; }
+@media (min-width: 741px) and (max-width: 960px), (max-width: 430px) {
+  .roster .card-heading { display: grid; grid-template-columns: 1fr auto; gap: .2rem .4rem; }
+  .roster .average { grid-column: 1; margin-left: .95rem; }
+  .edit-lineup { grid-area: 1 / 2 / 3; }
+}
+@media (max-width: 540px) {
+  .editor-heading, .editor-footer, .editor-tools { padding: .75rem; gap: .5rem; }
+  #editor-title { font-size: 1.3rem; }
+  .editor-heading .badge { width: 36px; }
+  .editor-tools button { padding-inline: .45rem; font-size: .8rem; }
+  #editor-players { padding: 0 .75rem; }
+  .editor-player { grid-template-columns: 1.6fr 1fr 1.2rem; gap: .1rem .5rem; padding: .25rem 0; }
+  .editor-player label { grid-column: 1 / -1; font-size: .78rem; line-height: 1.3; }
+  .editor-player input[type=text] { padding-block: .3rem; }
+  .editor-footer p { flex-basis: 100%; }
+}
+@media (max-width: 360px) {
+  #random-lineup svg { display: none; }
+}
+@media (max-height: 490px) {
+  .editor-heading, .editor-footer, .editor-tools { padding-block: .35rem; }
+  .editor-footer p { flex: 1; }
+  #editor-players { min-height: 5rem; }
+}

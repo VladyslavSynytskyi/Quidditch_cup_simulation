@@ -10,10 +10,12 @@
   <link rel="stylesheet" href="css/badge.css">
   <link rel="stylesheet" href="css/match.css">
   <link rel="stylesheet" href="css/picker.css">
+  <link rel="stylesheet" href="css/lineup.css">
   <script defer src="js/playback.js"></script>
   <script defer src="js/identity.js"></script>
   <script defer src="js/match.js"></script>
   <script defer src="js/picker.js"></script>
+  <script defer src="js/lineup.js"></script>
   <script defer src="js/app.js"></script>
 </head>
 <body>
@@ -168,6 +170,35 @@
         <span id="team-count" role="status"></span>
         <span id="selection-note"></span>
       </div>
+    </dialog>
+    <dialog id="lineup-editor" aria-labelledby="editor-title" aria-describedby="editor-note">
+      <form id="lineup-form" autocomplete="off">
+        <div class="editor-heading">
+          <span class="badge"><img id="editor-badge" alt=""></span>
+          <div>
+            <span class="editor-label">Edit lineup</span>
+            <h2 id="editor-title"></h2>
+          </div>
+          <div class="editor-average">Avg. skill <strong id="draft-average"></strong></div>
+        </div>
+        <div class="editor-tools">
+          <button type="button" id="random-lineup">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <use href="#shuffle-icon"/>
+            </svg>
+            Random lineup
+          </button>
+          <button type="button" id="random-skills">Random skills</button>
+          <button type="button" id="reset-lineup">Reset</button>
+        </div>
+        <div id="editor-players"></div>
+        <div class="editor-footer">
+          <p id="editor-note"></p>
+          <p id="editor-error" role="alert" hidden>Could not update the lineup. Check the names and skills and try again.</p>
+          <button type="button" id="cancel-lineup">Cancel</button>
+          <button id="save-lineup" type="submit">Save lineup</button>
+        </div>
+      </form>
     </dialog>
     <dialog id="rules-dialog" aria-labelledby="rules-title">
       <h2 id="rules-title">Match rules</h2>

@@ -39,9 +39,27 @@ filter, keeping the other side's lineup intact. For example, choose
 **Random matchup** picks two new teams before kickoff or at full time.
 You can review the new lineups before starting the match.
 
-Denmark and South Korea use the saved lineups from `DenSKo.json`. The
-simulator generates seven players for each other team the first time you
-select it. Switching away and back keeps that lineup until you reload.
+### Edit a lineup
+
+Denmark and South Korea start with the saved lineups from `DenSKo.json`.
+The first time you pick any other team, the simulator generates seven
+players with fictional names and random skills.
+
+Select **Edit lineup** on either team card to rename players or adjust
+their skills from 1 to 10. The average updates as you move the sliders.
+Every team keeps three Chasers, two Beaters, a Keeper and a Seeker.
+
+- **Random lineup** generates new names and skills for all seven positions.
+- **Random skills** keeps the names you entered and rerolls the skills.
+- **Reset** restores the lineup you started editing. **Cancel** discards
+  the draft and closes the editor.
+- **Save lineup** applies the changes to that team for the current session.
+  Rematches and switching teams keep your edits. Reloading clears them.
+
+At full time, open **Lineups** to edit either team. Saving changes clears
+the previous report and replay. The editor is unavailable during playback.
+
+### Play a match
 
 Compare the starting lineups, then select
 **Simulate match**. The clock, score, statistics and highlights update as
@@ -116,7 +134,7 @@ and look for **All checks passed**.
 - [Playback tests](http://127.0.0.1:8000/tests/playback.html) check the clock,
   speeds, event order, filters and playback controls without downloading Pyodide.
 - [Browser integration tests](http://127.0.0.1:8000/tests/browser.html) check
-  team selection, random matchups, simulation, replay and rematches with
+  team selection, lineup editing, random matchups, simulation, replay and rematches with
   the real worker and engine, plus layout at 1280 and 375 pixels wide.
 
 Open the [badge gallery](http://127.0.0.1:8000/tests/badges.html) to inspect

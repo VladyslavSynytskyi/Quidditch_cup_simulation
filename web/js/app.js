@@ -15,6 +15,11 @@ const startupTimeout = 90000;
 let worker;
 let timer;
 let catalogue;
+const editor = createLineupEditor(request => {
+  setBusy(true);
+  timer = setTimeout(() => fail(engine, "Lineup update timed out. Try restarting the engine."), 30000);
+  worker.postMessage(request);
+});
 const picker = createTeamPicker(ids => {
   document.getElementById("selection-error").hidden = true;
   setBusy(true);
@@ -26,6 +31,7 @@ function setBusy(busy) {
   simulate.disabled = busy;
   document.getElementById("replay").disabled = busy;
   picker.setBusy(busy);
+  editor.setBusy(busy);
 }
 
 function fail(check, explanation, canRetry = true) {
@@ -97,13 +103,21 @@ function start() {
         statusHeading.textContent = "Loading match engine…";
         message.textContent = "Preparing the teams.";
         break;
+      case "draft":
+        clearTimeout(timer);
+        setBusy(false);
+        editor.applyDraft(data.players, data.skillsOnly);
+        document.getElementById(data.skillsOnly ? "random-skills" : "random-lineup").focus({ preventScroll: true });
+        break;
       case "ready":
       case "selected":
+      case "lineup-saved":
         clearTimeout(timer);
         engine.dataset.state = "done";
         if (data.type === "ready") catalogue = data.catalogue;
         picker.setTeams(data.teams, catalogue);
         matchView.prepare(data.teams, catalogue);
+        editor.setTeams(data.teams, catalogue);
         document.getElementById("selection-error").hidden = true;
         startup.hidden = true;
         matchPage.hidden = false;
@@ -113,10 +127,15 @@ function start() {
       case "result":
         clearTimeout(timer);
         picker.setBusy(false);
+        editor.setBusy(false);
         matchView.play(data.result);
         break;
       case "error":
-        if (data.phase === "selection") {
+        if (data.phase === "lineup") {
+          clearTimeout(timer);
+          setBusy(false);
+          editor.showError();
+        } else if (data.phase === "selection") {
           clearTimeout(timer);
           setBusy(false);
           document.getElementById("selection-error").hidden = false;

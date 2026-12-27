@@ -140,6 +140,77 @@ async function checkPicker() {
         "The new matchup can be shuffled again before kickoff");
 }
 
+async function checkLineups() {
+  const editor = get("lineup-editor");
+  const edit = side => find(".roster." + side + " .edit-lineup")[0].click();
+  const names = () => [...find("#editor-players input[type=text]")].map(input => input.value);
+  const skills = () => [...find("#editor-players input[type=range]")];
+  const roster = side => find(".roster." + side)[0].textContent;
+  function change(input, value) {
+    input.value = value;
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+  async function generate(button) {
+    get(button).click();
+    await waitFor(() => !get("save-lineup").disabled, "the generated players");
+    if (!get("editor-error").hidden) throw new Error(get("editor-error").textContent);
+  }
+  async function save() {
+    get("save-lineup").click();
+    await waitFor(() => !editor.open || !get("editor-error").hidden, "the saved lineup");
+    if (editor.open) throw new Error(get("editor-error").textContent);
+  }
+
+  const away = roster("away");
+  const home = roster("home");
+  edit("away");
+  const original = names();
+  check(editor.open && skills().length === 7 && editor.scrollWidth <= editor.clientWidth,
+        "Mobile editor fits the viewport and includes seven skill sliders");
+  await generate("random-lineup");
+  check(new Set(names()).size === 7 && skills().every(input => input.value >= 1 && input.value <= 10),
+        "Random lineup supplies seven distinct names and valid skills");
+  get("reset-lineup").click();
+  check(JSON.stringify(names()) === JSON.stringify(original), "Reset restores the original names");
+  change(get("player-name-0"), "   ");
+  get("save-lineup").click();
+  check(editor.open && !get("player-name-0").validity.valid, "Blank player names are rejected");
+  get("cancel-lineup").click();
+  check(roster("away") === away && !editor.open, "Cancelled drafts leave the roster unchanged");
+
+  edit("home");
+  const customName = "Jo <West> O’Neill";
+  change(get("player-name-0"), customName);
+  await generate("random-skills");
+  check(names()[0] === customName, "Random skills preserve draft names");
+  skills().forEach(input => change(input, 10));
+  check(get("draft-average").textContent === "10.0", "Sliders update the live average");
+  await save();
+  check(roster("home") !== home && roster("home").includes(customName) &&
+        roster("home").includes("10.0") && roster("away") === away,
+        "Saving displays literal player names and changes only the edited side");
+  const saved = roster("home");
+  await play();
+  find('[aria-controls="lineups"]')[0].click();
+  check(!find(".edit-lineup")[0].getClientRects().length, "Live lineups cannot be edited");
+  get("skip").click();
+  const finished = report();
+  edit("home");
+  await save();
+  check(!get("replay").hidden && report() === finished && roster("home") === saved,
+        "Saving an unchanged lineup preserves the report");
+  get("replay").click();
+  get("skip").click();
+  check(report() === finished, "A match with edited players replays exactly");
+  find('[aria-controls="lineups"]')[0].click();
+  edit("away");
+  change(get("player-name-6"), "New Seeker");
+  await save();
+  check(get("replay").hidden && !find(".event").length && get("score").textContent === "vs" &&
+        roster("away").includes("New Seeker") && roster("home") === saved,
+        "Saving a new lineup at full time clears the old replay and keeps the opponent");
+}
+
 async function run() {
   await waitFor(() => !get("match").hidden, "the engine");
   check(find(".player").length === 14 && get("home").textContent === "Denmark" &&
@@ -221,6 +292,7 @@ async function run() {
   }
   check(find(".player").length === 14 && find(".stat").length === 5, "Five rematches replace old reports");
   await checkPicker();
+  await checkLineups();
   results.textContent += "\nAll checks passed.";
   results.dataset.state = "passed";
 }
