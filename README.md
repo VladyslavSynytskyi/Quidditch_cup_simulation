@@ -32,8 +32,11 @@ python -m http.server 8000 --bind 127.0.0.1
 
 Open [the local preview](http://127.0.0.1:8000/web/) in a modern browser.
 The worker downloads Pyodide from `cdn.jsdelivr.net` and loads the engine
-and rosters from the project. Once **Ready** appears, select **Simulate match**.
-Expand **View match JSON** to inspect the full result, statistics and events.
+and rosters from the project. Compare the starting lineups, then select
+**Simulate match**. The report shows the final score, duration, Snitch
+catcher and team statistics. Filter the highlights for scoring plays, saves
+or interruptions. Open **Conditions** to see how weather, injuries and other
+factors affected the match, or **Lineups** to review base skills.
 **Simulate again** runs a fresh match with the same teams.
 If the download fails, check your connection and select **Try again**.
 Press Ctrl+C in the terminal to stop the server.
