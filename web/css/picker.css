@@ -157,6 +157,11 @@ body:has(#picker[open]) { overflow: hidden; }
   #team-filters #random-team { margin-left: 0; padding-inline: .5rem; }
   #random-team span span { display: none; }
 }
+@media (max-width: 480px) {
+  #team-filters { flex-wrap: wrap; gap: .1rem .5rem; }
+  #team-filters #random-team { margin: .3rem 0 .45rem auto; }
+  #team-filters button { padding-block: .55rem; }
+}
 @media (max-width: 360px) {
   #random-team svg { display: none; }
   .picker-head { padding-inline: .65rem; }

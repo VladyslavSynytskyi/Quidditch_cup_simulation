@@ -47,6 +47,8 @@ function downloadTeams(blob, name) {
 }
 
 function createTeamFiles(send) {
+  // Allow a full catalogue of 192px badges and keep exports re-importable.
+  const maxFileSize = 64 * 1024 * 1024;
   const get = id => document.getElementById(id);
   const dialog = get("team-files");
   const file = get("team-file");
@@ -55,6 +57,9 @@ function createTeamFiles(send) {
   const action = get("confirm-file");
   const error = get("file-error");
   let teams, catalogue, importing, draft, usePicker;
+  const conflict = get("file-conflict");
+  let collectionOnly, pendingImport;
+  let playing = false;
   let busy = false;
 
   function setTeams(next, entries) {
@@ -62,13 +67,17 @@ function createTeamFiles(send) {
     catalogue = entries;
   }
 
-  function setBusy(value) {
+  function setBusy(value, locked = playing) {
+    playing = locked;
     busy = value;
-    get("import-teams").disabled = get("export-teams").disabled = value;
+    get("import-teams").disabled = get("export-teams").disabled = value || playing;
+    get("import-collection").disabled = value;
+    get("export-collection").disabled = value || !catalogue?.some(e => e.players && !e.locked);
+    conflict.disabled = value;
     file.disabled = get("cancel-file").disabled = get("file-side").disabled = value;
     filename.disabled = value;
     for (const check of list.querySelectorAll("input")) check.disabled = value;
-    action.disabled = value || !draft?.length;
+    action.disabled = value || !draft?.length || draft.some(team => team.existing?.locked);
   }
 
   function showError(text = "Check that team names are distinct and each team has seven players in the correct roles with skills from 1 to 10.") {
@@ -79,18 +88,30 @@ function createTeamFiles(send) {
   function render() {
     list.replaceChildren();
     error.hidden = true;
-    get("file-side-label").hidden = !importing || draft.length !== 1;
+    get("file-side-label").hidden = !importing || collectionOnly || draft.length !== 1;
+    const conflicts = draft.filter(team => team.existing?.players);
+    get("file-conflict-label").hidden = !importing || !collectionOnly || !conflicts.length;
+    const blocked = draft.some(team => team.existing?.locked);
     const summary = get("file-summary");
     const note = get("file-note");
     summary.textContent = note.textContent = "";
     if (!importing) {
       summary.textContent = "Select teams to save with their players, skills and custom badges.";
+      if (playing) summary.textContent += " Teams in play are excluded until full time.";
       if (!usePicker) note.textContent = "Your browser’s download settings determine where the file is saved.";
     } else if (draft.length) {
       summary.textContent = draft.length === 1 ? "One team found" : draft.length + " teams found";
-      const extra = draft.length > 2 ? "The first two teams will play. Find the rest under Change team. " : "";
-      const replay = get("replay").hidden ? "." : " and clears the last match.";
-      note.textContent = extra + "Import replaces matching lineups and badges" + replay;
+      const active = draft.some(team => teams.some(t => t.catalogueId === team.existing?.id));
+      const extra = !collectionOnly && draft.length > 2 ? "The first two teams will play. " : "";
+      note.textContent = extra + (collectionOnly ? "Import adds teams to My Teams." : "Import saves all teams to My Teams and replaces matching lineups.");
+      if (conflicts.length) {
+        const names = conflicts.slice(0, 3).map(t => t.name).join(", ");
+        const more = conflicts.length > 3 ? " and " + (conflicts.length - 3) + " more" : "";
+        note.textContent += " Already saved — " + names + more + ".";
+      }
+      if (active) note.textContent += " Replacing a participant also updates Exhibition.";
+      if ((!collectionOnly || active) && !get("replay").hidden) note.textContent += " Changing the matchup clears the replay.";
+      if (blocked) showError("This file includes a team in play. Finish the match before importing it.");
     }
     draft.forEach(team => {
       const row = document.createElement(importing ? "div" : "label");
@@ -98,7 +119,7 @@ function createTeamFiles(send) {
       badge.className = "badge";
       const image = new Image();
       image.alt = "";
-      const entry = catalogue.find(e => e.name.toLowerCase() === team.name.toLowerCase());
+      const entry = importing ? team.existing : teamEntry(team, catalogue);
       showBadge(image, { badge: team.badge || badgeFor(entry?.id) });
       badge.append(image);
       const name = document.createElement("strong");
@@ -113,10 +134,12 @@ function createTeamFiles(send) {
       }
       list.append(row);
     });
-    action.disabled = !draft.length;
+    action.disabled = !draft.length || blocked;
   }
 
-  function open(isImport) {
+  function open(isImport, collection = false) {
+    collectionOnly = collection;
+    conflict.value = "keep";
     importing = isImport;
     usePicker = typeof window.showSaveFilePicker === "function";
     get("files-title").textContent = importing ? "Import teams" : "Export teams";
@@ -125,7 +148,8 @@ function createTeamFiles(send) {
     filename.value = "quidditch-teams.json";
     action.textContent = importing ? "Import" : usePicker ? "Save as…" : "Download JSON";
     file.value = "";
-    draft = importing ? [] : teams.map(team => ({
+    const source = collectionOnly ? catalogue.filter(e => e.players && !e.locked) : teams;
+    draft = importing ? [] : source.map(team => ({
       name: team.name, players: team.players, badge: teamEntry(team, catalogue).badge,
     }));
     render();
@@ -137,7 +161,7 @@ function createTeamFiles(send) {
     draft = [];
     render();
     if (!source) return;
-    if (source.size > 10 * 1024 * 1024) return showError("Choose a JSON file up to 10 MB.");
+    if (source.size > maxFileSize) return showError("Choose a JSON file up to 64 MB.");
     setBusy(true);
     let problem = "Choose a JSON list of teams with names and players.";
     try {
@@ -148,15 +172,16 @@ function createTeamFiles(send) {
       for (const team of data) {
         problem = "Each team needs a unique name of up to 60 characters and seven players.";
         const name = typeof team?.name === "string" && team.name.trim();
-        if (!name || name.length > 60 || names.has(name.toLowerCase()) ||
+        if (!name || name.length > 60 || names.has(teamNameKey(name)) ||
             !Array.isArray(team.players) || team.players.length !== 7) throw new Error();
-        names.add(name.toLowerCase());
+        names.add(teamNameKey(name));
         problem = "Invalid badge for " + name + ". Use an embedded PNG from a team export.";
         const badge = team.badge === undefined ? undefined : await embeddedBadge(team.badge);
-        pending.push({ name, players: team.players, badge });
+        const existing = catalogue.find(e => teamNameKey(e.name) === teamNameKey(name));
+        pending.push({ name, players: team.players, badge, existing });
       }
       draft = pending;
-      const sameSide = teams.findIndex(team => team.name.toLowerCase() === draft[0].name.toLowerCase());
+      const sameSide = teams.findIndex(team => team.catalogueId === draft[0].existing?.id);
       get("file-side").value = sameSide === 1 ? "away" : "home";
       render();
     } catch {
@@ -174,6 +199,7 @@ function createTeamFiles(send) {
     }
     const name = stem + ".json";
     const blob = teamFile(draft.filter((_, i) => list.children[i].querySelector("input").checked));
+    if (blob.size > maxFileSize) return showError("This file exceeds 64 MB. Select fewer teams and save them in batches.");
     error.hidden = true;
     if (!usePicker) {
       downloadTeams(blob, name);
@@ -213,26 +239,37 @@ function createTeamFiles(send) {
   action.addEventListener("click", () => {
     if (!importing) return saveExport();
     const side = get("file-side").value;
-    if (draft.length === 1 && draft[0].name.toLowerCase() === teams[side === "home" ? 1 : 0].name.toLowerCase()) {
+    if (!collectionOnly && draft.length === 1 && draft[0].existing?.id === teams[side === "home" ? 1 : 0].catalogueId) {
       return showError("This team is already the opponent. Choose the other side.");
     }
     error.hidden = true;
-    send({ type: "import-teams", teams: draft.map(({ name, players }) => ({ name, players })), side });
+    pendingImport = collectionOnly && conflict.value === "keep" ? draft.filter(t => !t.existing?.players) : draft;
+    if (!pendingImport.length) return showError("All these teams are already saved. Choose Replace existing to update them.");
+    send({ type: "import-teams", teams: pendingImport.map(({ name, players }) => ({ name, players })), side, collectionOnly });
   });
 
   function accept(entries) {
     entries.forEach((entry, i) => {
-      entry.badge = draft[i].badge;
+      entry.badge = pendingImport[i].badge;
       const current = catalogue.find(e => e.id === entry.id);
-      if (current) current.badge = entry.badge;
+      if (current) Object.assign(current, entry);
       else catalogue.push(entry);
     });
     dialog.close();
   }
 
+  get("import-collection").addEventListener("click", () => open(true, true));
+  get("export-collection").addEventListener("click", () => open(false, true));
   get("import-teams").addEventListener("click", () => open(true));
   get("export-teams").addEventListener("click", () => open(false));
   get("cancel-file").addEventListener("click", () => dialog.close());
+  dialog.addEventListener("close", () => {
+    if (dialog.open) return;
+    draft = [];
+    pendingImport = null;
+    file.value = "";
+    list.replaceChildren();
+  });
   dialog.addEventListener("cancel", event => { if (busy) event.preventDefault(); });
   return { setTeams, setBusy, accept, showError };
 }

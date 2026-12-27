@@ -1,8 +1,9 @@
 """Use the same rosters and match engine as the CLI, returning JSON for the worker."""
 
 import json
+import random
+import unicodedata
 from dataclasses import asdict
-from pathlib import Path
 
 from engine.catalogue import TeamIdentity, load_catalogue
 from engine.simulation import simulate_match_detailed
@@ -16,14 +17,6 @@ def random_roster(name):
         if ROLE_LIMITS[player.role] == 1:
             player.name = player.role
     return team
-
-
-def load_teams(filename=Path(__file__).resolve().parents[2] / "DenSKo.json"):
-    rosters = json.loads(Path(filename).read_text(encoding="utf-8"))
-    home, away = (Team.from_dict(roster) for roster in rosters)
-    if home.name == away.name or home.missing_roles() or away.missing_roles():
-        raise ValueError("The preview needs two distinct teams with complete rosters.")
-    return home, away
 
 
 def checked_roster(name, players):
@@ -46,61 +39,85 @@ def checked_roster(name, players):
 
 
 class MatchSetup:
-    """Keep one base roster per team for the lifetime of the browser worker."""
+    """Only My Teams persists across fixture changes. Temporary teams live in self.teams."""
 
     def __init__(self):
         self.catalogue = {entry.id: entry for entry in load_catalogue()}
-        self.teams = load_teams()
-        # Only the bundled legacy rosters need a name lookup.
-        ids = {entry.name: entry.id for entry in self.catalogue.values()}
-        self.ids = [ids[team.name] for team in self.teams]
-        self.rosters = dict(zip(self.ids, self.teams))
+        self.rosters = {}
+        self.locked = False
+        countries = [entry.id for entry in self.catalogue.values() if entry.kind == "country"]
+        self.ids = random.sample(countries, 2)
+        self.teams = tuple(random_roster(self.catalogue[key].name) for key in self.ids)
 
     def setup_json(self):
         return json.dumps({
-            "catalogue": [asdict(entry) for entry in self.catalogue.values()],
-            "teams": [team.to_dict() for team in self.teams],
+            "catalogue": [self._entry(entry) for entry in self.catalogue.values()],
+            "teams": self._lineups(),
         })
+
+    def _entry(self, entry):
+        data = asdict(entry)
+        if entry.id in self.rosters:
+            data.update(self.rosters[entry.id].to_dict())
+        return data
+
+    def _lineups(self):
+        return [dict(team.to_dict(), catalogueId=key) for team, key in zip(self.teams, self.ids)]
+
+    def _select(self, ids):
+        active = dict(zip(self.ids, self.teams))
+        self.teams = tuple(self.rosters.get(key) or active.get(key) or random_roster(self.catalogue[key].name)
+                           for key in ids)
+        self.ids = ids
 
     def select_json(self, selection):
         ids = json.loads(selection)
+        if self.locked:
+            raise ValueError("Finish the match before changing teams.")
         if (not isinstance(ids, list) or len(ids) != 2 or ids[0] == ids[1]
                 or not all(isinstance(key, str) and key in self.catalogue for key in ids)):
             raise ValueError("Select two different teams from the catalogue.")
-
-        for key in ids:
-            if key not in self.rosters:
-                self.rosters[key] = random_roster(self.catalogue[key].name)
-        self.ids = ids
+        self._select(ids)
         return json.dumps(self._lineups())
 
-    def _lineups(self):
-        self.teams = tuple(self.rosters[key] for key in self.ids)
-        return [dict(team.to_dict(), catalogueId=key) for team, key in zip(self.teams, self.ids)]
+    @staticmethod
+    def _name_key(name):
+        # Keep import previews and conflict decisions in sync with JS teamNameKey.
+        return unicodedata.normalize("NFC", name.strip()).lower()
+
+    def _resolve(self, name, known):
+        if not isinstance(name, str) or not 1 <= len(name.strip()) <= 60 or not name.strip().isprintable():
+            raise ValueError("Enter a team name of up to 60 characters.")
+        key = self._name_key(name)
+        if key not in known:
+            known[key] = TeamIdentity(f"custom:{len(known)}", name.strip(), "custom")
+        return known[key]
+
+    def _check_unlocked(self, key):
+        if self.locked and key in self.ids:
+            raise ValueError("This team is playing. Finish the match first.")
 
     def import_teams_json(self, payload):
-        """Validate the entire CLI team list before changing the current match."""
+        """Validate every roster before replacing any part of the collection or fixture."""
         data = json.loads(payload)
         if not isinstance(data, dict) or not isinstance(data.get("teams"), list) or not data["teams"]:
             raise ValueError("Choose a nonempty team list.")
-        known = {entry.name.casefold(): entry for entry in self.catalogue.values()}
+        collection = data.get("collectionOnly") is True
+        if self.locked and not collection:
+            raise ValueError("Finish the match before changing teams.")
+        known = {self._name_key(e.name): e for e in self.catalogue.values()}
         entries, rosters = {}, {}
         for item in data["teams"]:
-            if not isinstance(item, dict) or not isinstance(item.get("name"), str):
+            if not isinstance(item, dict):
                 raise ValueError("Every team needs a name.")
-            name = item["name"].strip()
-            if not 1 <= len(name) <= 60 or not name.isprintable():
-                raise ValueError("Enter a team name of up to 60 characters.")
-            entry = known.get(name.casefold())
-            if entry is None:
-                entry = TeamIdentity(f"custom:{len(known)}", name, "custom")
-                known[name.casefold()] = entry
+            entry = self._resolve(item.get("name"), known)
+            self._check_unlocked(entry.id)
             if entry.id in entries:
                 raise ValueError("Duplicate team name.")
             entries[entry.id] = entry
             rosters[entry.id] = checked_roster(entry.name, item.get("players"))
 
-        ids = list(entries)[:2]
+        ids = self.ids.copy() if collection else list(entries)[:2]
         if len(ids) == 1:
             if data.get("side") not in ("home", "away"):
                 raise ValueError("Choose the home or away team.")
@@ -110,26 +127,48 @@ class MatchSetup:
                 raise ValueError("Choose two different teams.")
         self.catalogue.update(entries)
         self.rosters.update(rosters)
-        self.ids = ids
-        return json.dumps({"entries": [asdict(e) for e in entries.values()], "teams": self._lineups()})
+        changed = not collection or bool(entries.keys() & set(ids))
+        if changed:
+            self._select(ids)
+        return json.dumps({"entries": [self._entry(e) for e in entries.values()],
+                           "teams": self._lineups() if changed else None})
 
     def draft_json(self, key):
-        if key not in self.ids:
-            raise ValueError("Choose a team in this match.")
-        return json.dumps([p.skill for p in create_random_team(self.catalogue[key].name).players])
+        if key is not None and key not in self.catalogue:
+            raise ValueError("Choose a known team.")
+        self._check_unlocked(key)
+        return json.dumps([p.skill for p in create_random_team("").players])
 
     def save_lineup_json(self, payload):
-        """Validate all seven slots before replacing the active, cached roster."""
+        """Save one shared roster, or apply an edit only to the current temporary side."""
         data = json.loads(payload)
-        if not isinstance(data, dict) or data.get("id") not in self.ids:
-            raise ValueError("Choose a team in this match.")
+        if not isinstance(data, dict) or "id" not in data:
+            raise ValueError("Choose a team.")
         key = data["id"]
-        current = self.rosters[key]
-        updated = checked_roster(current.name, data.get("players"))
-        if any(p.role != slot.role for p, slot in zip(updated.players, current.players)):
+        save = data.get("save") is True
+        if key is None and save:
+            entry = self._resolve(data.get("name"), {self._name_key(e.name): e for e in self.catalogue.values()})
+            key = entry.id
+            if key in self.rosters:
+                raise ValueError("Team already exists.")
+        elif isinstance(key, str) and key in self.catalogue:
+            entry = self.catalogue[key]
+        else:
+            raise ValueError("Choose a known team.")
+        self._check_unlocked(key)
+        active = key in self.ids
+        current = self.teams[self.ids.index(key)] if active else self.rosters.get(key)
+        if not current and not save:
+            raise ValueError("Save this team to My Teams first.")
+        updated = checked_roster(entry.name, data.get("players"))
+        if current and any(p.role != slot.role for p, slot in zip(updated.players, current.players)):
             raise ValueError("Keep each position in its original slot.")
-        self.rosters[key] = updated
-        return json.dumps(self._lineups())
+        if save or key in self.rosters:
+            self.catalogue[key] = entry
+            self.rosters[key] = updated
+        if active:
+            self.teams = tuple(updated if k == key else t for k, t in zip(self.ids, self.teams))
+        return json.dumps({"entry": self._entry(entry), "teams": self._lineups() if active else None})
 
 
 def simulate_match_json(teams):

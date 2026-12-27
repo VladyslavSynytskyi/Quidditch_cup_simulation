@@ -2,6 +2,10 @@
 
 const neutralBadge = "assets/neutral.svg";
 
+function teamNameKey(name) {
+  return name.trim().normalize("NFC").toLowerCase();
+}
+
 // Only catalogue IDs can select a file. Never build paths from roster names.
 function badgeFor(id) {
   if (/^country:[A-Z]{3}$/.test(id)) return "assets/flags/" + id.slice(8) + ".svg";
@@ -36,7 +40,7 @@ function searchTeams(catalogue, kind, text) {
   const query = text.trim().toLowerCase();
   const code = "country:" + query.toUpperCase();
   const matches = catalogue.filter(entry =>
-    (kind === "all" || kind === entry.kind) &&
+    (kind === "all" || kind === (entry.players ? "mine" : entry.kind)) &&
     (entry.name.toLowerCase().includes(query) || entry.id === code));
   // Put exact codes first even when they occur in other names (e.g. CAN).
   const exact = matches.findIndex(entry => entry.id === code || entry.name.toLowerCase() === query);
@@ -55,7 +59,9 @@ function appendTeamLabel(container, entry, status) {
   const label = document.createElement("span");
   label.textContent = entry.name;
   const detail = document.createElement("small");
-  const category = entry.kind === "custom" ? "Imported team" : entry.continent || "Hogwarts";
+  const category = entry.players
+    ? "My Teams · Avg. " + (entry.players.reduce((sum, p) => sum + p.skill, 0) / entry.players.length).toFixed(1)
+    : entry.continent || "Hogwarts";
   detail.textContent = status || category;
   label.append(detail);
   container.append(badge, label);

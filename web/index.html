@@ -9,19 +9,19 @@
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/badge.css">
   <link rel="stylesheet" href="css/match.css">
-  <link rel="stylesheet" href="css/picker.css?v=4">
-  <link rel="stylesheet" href="css/lineup.css">
-  <link rel="stylesheet" href="css/team-files.css?v=3">
-  <link rel="stylesheet" href="css/navigation.css">
+  <link rel="stylesheet" href="css/picker.css?v=5">
+  <link rel="stylesheet" href="css/lineup.css?v=5">
+  <link rel="stylesheet" href="css/team-files.css?v=5">
+  <link rel="stylesheet" href="css/navigation.css?v=5">
   <script defer src="js/playback.js?v=4"></script>
   <!-- Version changed assets so cached visits use the scripts for this page. -->
-  <script defer src="js/identity.js?v=4"></script>
-  <script defer src="js/team-files.js?v=3"></script>
-  <script defer src="js/match.js?v=4"></script>
-  <script defer src="js/picker.js?v=4"></script>
-  <script defer src="js/lineup.js?v=2"></script>
-  <script defer src="js/navigation.js"></script>
-  <script defer src="js/app.js?v=4"></script>
+  <script defer src="js/identity.js?v=5"></script>
+  <script defer src="js/team-files.js?v=5"></script>
+  <script defer src="js/match.js?v=5"></script>
+  <script defer src="js/picker.js?v=5"></script>
+  <script defer src="js/lineup.js?v=5"></script>
+  <script defer src="js/navigation.js?v=5"></script>
+  <script defer src="js/app.js?v=5"></script>
 </head>
 <body>
   <div id="startup">
@@ -61,6 +61,11 @@
       </div>
     </header>
     <section id="teams-view" class="wrap content" aria-labelledby="directory-title" hidden>
+      <div class="collection-actions">
+        <button id="new-team">+ Create team</button>
+        <button id="import-collection">Import</button>
+        <button id="export-collection">Export</button>
+      </div>
       <div class="directory-heading">
         <h2 id="directory-title">Teams</h2>
         <span id="directory-count" role="status"></span>
@@ -71,12 +76,13 @@
           <input type="search" id="directory-search" aria-label="Search teams by name or country code" placeholder="Name or code" autocomplete="off">
         </label>
         <select id="directory-kind" aria-label="Filter teams">
+          <option value="mine">My Teams</option>
           <option value="all">All teams</option>
           <option value="country">Countries</option>
           <option value="house">Houses</option>
-          <option value="custom" hidden>Custom</option>
         </select>
       </div>
+      <p id="directory-note"></p>
       <ul id="directory" aria-labelledby="directory-title"></ul>
       <p id="directory-empty" hidden>No teams found. Try another name or filter.</p>
     </section>
@@ -198,6 +204,7 @@
         </label>
         <div id="team-filters" role="group" aria-label="Team choices">
           <button data-kind="all">All teams</button>
+          <button data-kind="mine">My Teams</button>
           <button data-kind="country">Countries</button>
           <button data-kind="house">Houses</button>
           <button id="random-team" aria-label="Random team from these results">
@@ -231,6 +238,12 @@
           <option value="away">Away</option>
         </select>
       </label>
+      <label id="file-conflict-label" hidden>Matching names
+        <select id="file-conflict">
+          <option value="keep">Keep existing</option>
+          <option value="replace">Replace existing</option>
+        </select>
+      </label>
       <p id="file-note"></p>
       <p id="file-error" role="alert" hidden></p>
       <div class="editor-footer">
@@ -245,6 +258,7 @@
           <div>
             <span class="editor-label">Edit lineup</span>
             <h2 id="editor-title"></h2>
+            <input id="new-team-name" type="text" maxlength="60" placeholder="Team name" aria-label="Team name" hidden>
             <div class="badge-actions">
               <button type="button" id="change-badge">Change badge</button>
               <button type="button" id="restore-badge">Use default</button>
@@ -269,7 +283,8 @@
           <p id="badge-error" role="alert" hidden>Choose a valid PNG, JPEG or WebP up to 5 MB.</p>
           <p id="editor-error" role="alert" hidden>Could not update the lineup. Check the names and skills and try again.</p>
           <button type="button" id="cancel-lineup">Cancel</button>
-          <button id="save-lineup" type="submit">Save lineup</button>
+          <button id="save-lineup" type="submit">Apply to match</button>
+          <button id="save-team" type="submit">Save to My Teams</button>
         </div>
       </form>
     </dialog>

@@ -42,7 +42,9 @@ function createTeamPicker(onSelect) {
     options.scrollTop = 0;
     if (!matches.length) {
       const empty = document.createElement("p");
-      empty.textContent = "No teams found. Try another name or filter.";
+      empty.textContent = kind === "mine" && !search.value.trim()
+        ? "Create or import teams from the Teams tab."
+        : "No teams found. Try another name or filter.";
       options.append(empty);
     }
     document.getElementById("team-count").textContent = matches.length + (matches.length === 1 ? " team" : " teams");

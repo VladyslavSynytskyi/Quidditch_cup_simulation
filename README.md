@@ -35,10 +35,10 @@ using the same engine as the CLI.
 
 ### Navigate the simulator
 
-**Exhibition** opens by default. **Teams** opens a read-only directory
-where you can browse badges, search by name or country code, and filter
-countries, houses and imported custom teams. You can also open the
-[local Teams view](http://127.0.0.1:8000/web/#teams) directly.
+**Exhibition** opens with two random countries ready to play. Each has a
+temporary lineup. [**Teams**](http://127.0.0.1:8000/web/#teams) opens
+**My Teams**, which starts empty on every reload. Export the teams you
+want to keep before closing or reloading the tab.
 
 Use the header or your browser's Back and Forward buttons to switch views.
 Leaving a live match or replay pauses it. Return to **Exhibition** and
@@ -47,23 +47,29 @@ highlight filter and directory search in the current session.
 
 ### Choose teams
 
-Start with Denmark and South Korea or select **Change team** on either side.
-Browse **Countries** or **Houses**, search by name, or enter a three-letter
-code such as `JPN` and press Enter. You can play a house against a country.
-**Random team** picks a replacement from the current search results and
-filter, keeping the other side's lineup intact. For example, choose
-**Houses** and then **Random team** for a surprise house opponent.
+Select **Change team** on either side. Search by name or enter a three-letter
+country code such as `JPN` and press Enter. **My Teams** lists your saved
+teams. **Countries** and **Houses** offer the remaining built-in names.
+Saving a country or house moves its name to My Teams, even if you changed
+its badge. **All teams** includes each name once.
+
+**Random team** picks a replacement from the current search and filter.
 **Random matchup** picks two new teams before kickoff or at full time.
-You can review the new lineups before starting the match.
+You can review both lineups before starting the match.
 
-### Edit a lineup
+A temporary team keeps its skills, names and badge through rematches and
+changes to the opponent. Replacing that team discards its temporary lineup.
+Picking it again generates fresh skills unless you saved it to My Teams.
 
-Denmark and South Korea start with the saved lineups from `DenSKo.json`.
-The first time you pick any other team, the simulator generates seven
-players with random skills. Players are identified by their positions,
-such as Chaser 1, Beater 2, Keeper and Seeker.
+### Create and edit teams
 
-Select **Edit lineup** in the header of either starting lineup card.
+In **Teams**, choose **Create team** for a new name, or switch the filter to
+**Countries** or **Houses** and select a name to use its built-in badge.
+The editor starts with random skills for a new team. If the team is already
+in Exhibition, it opens the current lineup. **Save to My Teams** keeps the
+team for the session.
+
+In **Exhibition**, select **Edit lineup** in the header of either starting lineup card.
 Enter optional names and adjust skills from 1 to 10.
 Leave a name blank to use the position. The average updates as you move the sliders.
 Every team keeps three Chasers, two Beaters, a Keeper and a Seeker.
@@ -75,30 +81,39 @@ Every team keeps three Chasers, two Beaters, a Keeper and a Seeker.
 - **Clear names** removes all custom names from the draft and keeps the skills.
 - **Reset** restores the lineup you started editing. **Cancel** discards
   the draft and closes the editor.
-- **Save lineup** applies the changes to that team for the current session.
-  Rematches and switching teams keep your edits. Export before reloading
-  if you want to keep them.
+- For a temporary exhibition team, choose **Apply to match** to keep the
+  edits until you switch teams, or **Save to My Teams** to keep the roster
+  and badge for the session.
+- For a saved team, **Save changes** updates the same roster everywhere.
+  The editor warns you when a change also affects the current exhibition.
 
-At full time, open **Lineups** to edit either team. Saving changes clears
-the previous report and replay. The editor is unavailable during playback.
+During a match or replay, including pauses, both participants are locked.
+Finish playback to edit, save, import or export either one. You can still
+manage unrelated teams. At full time, open **Lineups** to edit either side.
 
 ### Import and export teams
 
-Use **Import** and **Export** beside **Starting lineups** before kickoff
-or in **Lineups** at full time. Files are processed locally in your browser.
+Files are processed locally. Use **Teams** to manage the collection or
+use the shortcuts beside **Starting lineups** and in the full-time
+**Lineups** tab to work with the current matchup.
 
-- **Export** lets you select one or both teams and enter a file name.
-  **Save as…** opens a dialog to choose the folder and confirm the name.
-  If your browser offers **Download JSON** instead, its download settings
-  determine where the file goes. The simulator adds `.json` if needed and
-  includes names, positions, skills and custom badges in one file.
-- **Import** previews a JSON file up to 10 MB. Try the included
-  `DenSKo.json` or a file saved by the CLI. For a single team, choose
-  home or away. For a larger list, the first two teams play. You can
-  find all imported teams by name under **Change team**.
-- Confirming an import replaces lineups and badges with matching team
-  names and clears the previous match. Cancelling or loading an invalid
-  file leaves the match intact.
+| Action | What happens |
+| --- | --- |
+| **Teams → Import** | Add a JSON list to My Teams. For saved names, **Keep existing** is the default. Choose **Replace existing** to overwrite them. An imported name matching a temporary side replaces it with the saved team. |
+| **Teams → Export** | All unlocked saved teams start selected. Uncheck any you want to leave out. |
+| **Exhibition → Import** | Save all teams to My Teams, replacing matching names. Choose a side for one team. For a larger list, the first two teams play. |
+| **Exhibition → Export** | Save one or both selected teams to a file, including temporary teams. Exporting alone leaves My Teams unchanged. |
+
+Team files can be up to 64 MB. If a large collection of custom images
+exceeds that limit, export smaller groups. Try the repository's `DenSKo.json`
+or a file saved by the CLI. A file containing a locked participant cannot
+be imported until full time. Cancelling or loading an invalid file leaves
+the matchup and collection intact.
+
+When exporting, enter a file name. **Save as…** opens a dialog to choose
+the folder and confirm the name. If your browser offers **Download JSON**
+instead, its download settings determine where the file goes. The simulator
+adds `.json` if needed.
 
 The file is a JSON list of teams. Each needs a unique name and seven
 players with the usual positions and whole-number skills from 1 to 10.
@@ -109,12 +124,11 @@ exported rosters, but saving them again in the CLI drops custom images.
 
 ### Try a custom matchup
 
-1. Pick a country and a house with **Change team**, or import a pair of
-   teams. To create your own clubs, export both teams, change each team's
-   top-level `name` in the JSON file and import it again. New names get a
-   neutral shield unless the file includes a custom badge.
-2. Open **Edit lineup** for each side. Name the Seekers, adjust the skill
-   sliders and add badges. Select **Save lineup** after editing each team.
+1. In **Teams**, use **Create team** twice. Give each club a unique name,
+   name its Seeker, adjust the sliders and optionally upload a badge.
+   Select **Save to My Teams** for each club.
+2. In **Exhibition**, open **Change team** and choose **My Teams** to
+   select your clubs for the two sides.
 3. Choose **Simulate match**, pause and open **Lineups** to check the
    starting players. **Conditions** lists temporary match effects. These
    leave the saved skills unchanged.
@@ -139,7 +153,7 @@ through plays at your own pace. The score and statistics include every
 play, even those hidden by a filter. **Skip to end** opens the final report.
 
 During playback, including pauses and replays, you can review **Conditions**
-and **Lineups**. Team changes, edits and file actions unlock at full time.
+and **Lineups**. The two participants unlock at full time.
 Penalty commentary names the Chaser who scored or the Keeper who saved
 the shot. Regular goals and saves count toward the team.
 
@@ -147,8 +161,9 @@ the shot. Regular goals and saves count toward the team.
 | --- | --- |
 | **Replay** | Starts the same recording at 0–0 with the original conditions, events and result. |
 | **Rematch** | Runs a fresh simulation with the same teams, players, base skills and badges. The new recording replaces the previous one. |
-| **Change team** or **Random matchup** | Clears the report and replay when you select a new fixture. Selecting a team again on either side restores its lineup and badge. |
-| **Save lineup** or **Import** | Saving a changed lineup or confirming a valid import clears the report and replay. |
+| **Change team** or **Random matchup** | Clears the report and replay when you select a new fixture. Only saved teams bring back their previous lineups and badges after a switch. |
+| **Apply to match**, **Save to My Teams**, **Save changes** or **Import** | Applying changes to either side, promoting a temporary participant to My Teams or importing into Exhibition clears the report and replay. |
+| Manage other teams in **Teams** | Keeps the fixture, report and replay available. |
 | **Export**, cancel or save an unchanged lineup | Keeps the report and replay available. |
 
 If startup fails, check that you opened the HTTP link and that the server
@@ -209,7 +224,8 @@ and look for **All checks passed**.
   team selection, lineup editing, team files, custom badges and playback
   using the real worker and engine. They follow two imported teams through
   a match, replay, rematch and a switch to the opposite side. They also
-  check layout at 1280 and 375 pixels wide. File dialogs are simulated so
+  check temporary rosters, shared edits, locked teams, a fully saved catalogue
+  and layout at 1280 and 375 pixels wide. File dialogs are simulated so
   the tests can run without writing to your Downloads folder.
 
 Open the [badge gallery](http://127.0.0.1:8000/tests/badges.html) to inspect
@@ -244,10 +260,9 @@ name, a kind and, for countries, a continent. Country IDs use the CSV's
 three-letter codes, such as `country:DNK`. Houses use IDs such as
 `house:ravenclaw`. Loading the catalogue generates no players or matches.
 
-The browser matches the bundled rosters by exact name and looks up
-selected teams, cached rosters and badges by ID. Imported teams without
-a matching identity or custom image use a neutral winged ball shield. Saved roster files
-stay unchanged.
+The browser matches names after trimming whitespace, normalizing Unicode
+and converting to lowercase. A matching country or house keeps its built-in
+ID. Custom teams without an uploaded image use a neutral winged ball shield.
 
 ### Badge artwork
 

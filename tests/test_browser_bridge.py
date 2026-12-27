@@ -1,11 +1,10 @@
 import json
 import random
-import tempfile
 import unittest
 from pathlib import Path
 
 from engine.simulation import simulate_match_detailed
-from web.python.bridge import MatchSetup, load_teams, simulate_match_json
+from web.python.bridge import MatchSetup, simulate_match_json
 
 
 class BrowserBridgeTests(unittest.TestCase):
@@ -40,7 +39,7 @@ class BrowserBridgeTests(unittest.TestCase):
         fixture.import_teams_json(json.dumps(payload))
         self.assertEqual(fixture.ids[1], key)
         self.assertEqual(fixture.teams[1].players[0].skill, 9)
-        self.assertIs(fixture.rosters["country:KOR"], away)
+        self.assertNotIn(away, fixture.rosters.values())
 
     def test_import_rejects_bad_files_without_partial_changes(self):
         fixture = MatchSetup()
@@ -68,45 +67,101 @@ class BrowserBridgeTests(unittest.TestCase):
             self.assertEqual([p["name"] for p in team["players"]],
                              ["Chaser 1", "Chaser 2", "Chaser 3", "Beater 1", "Beater 2", "Keeper", "Seeker"])
 
-    def test_preview_uses_the_bundled_rosters(self):
+    def test_bundled_rosters_can_be_imported_like_any_other_file(self):
         source = Path(__file__).resolve().parents[1] / "DenSKo.json"
-        self.assertEqual([team.to_dict() for team in load_teams()],
-                         json.loads(source.read_text(encoding="utf-8")))
+        rosters = json.loads(source.read_text(encoding="utf-8"))
+        fixture = MatchSetup()
+        fixture.import_teams_json(json.dumps({"teams": rosters}))
+        self.assertEqual([team.to_dict() for team in fixture.teams], rosters)
 
     def test_incomplete_team_is_rejected_before_kickoff(self):
-        rosters = [team.to_dict() for team in load_teams()]
-        rosters[0]["players"].pop()
-        with tempfile.TemporaryDirectory() as folder:
-            path = Path(folder) / "incomplete.json"
-            path.write_text(json.dumps(rosters), encoding="utf-8")
-            with self.assertRaises(ValueError):
-                load_teams(path)
-
-    def test_setup_includes_identities_without_changing_rosters_or_randomness(self):
-        teams = load_teams()
-        state = random.getstate()
-        setup = json.loads(MatchSetup().setup_json())
-        self.assertEqual(random.getstate(), state)
-        self.assertEqual(setup["teams"], [team.to_dict() for team in teams])
-        ids = {entry["name"]: entry["id"] for entry in setup["catalogue"]}
-        self.assertEqual([ids[team.name] for team in teams], ["country:DNK", "country:KOR"])
-        self.assertEqual(ids["Ravenclaw"], "house:ravenclaw")
-
-    def test_selected_teams_play_with_stable_lineups(self):
-        self.addCleanup(random.setstate, random.getstate())
         fixture = MatchSetup()
-        original = fixture.teams
-        ids = ["house:ravenclaw", "country:JPN"]
-        selected = json.loads(fixture.select_json(json.dumps(ids)))
-        self.assertEqual([team["catalogueId"] for team in selected], ids)
-        self.assertTrue(all(not team.missing_roles() for team in fixture.teams))
-        result = json.loads(simulate_match_json(fixture.teams))
-        self.assertEqual((result["team1"], result["team2"]), ("Ravenclaw", "Japan"))
+        rosters = [team.to_dict() for team in fixture.teams]
+        rosters[0]["players"].pop()
+        with self.assertRaises(ValueError):
+            fixture.import_teams_json(json.dumps({"teams": rosters}))
+
+    def test_session_starts_with_two_temporary_countries_and_no_saved_teams(self):
+        fixture = MatchSetup()
         state = random.getstate()
-        fixture.select_json('["country:KOR", "country:DNK"]')
-        self.assertEqual(fixture.teams, original[::-1])
-        self.assertEqual(json.loads(fixture.select_json(json.dumps(ids))), selected)
+        setup = json.loads(fixture.setup_json())
         self.assertEqual(random.getstate(), state)
+        self.assertEqual(len(set(fixture.ids)), 2)
+        self.assertTrue(all(key.startswith("country:") for key in fixture.ids))
+        self.assertEqual([team["catalogueId"] for team in setup["teams"]], fixture.ids)
+        self.assertFalse(any("players" in entry for entry in setup["catalogue"]))
+        self.assertFalse(fixture.rosters)
+
+    def test_temporary_roster_lasts_only_while_selected(self):
+        fixture = MatchSetup()
+        ids = ["house:ravenclaw", "country:JPN"]
+        fixture.select_json(json.dumps(ids))
+        home, away = fixture.teams
+        players = away.to_dict()["players"]
+        players[0]["name"] = "Temporary"
+        fixture.save_lineup_json(json.dumps({"id": ids[1], "players": players}))
+        away = fixture.teams[1]
+        simulate_match_json(fixture.teams)
+        self.assertIs(fixture.teams[1], away)
+        fixture.select_json('["country:KOR", "country:JPN"]')
+        self.assertIs(fixture.teams[1], away)
+        fixture.select_json('["country:KOR", "country:DNK"]')
+        fixture.select_json(json.dumps(ids))
+        self.assertIsNot(fixture.teams[0], home)
+        self.assertIsNot(fixture.teams[1], away)
+        self.assertEqual(fixture.teams[1].players[0].name, "Chaser 1")
+        self.assertFalse(fixture.rosters)
+
+    def test_override_by_name_and_shared_edits(self):
+        fixture = MatchSetup()
+        home, away = fixture.teams
+        replacement = home.to_dict()
+        replacement["name"] = " " + home.name.upper() + " "
+        replacement["players"][0]["skill"] = 9
+        result = json.loads(fixture.import_teams_json(json.dumps({"teams": [replacement], "collectionOnly": True})))
+        key = fixture.ids[0]
+        self.assertEqual(result["entries"][0]["id"], key)
+        self.assertIs(fixture.teams[0], fixture.rosters[key])
+        self.assertIs(fixture.teams[1], away)
+        self.assertEqual(len(fixture.catalogue), 241)
+        players = replacement["players"]
+        players[0]["skill"] = 2
+        fixture.save_lineup_json(json.dumps({"id": key, "players": players, "save": False}))
+        self.assertIs(fixture.teams[0], fixture.rosters[key])
+        self.assertEqual(fixture.rosters[key].players[0].skill, 2)
+
+    def test_locked_participants_reject_writes_but_others_can_be_created(self):
+        fixture = MatchSetup()
+        team = fixture.teams[0].to_dict()
+        fixture.locked = True
+        key = fixture.ids[0]
+        original = fixture.teams
+        with self.assertRaises(ValueError):
+            fixture.save_lineup_json(json.dumps({"id": key, "players": team["players"], "save": True}))
+        with self.assertRaises(ValueError):
+            fixture.select_json('["country:KOR", "country:DNK"]')
+        other = dict(team, name="Owls")
+        with self.assertRaises(ValueError):
+            fixture.import_teams_json(json.dumps({"collectionOnly": True, "teams": [other, team]}))
+        self.assertFalse(fixture.rosters)
+        payload = dict(other, id=None, save=True)
+        result = json.loads(fixture.save_lineup_json(json.dumps(payload)))
+        self.assertIsNone(result["teams"])
+        self.assertEqual(len(fixture.rosters), 1)
+        self.assertIs(fixture.teams, original)
+        with self.assertRaises(ValueError):
+            fixture.save_lineup_json(json.dumps(dict(payload, name=" OWLS ")))
+
+    def test_all_catalogue_names_can_be_saved_without_duplicate_choices(self):
+        fixture = MatchSetup()
+        template = fixture.teams[0].to_dict()
+        teams = [dict(template, name=e.name) for e in fixture.catalogue.values()]
+        fixture.import_teams_json(json.dumps({"collectionOnly": True, "teams": teams}))
+        self.assertEqual(len(fixture.rosters), 241)
+        self.assertEqual(len(fixture.catalogue), 241)
+        fixture.save_lineup_json(json.dumps(dict(template, name="Additional team", id=None, save=True)))
+        self.assertEqual(len(fixture.rosters), 242)
+        self.assertEqual(len(fixture.catalogue), 242)
 
     def test_invalid_selection_preserves_fixture_and_randomness(self):
         fixture = MatchSetup()
@@ -127,18 +182,19 @@ class BrowserBridgeTests(unittest.TestCase):
         self.assertEqual(len(draft), 7)
         self.assertTrue(all(type(skill) is int and 1 <= skill <= 10 for skill in draft))
         with self.assertRaises(ValueError):
-            fixture.draft_json("country:JPN")
+            fixture.draft_json("country:INVALID")
         self.assertEqual(fixture.setup_json(), original)
 
     def test_saved_players_reach_engine_and_follow_their_team(self):
         self.addCleanup(random.setstate, random.getstate())
         fixture = MatchSetup()
+        fixture.select_json('["country:DNK", "country:KOR"]')
         home, away = fixture.teams
         players = away.to_dict()["players"]
         players[0].update(name="  Zoë O'Neil  ", skill=10)
         players[-1].update(name="Jin", skill=1)
         state = random.getstate()
-        saved = json.loads(fixture.save_lineup_json(json.dumps({"id": "country:KOR", "players": players})))
+        saved = json.loads(fixture.save_lineup_json(json.dumps({"id": "country:KOR", "players": players, "save": True})))["teams"]
         self.assertEqual(state, random.getstate())
         self.assertIs(fixture.teams[0], home)
         self.assertEqual(saved[1]["players"][0]["name"], "Zoë O'Neil")
@@ -148,10 +204,11 @@ class BrowserBridgeTests(unittest.TestCase):
         fixture.select_json('["country:DNK", "house:gryffindor"]')
         switched = json.loads(fixture.select_json('["country:KOR", "country:DNK"]'))
         self.assertEqual(switched, saved[::-1])
-        self.assertEqual(load_teams()[1].to_dict(), away.to_dict())
+        self.assertNotEqual(away.players[0].name, "Zoë O'Neil")
 
     def test_invalid_edits_leave_cached_and_active_rosters_intact(self):
         fixture = MatchSetup()
+        fixture.select_json('["country:DNK", "country:KOR"]')
         before = fixture.setup_json()
         players = fixture.teams[0].to_dict()["players"]
         players[0]["name"] = "Valid first edit"
@@ -169,7 +226,7 @@ class BrowserBridgeTests(unittest.TestCase):
 
     def test_successive_requests_match_native_engine_and_random_state(self):
         self.addCleanup(random.setstate, random.getstate())
-        teams = load_teams()
+        teams = MatchSetup().teams
         random.seed(42)
         expected = [simulate_match_detailed(*teams).to_dict() for _ in range(3)]
         final_state = random.getstate()
@@ -195,7 +252,7 @@ class BrowserBridgeTests(unittest.TestCase):
         games = [json.loads(simulate_match_json(fixture.teams)) for _ in range(2)]
         after = random.getstate()
         self.assertEqual(fixture.setup_json(), before)
-        self.assertEqual(json.loads(before)["teams"], [home, away])
+        self.assertEqual([t.to_dict() for t in fixture.teams], [home, away])
         self.assertNotEqual(state, after)
         random.setstate(state)
         for game in games:

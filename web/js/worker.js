@@ -1,25 +1,31 @@
-import { loadEngine } from "./engine.js?v=2";
+import { loadEngine } from "./engine.js?v=5";
 
 const runtimeURL = "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/";
 let engine;
 let initializing = false;
 
 self.onmessage = async ({ data }) => {
+  if (data.type === "lock" && engine) {
+    engine.lock(data.value);
+    return;
+  }
   if (data.type === "import-teams" && engine) {
     try {
-      self.postMessage({ type: "imported", ...engine.importTeams(data.teams, data.side) });
+      self.postMessage({ type: "imported", ...engine.importTeams(data.teams, data.side, data.collectionOnly) });
     } catch (error) {
       console.error("Team import failed", error);
       self.postMessage({ type: "error", phase: "import" });
     }
     return;
   }
-  if ((data.type === "draft" || data.type === "save-lineup") && engine) {
+  if (["new-roster", "draft", "save-lineup"].includes(data.type) && engine) {
     try {
-      if (data.type === "draft") {
+      if (data.type === "new-roster") {
+        self.postMessage({ type: "new-roster", team: engine.newRoster() });
+      } else if (data.type === "draft") {
         self.postMessage({ type: "draft", skills: engine.draft(data.id) });
       } else {
-        self.postMessage({ type: "lineup-saved", teams: engine.saveLineup(data.lineup) });
+        self.postMessage({ type: "lineup-saved", ...engine.saveLineup(data.lineup) });
       }
     } catch (error) {
       console.error("Lineup update failed", error);
@@ -38,6 +44,7 @@ self.onmessage = async ({ data }) => {
   }
   if (data.type === "simulate" && engine) {
     try {
+      engine.lock(true);
       self.postMessage({ type: "result", result: engine.simulate() });
     } catch (error) {
       console.error("Match simulation failed", error);

@@ -22,14 +22,15 @@ export async function loadEngine(runtime) {
   const setup = runtime.runPython(`
 import sys
 sys.path.insert(0, "/simulator")
-from web.python.bridge import MatchSetup, simulate_match_json
+import json
+from web.python.bridge import MatchSetup, random_roster, simulate_match_json
 fixture = MatchSetup()
 fixture.setup_json()
 `);
   return {
     setup: JSON.parse(setup),
-    importTeams(teams, side) {
-      runtime.globals.set("team_file", JSON.stringify({ teams, side }));
+    importTeams(teams, side, collectionOnly) {
+      runtime.globals.set("team_file", JSON.stringify({ teams, side, collectionOnly }));
       return JSON.parse(runtime.runPython("fixture.import_teams_json(team_file)"));
     },
     select(ids) {
@@ -37,13 +38,15 @@ fixture.setup_json()
       return JSON.parse(runtime.runPython("fixture.select_json(selection)"));
     },
     draft(id) {
-      runtime.globals.set("team_id", id);
-      return JSON.parse(runtime.runPython("fixture.draft_json(team_id)"));
+      runtime.globals.set("team_id", id || "");
+      return JSON.parse(runtime.runPython("fixture.draft_json(team_id or None)"));
     },
     saveLineup(lineup) {
       runtime.globals.set("lineup", JSON.stringify(lineup));
       return JSON.parse(runtime.runPython("fixture.save_lineup_json(lineup)"));
     },
+    newRoster: () => JSON.parse(runtime.runPython('json.dumps(random_roster("").to_dict())')),
+    lock: value => runtime.runPython(value ? "fixture.locked = True" : "fixture.locked = False"),
     simulate: () => JSON.parse(runtime.runPython("simulate_match_json(fixture.teams)")),
   };
 }

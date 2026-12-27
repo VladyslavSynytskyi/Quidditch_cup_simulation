@@ -88,6 +88,16 @@ body:has(#lineup-editor[open]) { overflow: hidden; }
 #cancel-lineup:hover { text-decoration: underline; }
 #save-lineup { background: #145748; color: #fffef9; }
 #save-lineup:hover { background: #0c4036; }
+#save-team { background: #145748; color: white; }
+#save-team:hover { background: #0c4036; }
+#save-lineup:has(+ #save-team:not([hidden])) { background: #e1efe6; color: #145748; }
+#new-team-name { font: inherit; margin: .4rem 0; width: 100%; padding: .35rem; border-radius: .35rem; border: 0; }
+#lineup-form .editor-footer p { flex-basis: 100%; }
+#lineup-form .editor-footer button { padding-inline: .7rem; }
+@media (max-width: 455px) {
+  #lineup-form .editor-footer button { padding: .6rem .45rem; font-size: .82rem; }
+  #lineup-form .editor-footer { gap: .3rem; }
+}
 @media (min-width: 741px) and (max-width: 960px), (max-width: 430px) {
   .roster .card-heading { display: grid; grid-template-columns: 1fr auto; gap: .2rem .4rem; }
   .roster .average { grid-column: 1; margin-left: .95rem; }

@@ -14,9 +14,10 @@ const startupTimeout = 90000;
 
 let worker;
 let timer;
-let catalogue;
-const matchView = createMatchView(setBusy);
-const navigationView = createNavigation(matchView.pause);
+let catalogue, fixture;
+let playing = false;
+const matchView = createMatchView(setPlaying);
+const navigationView = createNavigation(matchView.pause, entry => editor.openDirectory(entry));
 
 function requestUpdate(request, label) {
   setBusy(true);
@@ -30,13 +31,22 @@ const picker = createTeamPicker(ids => {
   requestUpdate({ type: "select", ids }, "Team selection");
 });
 
+function setPlaying(value) {
+  playing = value;
+  worker.postMessage({ type: "lock", value });
+  for (const team of fixture) teamEntry(team, catalogue).locked = value;
+  setBusy(false);
+  navigationView.setCatalogue(catalogue);
+}
+
 function setBusy(busy) {
-  simulate.disabled = busy;
+  simulate.disabled = busy || playing;
   const replay = document.getElementById("replay");
-  replay.disabled = busy || replay.hidden;
-  picker.setBusy(busy);
-  editor.setBusy(busy);
-  teamFiles.setBusy(busy);
+  replay.disabled = busy || playing || replay.hidden;
+  picker.setBusy(busy || playing);
+  editor.setBusy(busy, playing);
+  teamFiles.setBusy(busy, playing);
+  navigationView.setBusy(busy);
 }
 
 function fail(check, explanation, canRetry = true) {
@@ -73,7 +83,7 @@ function start() {
   browser.dataset.state = "done";
   workerCheck.dataset.state = "loading";
   try {
-    worker = new Worker("js/worker.js?v=2", { type: "module" });
+    worker = new Worker("js/worker.js?v=5", { type: "module" });
   } catch {
     fail(workerCheck, "The browser could not start the worker. Check your site permissions.");
     return;
@@ -108,6 +118,11 @@ function start() {
         statusHeading.textContent = "Loading match engine…";
         message.textContent = "Preparing the teams.";
         break;
+      case "new-roster":
+        clearTimeout(timer);
+        setBusy(false);
+        editor.startDraft(data.team);
+        break;
       case "draft":
         clearTimeout(timer);
         setBusy(false);
@@ -119,19 +134,30 @@ function start() {
       case "lineup-saved":
         clearTimeout(timer);
         engine.dataset.state = "done";
-        if (data.type === "ready") catalogue = data.catalogue;
+        if (data.type === "ready") {
+          catalogue = data.catalogue;
+          playing = false;
+        }
+        const showSaved = data.type === "imported" || (data.type === "lineup-saved" &&
+          data.entry.players && !catalogue.find(e => e.id === data.entry.id)?.players);
         if (data.type === "imported") teamFiles.accept(data.entries);
-        if (data.type === "lineup-saved") editor.saveBadge();
-        teamFiles.setTeams(data.teams, catalogue);
-        picker.setTeams(data.teams, catalogue);
-        matchView.prepare(data.teams, catalogue);
+        if (data.type === "lineup-saved") editor.accept(data.entry);
+        if (data.teams) {
+          fixture = data.teams;
+          for (const entry of catalogue) {
+            if (!entry.players && !fixture.some(t => t.catalogueId === entry.id)) delete entry.badge;
+          }
+          teamFiles.setTeams(fixture, catalogue);
+          picker.setTeams(fixture, catalogue);
+          matchView.prepare(fixture, catalogue);
+        }
         setBusy(false);
-        editor.setTeams(data.teams, catalogue);
+        editor.setTeams(fixture, catalogue);
         document.getElementById("selection-error").hidden = true;
         startup.hidden = true;
         matchPage.hidden = false;
-        navigationView.setCatalogue(catalogue);
-        if (data.type === "selected" || data.type === "imported") simulate.focus({ preventScroll: true });
+        navigationView.setCatalogue(catalogue, showSaved);
+        if (data.teams && (data.type === "selected" || data.type === "imported")) simulate.focus({ preventScroll: true });
         break;
       case "result":
         clearTimeout(timer);

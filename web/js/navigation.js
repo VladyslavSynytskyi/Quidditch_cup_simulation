@@ -1,6 +1,6 @@
 "use strict";
 
-function createNavigation(pauseMatch) {
+function createNavigation(pauseMatch, editTeam) {
   const get = id => document.getElementById(id);
   const links = get("main-nav").querySelectorAll("a");
   const directory = get("teams-view");
@@ -14,13 +14,26 @@ function createNavigation(pauseMatch) {
     const { matches } = searchTeams(catalogue, kind.value, search.value);
     const cards = matches.map(entry => {
       const row = document.createElement("li");
-      row.className = "card";
       row.dataset.id = entry.id;
-      appendTeamLabel(row, entry);
+      const button = document.createElement("button");
+      button.className = "card";
+      button.disabled = !!entry.locked;
+      button.title = entry.locked ? "Finish the match to edit this team" : entry.players ? "Edit team" : "Create team";
+      button.setAttribute("aria-haspopup", "dialog");
+      button.addEventListener("click", () => editTeam(entry));
+      appendTeamLabel(button, entry, entry.locked ? "In match · Locked" : "");
+      row.append(button);
       return row;
     });
     get("directory").replaceChildren(...cards);
-    get("directory-empty").hidden = matches.length > 0;
+    const empty = get("directory-empty");
+    empty.hidden = matches.length > 0;
+    empty.textContent = kind.value === "mine" && !search.value.trim()
+      ? "No saved teams yet. Create a team, choose a country or house, or import a team file."
+      : "No teams found. Try another name or filter.";
+    get("directory-note").textContent = kind.value === "mine"
+      ? "Saved for this session. Export your teams before reloading."
+      : "Select a team to edit its lineup or add it to My Teams.";
     get("directory-count").textContent = matches.length + (matches.length === 1 ? " team" : " teams");
   }
 
@@ -50,17 +63,24 @@ function createNavigation(pauseMatch) {
     window.scrollTo(0, 0);
   }
 
-  function setCatalogue(entries) {
+  function setCatalogue(entries, showSaved = false) {
     catalogue = entries;
-    const custom = kind.querySelector('[value="custom"]');
-    custom.hidden = !entries.some(entry => entry.kind === "custom");
-    if (custom.hidden && kind.value === "custom") kind.value = "all";
+    if (!directory.hidden && showSaved) {
+      kind.value = "mine";
+      search.value = "";
+    }
     if (!directory.hidden) renderTeams();
     showPage();
   }
 
+  function setBusy(busy) {
+    get("new-team").disabled = busy;
+    get("directory").inert = busy;
+  }
+
+  get("new-team").addEventListener("click", () => editTeam(null));
   search.addEventListener("input", renderTeams);
   kind.addEventListener("change", renderTeams);
   window.addEventListener("hashchange", showPage);
-  return { setCatalogue };
+  return { setCatalogue, setBusy };
 }

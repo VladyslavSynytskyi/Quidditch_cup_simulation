@@ -13,7 +13,7 @@ match first, so the development phase numbers differ from the original ones.
 | 2. Browser integration | Complete | Extend the existing Pyodide worker for cups. |
 | 3. Visual foundation | In place | Exhibition and Teams share responsive navigation. Add Cups when playable. |
 | 4. Match simulator | Complete for exhibitions | Reuse playback for tournament fixtures. |
-| 5. Team manager | Mostly complete | Generation, editing, badges and JSON files work. Add a way to create and manage teams outside the selected pair. |
+| 5. Team manager | Mostly complete | My Teams supports creation, shared editing and team files. Add rename and removal, then verify the full workflow. |
 | 6. Tournament interface | Engine ready | Connect tournament progression to the worker and build the browser screens. |
 | 7. Visual polish | Partial | The pitch, shields and theme exist. Add tournament presentation and final accessibility polish. |
 | 8. Testing and release | Partial | Python tests, browser checks and a static ZIP exist. Verify the hosted build and publish when approved. |
@@ -32,23 +32,31 @@ They assume the current Python engine, browser worker and static hosting model.
 Keep the exhibition playable on first load. Add navigation that makes
 room for Teams and, once playable, Cups. Avoid a mandatory start screen.
 
-Commit checklist
+Milestones
+
+Commit 2 brought creation, file handling and exhibition selection forward
+so every way to change a team follows the same ownership and lock rules.
 
 - [x] **1. Navigation and history.** Exhibition opens by default. Teams
   shows a searchable directory with shared badges and filters. Switching
   views preserves the fixture and report and pauses live play or replay.
-- [ ] **2. Shared roster editing.** Let visitors open and edit a team from
-  the directory using the same cached roster as the exhibition. Browsing
-  a team leaves the selected matchup alone.
-- [ ] **3. Team creation.** Add **Create team** with a unique name, numbered
-  roles, random skills and an optional badge. Allow renaming custom teams
-  while keeping their IDs.
-- [ ] **4. Team files and selection.** Support importing and exporting from
-  Teams and selecting an existing team for either side. Keep the current
-  quick actions on the exhibition screen.
-- [ ] **5. Integration and documentation.** Test navigation, keyboard focus,
-  mobile layouts and the complete team workflow. Document which actions
-  invalidate an exhibition recording.
+- [x] **2. Temporary and saved teams.** Start My Teams empty and prepare two
+  random countries for quick play. Discard temporary lineups and badges
+  when replaced. Share one saved roster per name across both views.
+- [x] **3. Team creation.** Create a club or choose a built-in name and badge.
+  Allow custom images, role labels, player names and manual or random skills.
+- [ ] **4. Team management.** Shared edits, warnings and locks during games,
+  pauses and replays are in place. Add rename and removal, including how to
+  restore a built-in name and handle a selected side after either action.
+- [x] **5. Collection files.** Import with a choice to keep or replace saved
+  names. Export all eligible teams by default or choose a subset. Preserve
+  the two exhibition shortcuts.
+- [x] **6. Exhibition selection.** Saved names appear under My Teams and leave
+  Countries and Houses. The combined list and random draw use each name once.
+  Verify that saving every country and house still permits new custom clubs.
+- [ ] **7. Integration and documentation.** Recheck keyboard focus and mobile
+  layouts. Cover rename, removal and the full export, reload and restore
+  workflow. Keep the guide and match recording rules current.
 
 Done when a visitor can create two original teams, play, export them,
 reload and restore the matchup without editing JSON or opening the CLI.

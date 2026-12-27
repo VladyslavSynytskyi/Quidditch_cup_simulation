@@ -56,6 +56,9 @@ async function checkNavigation() {
   const original = get("rosters").textContent;
   check(active() === "#exhibition" && get("teams-view").hidden, "Exhibition is the default landing screen");
   await navigate("teams");
+  check(get("directory-kind").value === "mine" && !find("#directory li").length &&
+        get("export-collection").disabled, "My Teams starts empty");
+  select("directory-kind", "all");
   check(active() === "#teams" && get("exhibition-view").hidden && find("#directory li").length === 241 &&
         win.location.hash === "#teams", "Teams lists every country and house at its own URL");
   const search = get("directory-search");
@@ -119,10 +122,11 @@ async function checkPicker() {
     if (!get("selection-error").hidden) throw new Error(get("selection-error").textContent);
   }
 
+  const initialAway = get("away").textContent;
   const previous = report();
   get("change-home").click();
   check(get("picker").open && options.childElementCount === 241 &&
-        option("country:DNK").disabled && option("country:KOR").disabled,
+        find("#team-options button:disabled").length === 2,
         "Picker lists the full catalogue and prevents duplicate teams");
   check(options.scrollWidth <= options.clientWidth, "Picker fits a mobile viewport");
   filter("country");
@@ -130,8 +134,9 @@ async function checkPicker() {
   query("no-such-country");
   check(!options.querySelector("button") && options.textContent.includes("No teams") &&
         get("random-team").disabled, "An empty search explains how to recover and disables random selection");
-  query("South Korea");
-  check(get("random-team").disabled, "Random selection cannot choose the opponent");
+  query(initialAway);
+  check(options.firstElementChild.disabled && get("random-team").disabled === !options.querySelector("button:enabled"),
+        "Random selection excludes the opponent and respects other matching teams");
   get("picker").querySelector("form button").click();
   check(!get("picker").open && report() === previous && !get("replay").hidden,
         "Cancelling selection keeps the report and replay");
@@ -142,9 +147,14 @@ async function checkPicker() {
   query("RAVEN");
   option("house:ravenclaw").click();
   await selected();
-  check(get("home").textContent === "Ravenclaw" && get("away").textContent === "South Korea" &&
+  check(get("home").textContent === "Ravenclaw" && get("away").textContent === initialAway &&
         get("score").textContent === "vs" && !get("lineups").hidden && get("replay").hidden &&
         !find(".event, .stat, .condition").length, "Changing teams resets the finished match");
+  if (initialAway === "Canada") {
+    get("change-away").click();
+    option("country:DNK").click();
+    await selected();
+  }
   const lineup = find(".roster.home")[0].textContent;
   get("change-away").click();
   query(" can ");
@@ -447,6 +457,136 @@ async function checkTeamFiles() {
   await preview([home, away]);
   await confirmImport();
   await checkCustomPlayback(home, away);
+  await checkOwnership(preview, confirmImport);
+}
+
+async function checkOwnership(preview, confirmImport) {
+  const editor = get("lineup-editor");
+  const editAway = () => find(".roster.away .edit-lineup")[0].click();
+  const waitSave = () => waitFor(() => !editor.open, "the shared team save");
+  const option = id => find('#team-options [data-id="' + id + '"]')[0];
+  const directory = id => find('#directory [data-id="' + id + '"] button')[0];
+  async function pickCountry(id) {
+    get("change-away").click();
+    find('#team-filters [data-kind="country"]')[0].click();
+    const choice = id ? option(id) : find("#team-options button:enabled")[0];
+    choice.click();
+    await waitFor(() => !get("simulate").disabled, "the temporary away team");
+    return choice.dataset.id;
+  }
+  const id = await pickCountry();
+  editAway();
+  get("player-name-0").value = "One match only";
+  get("save-lineup").click();
+  await waitSave();
+  await pickCountry();
+  await pickCountry(id);
+  check(!find(".roster.away")[0].textContent.includes("One match only"),
+        "Switching away discards a temporary lineup");
+  editAway();
+  get("player-name-0").value = "Shared player";
+  get("save-team").click();
+  await waitSave();
+  get("change-away").click();
+  find('#team-filters [data-kind="country"]')[0].click();
+  check(!option(id), "A saved country disappears from Countries");
+  find('#team-filters [data-kind="mine"]')[0].click();
+  check(option(id).disabled && option(id).getAttribute("aria-current") === "true",
+        "My Teams contains the same selected team");
+  get("picker").close();
+  await navigate("teams");
+  select("directory-kind", "mine");
+  directory(id).click();
+  check(get("player-name-0").value === "Shared player" && get("editor-note").textContent.includes("Exhibition"),
+        "The Teams editor opens the exhibition roster and warns about shared edits");
+  get("player-name-0").value = "Changed in Teams";
+  get("save-lineup").click();
+  await waitSave();
+  await navigate("exhibition");
+  check(find(".roster.away")[0].textContent.includes("Changed in Teams"), "Teams edits update the current exhibition");
+  editAway();
+  check(get("save-team").hidden && get("editor-note").textContent.includes("My Teams"),
+        "A saved team cannot fork into a match-only roster");
+  get("player-name-0").value = "Changed in match";
+  get("save-lineup").click();
+  await waitSave();
+  await play();
+  await navigate("teams");
+  check(directory(id).disabled && find("#directory button:disabled").length === 2, "Both active teams stay locked during a pause");
+  get("export-collection").click();
+  const exported = Array.from(find("#file-teams strong"), label => label.textContent);
+  check(exported.length === find("#directory li").length - 2 &&
+        !exported.includes(get("away").textContent) && !exported.includes(get("home").textContent),
+        "Collection export omits both participants during playback");
+  get("cancel-file").click();
+  get("import-collection").click();
+  const players = ["Chaser", "Chaser", "Chaser", "Beater", "Beater", "Keeper", "Seeker"]
+    .map((role, i) => ({ role, skill: 7, name: "Player " + i }));
+  const replacement = { name: get("away").textContent.toLowerCase(), players };
+  await preview([replacement]);
+  check(get("confirm-file").disabled && !get("file-error").hidden, "A locked team cannot be overwritten by import");
+  get("cancel-file").click();
+  get("new-team").click();
+  await waitFor(() => editor.open, "a new custom team");
+  get("new-team-name").value = "Moon Flyers";
+  get("save-team").click();
+  await waitSave();
+  check(get("directory").textContent.includes("Moon Flyers") && directory(id).disabled,
+        "Creating a different team leaves the running fixture locked");
+  await navigate("exhibition");
+  check(get("phase").textContent.startsWith("Paused"), "Unrelated collection changes preserve playback");
+  get("skip").click();
+  get("replay").click();
+  await navigate("teams");
+  check(directory(id).disabled && find("#directory button:disabled").length === 2,
+        "Both participants lock again during replay");
+  await navigate("exhibition");
+  get("skip").click();
+  await navigate("teams");
+  directory(id).click();
+  check(get("player-name-0").value === "Changed in match", "The shared editor unlocks with the exhibition changes at full time");
+  get("cancel-lineup").click();
+  get("export-collection").click();
+  check(find("#file-teams input:checked").length === find("#directory li").length &&
+        find("#file-teams input").length > 2, "Collection export selects all saved teams by default");
+  get("cancel-file").click();
+  get("import-collection").click();
+  await preview([replacement]);
+  check(!get("file-conflict-label").hidden && get("file-conflict").value === "keep",
+        "Matching names prompt before replacing an existing shared roster");
+  select("file-conflict", "replace");
+  await confirmImport();
+  check(find(".roster.away")[0].textContent.includes("Player 0") && get("replay").hidden,
+        "Confirmed collection replacement updates the same side and clears the obsolete replay");
+
+  select("directory-kind", "country");
+  const country = find("#directory li")[0].dataset.id;
+  directory(country).click();
+  await waitFor(() => editor.open, "a country draft");
+  get("save-team").click();
+  await waitSave();
+  check(get("directory-kind").value === "mine" && directory(country),
+        "Creating a country from the directory shows it in My Teams");
+
+  select("directory-kind", "all");
+  const total = find("#directory li").length;
+  const builtins = Array.from(find('#directory li:not([data-id^="custom:"]) button > span:last-child'),
+    label => ({ name: label.firstChild.textContent, players }));
+  get("import-collection").click();
+  await preview(builtins);
+  await confirmImport();
+  check(builtins.length === 241 && get("directory-kind").value === "mine" &&
+        find("#directory li").length === total && !get("new-team").disabled,
+        "My Teams can hold every country and house and still accept custom clubs");
+  await navigate("exhibition");
+  get("change-home").click();
+  for (const kind of ["country", "house", "mine"]) {
+    find('#team-filters [data-kind="' + kind + '"]')[0].click();
+    check(find("#team-options button").length === (kind === "mine" ? total : 0) &&
+          get("random-team").disabled === (kind !== "mine"),
+          "With every team saved, the picker offers the correct choices for " + kind);
+  }
+  get("picker").close();
 }
 
 async function checkCustomPlayback(home, away) {
@@ -459,9 +599,9 @@ async function checkCustomPlayback(home, away) {
   check(get("home-badge").src.endsWith("/assets/neutral.svg") && get("away-badge").src.startsWith("data:image/png;"),
         "Two custom teams can use different badge sources");
   await navigate("teams");
-  select("directory-kind", "custom");
-  check(find("#directory li").length === 2 && get("directory").textContent.includes(away.name) &&
-        find('#directory img[src^="data:image/png;"]').length === 1 &&
+  select("directory-kind", "mine");
+  check(find("#directory li").length === 4 && get("directory").textContent.includes(away.name) &&
+        find('#directory img[src^="data:image/png;"]').length === 2 &&
         app.contentDocument.documentElement.scrollWidth <= app.clientWidth,
         "The mobile directory shows imported names and custom badges");
   await navigate("exhibition");
@@ -517,8 +657,8 @@ async function checkCustomPlayback(home, away) {
   get("shuffle").click();
   await waitFor(() => !get("simulate").disabled, "a replacement fixture");
   check(get("replay").disabled && get("replay").hidden && !find(".event, .condition, .stat").length &&
-        !get("home-badge").src.startsWith("data:") && !get("away-badge").src.startsWith("data:"),
-        "Changing both teams clears the custom recording and badges");
+        ![get("home").textContent, get("away").textContent].includes(away.name),
+        "Changing both teams clears the custom recording");
   get("change-home").click();
   const search = get("team-search");
   search.value = away.name;
@@ -532,8 +672,7 @@ async function checkCustomPlayback(home, away) {
 
 async function run() {
   await waitFor(() => !get("match").hidden, "the engine");
-  check(find(".player").length === 14 && get("home").textContent === "Denmark" &&
-        get("away").textContent === "South Korea", "Worker loads both complete rosters");
+  check(find(".player").length === 14 && get("home").textContent !== get("away").textContent, "Worker starts with two distinct temporary teams");
   get("export-teams").click();
   check(get("team-files").open && find("#file-teams input:checked").length === 2,
         "Export opens with both starting teams selected before any team changes");
@@ -547,8 +686,8 @@ async function run() {
   const homeBadge = get("home-badge");
   const awayBadge = get("away-badge");
   await Promise.all([homeBadge.decode(), awayBadge.decode()]);
-  check(homeBadge.src.endsWith("/assets/flags/DNK.svg") && awayBadge.src.endsWith("/assets/flags/KOR.svg"),
-        "Legacy rosters use the same flag directory as all other countries");
+  check([homeBadge, awayBadge].every(image => image.src.includes("/assets/flags/")),
+        "Starting teams use the country flag directory");
   check([homeBadge, awayBadge].every(image =>
     app.contentWindow.getComputedStyle(image.parentElement).backgroundImage.includes("/assets/shield.svg") &&
     app.contentWindow.getComputedStyle(image).maskImage.includes("/assets/field.svg")),
