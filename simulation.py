@@ -1,5 +1,8 @@
-import random, copy
+import copy
+import random
+
 from random_factors import apply_all_factors
+from results import MatchEvent, MatchResult, MatchStatistics
 
 def get_attack_value(team, boost = 0):
     chaser_skill = sum(min(10, p.skill + boost) for p in team.players if p.role == "Chaser") * 0.75
@@ -16,7 +19,8 @@ def get_defense_value(team, boost = 0):
 def get_seeker_skill(team):
     return next(p.skill for p in team.players if p.role == "Seeker")
 
-def simulate_match(team1, team2, time_limit = None):
+def simulate_match_detailed(team1, team2, time_limit=None) -> MatchResult:
+    """Play one match without terminal output and retain its full event history."""
 
     # Deep copy for temp modification
     team1_sim = copy.deepcopy(team1)
@@ -35,31 +39,25 @@ def simulate_match(team1, team2, time_limit = None):
         p.skill = max(1, min(10, eff_skill))
 
     next_penalty_attack = random.randint(1, 10)
-    penalty_stats = {
-        team1_sim.name: {"awarded": 0, "scored": 0},
-        team2_sim.name: {"awarded": 0, "scored": 0}
-    }
+    stats = {team1_sim: MatchStatistics(), team2_sim: MatchStatistics()}
 
     time = 0
     team1_score = 0
     team2_score = 0
-    highlights = []
-    snitch_caught = False
+    events = []
     snitch_catcher = None
+
+    def record(event_type, team, description, points=0, **details):
+        events.append(MatchEvent(
+            minute=time, type=event_type, team=team, points=points,
+            score=(team1_score, team2_score), description=description, details=details,
+        ))
 
     # Strategic timeout mechanics
     next_strategic_timeout_attack = random.randint(10, 20)
     timeout_count = 0
     active_boosts = []  # Each item: dict(team, boost, start, end)
     attack_counter = 0  # Total number of attacks performed
-
-    # Stats
-    team1_attacks = 0
-    team2_attacks = 0
-    team1_goals = 0
-    team2_goals = 0
-    team1_saves = 0
-    team2_saves = 0
 
     team1_seeker_skill = get_seeker_skill(team1_sim)
     team2_seeker_skill = get_seeker_skill(team2_sim)
@@ -73,93 +71,63 @@ def simulate_match(team1, team2, time_limit = None):
         timeout_break_length = timeout_breaks[0]['length']
         condition = timeout_breaks[0]['condition']
 
-    while not snitch_caught:
+    while True:
         
         # Advance time randomly
         step = random.randint(min_step, max_step)
         time += step
 
-        if time_limit:
-            if time > time_limit:
-                time = time_limit
-                # Print factors in the result section:
-                print("\n--- Random Factors Applied ---")
-                for f in applied_factors:
-                    print(f)
-
-                # Output results
-                print("\n--- Match Result ---")
-                print(f"{team1_sim.name}: {team1_score} - {team2_sim.name}: {team2_score}")
-                print("Snitch was not caught (time ran out).")
-                print(f"Total match time: {time} minutes")
-
-                print("\n--- Match Statistics ---")
-                print(f"{team1_sim.name}: {team1_attacks} attacks, {team1_goals} goals, {team2_saves} misses")
-                print(f"{team2_sim.name}: {team2_attacks} attacks, {team2_goals} goals, {team1_saves} misses")
-
-                print("\n--- Penalty Statistics ---")
-                print(f"{team1_sim.name}: {penalty_stats[team1_sim.name]['awarded']} awarded, {penalty_stats[team1_sim.name]['scored']} scored")
-                print(f"{team2_sim.name}: {penalty_stats[team2_sim.name]['awarded']} awarded, {penalty_stats[team2_sim.name]['scored']} scored")
-
-                print("\n--- Match Highlights ---")
-                for h in highlights:
-                    print(h)
-                return (team1_score, team2_score, None, time)
+        if time_limit and time > time_limit:
+            time = time_limit
+            record("time_limit", None, "Snitch was not caught (time ran out).")
+            break
 
         # Snitch logic 
         if total_seeker_skill > 0:
             snitch_threshold = total_seeker_skill * 0.001
             if random.random() < snitch_threshold:
-                snitch_caught = True
                 # Determine who caught it
                 winner = random.randint(1, total_seeker_skill)
                 if winner <= team1_seeker_skill:
                     team1_score += 150
                     snitch_catcher = team1_sim.name
-                    highlights.append(f"{time}': {team1_sim.name}'s Seeker catches the Snitch! (+150 points)")
-                    continue
                 else:
                     team2_score += 150
                     snitch_catcher = team2_sim.name
-                    highlights.append(f"{time}': {team2_sim.name}'s Seeker catches the Snitch! (+150 points)")
-                    continue
+                record("snitch_caught", snitch_catcher,
+                       f"{snitch_catcher}'s Seeker catches the Snitch! (+150 points)", points=150)
+                break
 
         # -- Timeout break logic (only for Cloudy, Sunny, Rainy) --
         if next_timeout_break and attack_counter > 0 and attack_counter % next_timeout_break == 0 and (time_limit is None or time + timeout_break_length < time_limit):
             if condition == "Cloudy":
                 if random.random() < 0.05:
                     time += timeout_break_length
-                    highlights.append(f"{time}': Fan interference timeout for {timeout_break_length} min (Cloudy).")
+                    record("weather_timeout", None, f"Fan interference timeout for {timeout_break_length} min (Cloudy).",
+                           weather=condition, duration=timeout_break_length)
             elif condition == "Sunny":
                 if random.random() < 0.20:
                     time += timeout_break_length
-                    highlights.append(f"{time}': Water break for {timeout_break_length} min (Sunny).")
+                    record("weather_timeout", None, f"Water break for {timeout_break_length} min (Sunny).",
+                           weather=condition, duration=timeout_break_length)
             elif condition == "Rainy":
                 if random.random() < 0.10:
                     time += timeout_break_length
-                    highlights.append(f"{time}': Lightning risk timeout for {timeout_break_length} min (Rainy).")
+                    record("weather_timeout", None, f"Lightning risk timeout for {timeout_break_length} min (Rainy).",
+                           weather=condition, duration=timeout_break_length)
 
         # Randomly select attacking team
         attacking, defending = (team1_sim, team2_sim) if random.choice([True, False]) else (team2_sim, team1_sim)
-        if attacking == team1_sim:
-            team1_attacks += 1
-        else:
-            team2_attacks += 1
         attack_counter += 1
 
         # Referee bias: attempt to steal attack if not already chosen
         if ref_bias:
             biased_team = team1_sim if team1_sim.name == ref_bias else team2_sim
             if attacking != biased_team and random.random() < 0.20:
-                if biased_team == team2_sim:
-                    attacking, defending = biased_team, team1_sim  
-                    team1_attacks -= 1
-                    team2_attacks += 1
-                else:
-                    attacking, defending = biased_team, team2_sim
-                    team2_attacks -= 1
-                    team1_attacks += 1
-                highlights.append(f"{time}': Referee bias! {biased_team.name} steals the attack.")
+                attacking, defending = defending, attacking
+                record("referee_bias", biased_team.name, f"Referee bias! {biased_team.name} steals the attack.")
+
+        stats[attacking].attacks += 1
 
         # Find current attack number
         current_attack = attack_counter
@@ -179,17 +147,13 @@ def simulate_match(team1, team2, time_limit = None):
             # Goal scored
             if attacking == team1_sim:
                 team1_score += 10
-                team1_goals += 1
             else:
                 team2_score += 10
-                team2_goals += 1
-            highlights.append(f"{time}': {attacking.name} scores a goal! ({team1_score}-{team2_score})")
+            stats[attacking].goals += 1
+            record("goal", attacking.name, f"{attacking.name} scores a goal! ({team1_score}-{team2_score})", points=10)
         else:
-            if defending == team1_sim:
-                team1_saves += 1
-            else:
-                team2_saves += 1
-            highlights.append(f"{time}': {defending.name} makes a big save!")
+            stats[defending].saves += 1
+            record("save", defending.name, f"{defending.name} makes a big save!")
 
         # Check for strategic timeout
         if not time_limit and attack_counter == next_strategic_timeout_attack:
@@ -229,11 +193,14 @@ def simulate_match(team1, team2, time_limit = None):
                     max_skip = 600
                 skip_minutes = random.randint(5, max_skip)
                 time += skip_minutes
-                highlights.append(
-                    f"{time}': Strategic timeout! {calling_team.name} calls it. "
+                record(
+                    "strategic_timeout", calling_team.name,
+                    f"Strategic timeout! {calling_team.name} calls it. "
                     f"Boosts: {calling_team.name} (+2 for {call_team_duration} attacks), "
                     f"{other_team.name} (+1 for {opp_team_duration} attacks). "
-                    f"Play resumed after {skip_minutes} min."
+                    f"Play resumed after {skip_minutes} min.",
+                    duration=skip_minutes, calling_boost=2, calling_attacks=call_team_duration,
+                    opponent_boost=1, opponent_attacks=opp_team_duration,
                 )
             # Set next strategic timeout
             next_strategic_timeout_attack += random.randint(10, 20)
@@ -272,43 +239,61 @@ def simulate_match(team1, team2, time_limit = None):
                     total = chaser_skill + keeper_skill
                     roll = random.randint(1, int(total))
                     # Track stats
-                    penalty_stats[penalty_team.name]["awarded"] += 1
+                    stats[penalty_team].penalties_awarded += 1
+                    prefix = f"Penalty for {penalty_team.name}! {chaser.name} vs {keeper.name}: "
                     if roll <= chaser_skill:
                         if penalty_team == team1_sim:
                             team1_score += 10
                         else:
                             team2_score += 10
-                        penalty_stats[penalty_team.name]["scored"] += 1
-                        highlights.append(f"{time}': Penalty for {penalty_team.name}! {chaser.name} vs {keeper.name}: GOAL! ({team1_score}-{team2_score})")
+                        stats[penalty_team].penalties_scored += 1
+                        record("penalty_scored", penalty_team.name, prefix + f"GOAL! ({team1_score}-{team2_score})",
+                               points=10, chaser=chaser.name, keeper=keeper.name)
                     else:
-                        highlights.append(f"{time}': Penalty for {penalty_team.name}! {chaser.name} vs {keeper.name}: SAVED by {keeper.name}!")
+                        record("penalty_saved", penalty_team.name, prefix + f"SAVED by {keeper.name}!",
+                               chaser=chaser.name, keeper=keeper.name)
                 else:
                     raise ValueError("No chasers?!")
 
             # Schedule next penalty check
             next_penalty_attack += random.randint(1, 10)
 
-    # Print factors in the result section:
+    return MatchResult(
+        team1=team1_sim.name, team2=team2_sim.name,
+        team1_score=team1_score, team2_score=team2_score,
+        snitch_catcher=snitch_catcher, duration=time,
+        team1_stats=stats[team1_sim], team2_stats=stats[team2_sim],
+        random_factors=applied_factors, events=events,
+    )
+
+
+def simulate_match(team1, team2, time_limit=None):
+    """Preserve the CLI report and four-value return for existing callers."""
+    result = simulate_match_detailed(team1, team2, time_limit)
     print("\n--- Random Factors Applied ---")
-    for f in applied_factors:
-        print(f)
+    for factor in result.random_factors:
+        print(factor)
 
-    # Output results
     print("\n--- Match Result ---")
-    print(f"{team1_sim.name}: {team1_score} - {team2_sim.name}: {team2_score}")
-    print(f"Snitch caught by: {snitch_catcher}")
-    print(f"Total match time: {time} minutes")
+    print(f"{result.team1}: {result.team1_score} - {result.team2}: {result.team2_score}")
+    if result.snitch_catcher is None:
+        print(result.events[-1].description)
+    else:
+        print(f"Snitch caught by: {result.snitch_catcher}")
+    print(f"Total match time: {result.duration} minutes")
 
+    teams = [(result.team1, result.team1_stats), (result.team2, result.team2_stats)]
     print("\n--- Match Statistics ---")
-    print(f"{team1_sim.name}: {team1_attacks} attacks, {team1_goals} goals, {team2_saves} misses")
-    print(f"{team2_sim.name}: {team2_attacks} attacks, {team2_goals} goals, {team1_saves} misses")
+    for name, stats in teams:
+        print(f"{name}: {stats.attacks} attacks, {stats.goals} goals, {stats.attacks - stats.goals} misses")
 
     print("\n--- Penalty Statistics ---")
-    print(f"{team1_sim.name}: {penalty_stats[team1_sim.name]['awarded']} awarded, {penalty_stats[team1_sim.name]['scored']} scored")
-    print(f"{team2_sim.name}: {penalty_stats[team2_sim.name]['awarded']} awarded, {penalty_stats[team2_sim.name]['scored']} scored")
+    for name, stats in teams:
+        print(f"{name}: {stats.penalties_awarded} awarded, {stats.penalties_scored} scored")
 
     print("\n--- Match Highlights ---")
-    for h in highlights:
-        print(h)
+    for event in result.events:
+        if event.type != "time_limit":
+            print(f"{event.minute}': {event.description}")
 
-    return (team1_score, team2_score, snitch_catcher, time)
+    return result.team1_score, result.team2_score, result.snitch_catcher, result.duration

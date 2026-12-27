@@ -8,7 +8,11 @@ from unittest.mock import patch
 
 from models import Team
 from random_factors import apply_crowd_support, apply_weather, apply_weather_timeouts
-from simulation import get_attack_value, get_defense_value, get_seeker_skill, simulate_match
+from results import MatchEvent, MatchResult, MatchStatistics
+from simulation import (
+    get_attack_value, get_defense_value, get_seeker_skill,
+    simulate_match, simulate_match_detailed,
+)
 
 
 class MatchTests(unittest.TestCase):
@@ -24,6 +28,80 @@ class MatchTests(unittest.TestCase):
         with redirect_stdout(io.StringIO()) as output:
             result = simulate_match(self.home, self.away, time_limit)
         return result, output.getvalue()
+
+    def play_detailed(self, seed, time_limit=None):
+        random.seed(seed)
+        with redirect_stdout(io.StringIO()) as output:
+            result = simulate_match_detailed(self.home, self.away, time_limit)
+        self.assertEqual(output.getvalue(), "")
+        return result
+
+    def test_detailed_result_contains_regular_and_penalty_statistics(self):
+        result = self.play_detailed(seed=1)
+        self.assertIsInstance(result, MatchResult)
+        self.assertEqual((result.team1, result.team2), ("Denmark", "South Korea"))
+        self.assertEqual(result.team1_stats, MatchStatistics(attacks=12, goals=8, saves=9))
+        self.assertEqual(result.team2_stats, MatchStatistics(
+            attacks=12, goals=3, saves=4, penalties_awarded=1, penalties_scored=1,
+        ))
+        penalty = next(e for e in result.events if e.type == "penalty_scored")
+        self.assertEqual((penalty.minute, penalty.team, penalty.score), (33, "South Korea", (50, 40)))
+        self.assertEqual(penalty.details, {"chaser": "chaser 2", "keeper": "keeper"})
+
+    def test_event_playback_reproduces_every_score_in_order(self):
+        points = {"goal": 10, "penalty_scored": 10, "snitch_caught": 150}
+        for seed in (0, 1, 4, 7, 42):
+            with self.subTest(seed=seed):
+                result = self.play_detailed(seed)
+                score = {result.team1: 0, result.team2: 0}
+                minute = 0
+                for event in result.events:
+                    self.assertIsInstance(event, MatchEvent)
+                    self.assertGreaterEqual(event.minute, minute)
+                    minute = event.minute
+                    self.assertEqual(event.points, points.get(event.type, 0))
+                    if event.points:
+                        score[event.team] += event.points
+                    self.assertEqual(event.score, (score[result.team1], score[result.team2]))
+                self.assertEqual(minute, result.duration)
+                self.assertEqual(event.type, "snitch_caught")
+                self.assertEqual(event.team, result.snitch_catcher)
+                self.assertEqual(event.score, (result.team1_score, result.team2_score))
+
+    def test_time_limit_is_a_neutral_final_event(self):
+        result = self.play_detailed(seed=42, time_limit=30)
+        end = result.events[-1]
+        self.assertEqual((end.type, end.minute, end.score), ("time_limit", 30, (30, 50)))
+        self.assertIsNone(end.team)
+        self.assertIsNone(result.snitch_catcher)
+        self.assertEqual(end.points, 0)
+        self.assertEqual(result.duration, 30)
+
+    def test_referee_and_weather_events_have_playback_data(self):
+        events = self.play_detailed(seed=4).events
+        bias = next(e for e in events if e.type == "referee_bias")
+        self.assertEqual((bias.minute, bias.team), (6, "South Korea"))
+        timeout = next(e for e in events if e.type == "weather_timeout")
+        self.assertIsNone(timeout.team)
+        self.assertEqual(timeout.details, {"weather": "Cloudy", "duration": 22})
+
+    def test_saved_penalty_and_strategic_boosts_are_recorded(self):
+        result = self.play_detailed(seed=7)
+        saved = [e for e in result.events if e.type == "penalty_saved"]
+        self.assertEqual([e.team for e in saved], ["Denmark", "Denmark"])
+        timeout = next(e for e in result.events if e.type == "strategic_timeout")
+        self.assertEqual(timeout.team, "South Korea")
+        self.assertEqual(timeout.details, {
+            "duration": 8, "calling_boost": 2, "calling_attacks": 6,
+            "opponent_boost": 1, "opponent_attacks": 10,
+        })
+
+    def test_json_export_includes_events_stats_and_factors(self):
+        result = self.play_detailed(seed=42)
+        data = json.loads(json.dumps(result.to_dict()))
+        self.assertEqual(data["events"][-1]["score"], [30, 210])
+        self.assertEqual(data["team1_stats"]["goals"], 3)
+        self.assertTrue(any(f.startswith("Weather:") for f in data["random_factors"]))
 
     def test_role_weighting_and_boost_cap(self):
         self.assertEqual(get_attack_value(self.home), 19.5)
