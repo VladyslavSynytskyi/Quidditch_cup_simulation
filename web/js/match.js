@@ -1,10 +1,11 @@
 "use strict";
 
-const matchView = (() => {
+function createMatchView(setBusy) {
   const get = id => document.getElementById(id);
   const views = get("views").querySelectorAll("button");
   const filter = get("filter");
   const playback = new MatchPlayback(showFrame, finish);
+  const seekers = new Map();
   let currentMatch;
   let replaying = false;
 
@@ -55,6 +56,9 @@ const matchView = (() => {
 
   function showTeam(side, team, catalogue) {
     const identity = teamIdentity(team, catalogue);
+    // Imported rosters can put the Seeker in any of the seven slots.
+    const seeker = team.players.find(player => player.role === "Seeker");
+    if (seeker && !/^seeker( 1)?$/i.test(seeker.name)) seekers.set(team.name, seeker.name);
     get(side).textContent = team.name;
     showBadge(get(side + "-badge"), identity);
   }
@@ -62,6 +66,7 @@ const matchView = (() => {
   function prepare([home, away], catalogue) {
     playback.stop();
     currentMatch = null;
+    seekers.clear();
     showTeam("home", home, catalogue);
     showTeam("away", away, catalogue);
     get("phase").textContent = "Exhibition match";
@@ -118,6 +123,9 @@ const matchView = (() => {
     let text = event.description;
     if (event.type === "goal") text = event.team + " scores a goal!";
     if (event.type === "penalty_scored") text = event.team + " scores a penalty through " + event.details.chaser + ".";
+    if (event.type === "snitch_caught" && seekers.has(event.team)) {
+      text = seekers.get(event.team) + " catches the Snitch for " + event.team + "! (+150 points)";
+    }
     row.append(element("strong", "minute", event.minute + "′"),
       element("span", "event-text", text));
     if (event.points) {
@@ -156,6 +164,8 @@ const matchView = (() => {
   }
 
   function play(match, replay = false) {
+    // Keep the fixture locked even when paused or watching a recording.
+    setBusy(true);
     replaying = replay;
     get("actions").hidden = true;
     get("playback").hidden = false;
@@ -187,11 +197,11 @@ const matchView = (() => {
 
   function describePlay(event) {
     if (!event) return "The match begins";
+    if (event.type === "penalty_scored") return event.details.chaser + " scores a penalty for " + event.team + "! +10";
+    if (event.type === "penalty_saved") return event.details.keeper + " saves " + event.team + "’s penalty";
     const commentary = {
       goal: event.team + " scores! +10",
       save: event.team + " makes a save",
-      penalty_scored: event.team + " scores a penalty! +10",
-      penalty_saved: event.team + " has a penalty saved",
       strategic_timeout: event.team + " calls a timeout",
       weather_timeout: "Weather break · " + event.details.duration + " min",
       referee_bias: "Referee decision favors " + event.team,
@@ -218,17 +228,21 @@ const matchView = (() => {
     get("playback").hidden = true;
     get("actions").hidden = false;
     get("replay").hidden = false;
-    get("replay").disabled = false;
-    get("simulate").disabled = false;
+    setBusy(false);
     const { team1, team2, team1_score: left, team2_score: right } = match;
     get("phase").textContent = "Full time · " + match.duration + " min";
     get("score").textContent = left + " – " + right;
     const winner = left === right ? null : (left > right ? team1 : team2);
     const outcome = winner ? winner + " wins" : "Draw";
-    const catchText = match.snitch_catcher ? match.snitch_catcher + " caught the Snitch" : "Time expired";
-    get("outcome").textContent = winner && winner === match.snitch_catcher
-      ? winner + " catches the Snitch and wins"
-      : outcome + " · " + catchText;
+    const catcher = match.snitch_catcher;
+    const seeker = seekers.get(catcher);
+    let result = outcome + " · Time expired";
+    if (catcher && catcher === winner) {
+      result = seeker ? outcome + " · " + seeker + " caught the Snitch" : winner + " catches the Snitch and wins";
+    } else if (catcher) {
+      result = outcome + " · " + (seeker ? seeker + " caught the Snitch for " + catcher : catcher + " caught the Snitch");
+    }
+    get("outcome").textContent = result;
     get("outcome").hidden = false;
     get("simulate").querySelector("b").textContent = "Rematch";
     renderStats(match);
@@ -253,4 +267,4 @@ const matchView = (() => {
   views.forEach(button => button.addEventListener("click", () => showView(button.getAttribute("aria-controls"))));
   get("rules").addEventListener("click", () => get("rules-dialog").showModal());
   return { prepare, play, stop: () => playback.stop() };
-})();
+}

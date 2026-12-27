@@ -1,14 +1,15 @@
 # Quidditch Cup Simulation
 
-Choose an exhibition match in the browser, or use the command line to
-create teams and run full tournaments. Both interfaces use the same Python
-match engine.
+Play an exhibition match with countries, houses or your own teams in
+the browser. Use the command line to create teams and run full tournaments.
+Both interfaces use the same Python match engine.
 
 ## Features
 
 - **Player and Team management** – Create teams manually or generate random ones.
 - **Random match factors** – Weather, injuries, crowd support, referee bias, and more influence the outcome of matches.
 - **Match simulation** – Play out a single match with detailed highlights and statistics.
+- **Browser playback** – Watch a custom matchup, step through highlights, replay the recording or start a rematch.
 - **Tournament formats** – Run a quick 4-team round robin for Hogwarts houses or a World Cup style event with 16/32/64 teams picked from `world_population.csv`.
 
 ## Getting Started
@@ -90,6 +91,25 @@ embeds each custom badge as a 192 × 192 PNG data URL in an optional
 `badge` field. External image links are rejected. The CLI can load
 exported rosters, but saving them again in the CLI drops custom images.
 
+### Try a custom matchup
+
+1. Pick a country and a house with **Change team**, or import a pair of
+   teams. To create your own clubs, export both teams, change each team's
+   top-level `name` in the JSON file and import it again. New names get a
+   neutral shield unless the file includes a custom badge.
+2. Open **Edit lineup** for each side. Name the Seekers, adjust the skill
+   sliders and add badges. Select **Save lineup** after editing each team.
+3. Choose **Simulate match**, pause and open **Lineups** to check the
+   starting players. **Conditions** lists temporary match effects. These
+   leave the saved skills unchanged.
+4. Return to **Overview**, select **Scoring plays** and use **Next highlight**
+   to step through the score. The final highlight names the Seeker who
+   caught the Snitch if you gave them a name. The final score decides the
+   winner, even if the other team caught the Snitch.
+5. At full time, open **Lineups** and **Export** to keep the teams across
+   reloads. A team file saves the lineups and custom badges. The match
+   recording stays in the current tab.
+
 ### Play a match
 
 Compare the starting lineups, then select
@@ -102,13 +122,18 @@ to jump to the next event matching the current filter. Pause first to step
 through plays at your own pace. The score and statistics include every
 play, even those hidden by a filter. **Skip to end** opens the final report.
 
-Open **Conditions** to see how weather, injuries and other
-factors affected the match, or **Lineups** to review base skills.
-At full time, **Replay** shows the same match again without rerunning the
-engine. **Rematch** generates a new match with the same teams. To set up
-another fixture, select **Change team** or **Random matchup** at full time.
-Changing either team clears the last report and replay. Closing the picker
-keeps both.
+During playback, including pauses and replays, you can review **Conditions**
+and **Lineups**. Team changes, edits and file actions unlock at full time.
+Penalty commentary names the Chaser who scored or the Keeper who saved
+the shot. Regular goals and saves count toward the team.
+
+| At full time | What happens |
+| --- | --- |
+| **Replay** | Starts the same recording at 0–0 with the original conditions, events and result. |
+| **Rematch** | Runs a fresh simulation with the same teams, players, base skills and badges. The new recording replaces the previous one. |
+| **Change team** or **Random matchup** | Clears the report and replay when you select a new fixture. Selecting a team again on either side restores its lineup and badge. |
+| **Save lineup** or **Import** | Saving a changed lineup or confirming a valid import clears the report and replay. |
+| **Export**, cancel or save an unchanged lineup | Keeps the report and replay available. |
 
 If startup fails, check that you opened the HTTP link and that the server
 can access both `web/` and `engine/`. Opening `index.html` directly from disk
@@ -165,8 +190,11 @@ and look for **All checks passed**.
 - [Playback tests](http://127.0.0.1:8000/tests/playback.html) check the clock,
   speeds, event order, filters and playback controls without downloading Pyodide.
 - [Browser integration tests](http://127.0.0.1:8000/tests/browser.html) check
-  team selection, lineup editing, team files, custom badges, random matchups, simulation, replay and rematches with
-  the real worker and engine, plus layout at 1280 and 375 pixels wide.
+  team selection, lineup editing, team files, custom badges and playback
+  using the real worker and engine. They follow two imported teams through
+  a match, replay, rematch and a switch to the opposite side. They also
+  check layout at 1280 and 375 pixels wide. File dialogs are simulated so
+  the tests can run without writing to your Downloads folder.
 
 Open the [badge gallery](http://127.0.0.1:8000/tests/badges.html) to inspect
 the four house emblems, the custom team shield and every country badge.

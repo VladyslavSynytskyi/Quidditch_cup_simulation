@@ -178,3 +178,29 @@ class BrowserBridgeTests(unittest.TestCase):
         actual = [json.loads(simulate_match_json(teams)) for _ in range(3)]
         self.assertEqual(actual, json.loads(json.dumps(expected)))
         self.assertEqual(random.getstate(), final_state)
+
+    def test_imported_match_and_rematch_use_edited_rosters_without_mutating_them(self):
+        self.addCleanup(random.setstate, random.getstate())
+        fixture = MatchSetup()
+        home, away = [team.to_dict() for team in fixture.teams]
+        home["name"], away["name"] = "Northern Lights", "Oslo Owls"
+        away["players"].reverse()
+        fixture.import_teams_json(json.dumps({"teams": [home, away]}))
+        away["players"][0].update(name="Mia", skill=10)
+        fixture.save_lineup_json(json.dumps({"id": fixture.ids[1], "players": away["players"]}))
+        before = fixture.setup_json()
+
+        # Compare two successive games against the native engine from the same RNG state.
+        state = random.getstate()
+        games = [json.loads(simulate_match_json(fixture.teams)) for _ in range(2)]
+        after = random.getstate()
+        self.assertEqual(fixture.setup_json(), before)
+        self.assertEqual(json.loads(before)["teams"], [home, away])
+        self.assertNotEqual(state, after)
+        random.setstate(state)
+        for game in games:
+            expected = simulate_match_detailed(*fixture.teams)
+            self.assertEqual(game, json.loads(json.dumps(expected.to_dict())))
+            self.assertIn(game["snitch_catcher"], (home["name"], away["name"]))
+            self.assertEqual(game["events"][-1]["team"], game["snitch_catcher"])
+        self.assertEqual(random.getstate(), after)

@@ -378,6 +378,89 @@ async function checkTeamFiles() {
   check(find('#team-options [data-id^="custom:"] img')[0].src.startsWith("data:image/png;"),
         "The picker retains the custom team badge");
   get("picker").close();
+
+  const home = { ...pair[1], name: "Northern Lights" };
+  const away = single[0];
+  home.players.find(p => p.role === "Seeker").name = "Nora";
+  away.players.find(p => p.role === "Seeker").name = "Mia <Sky>";
+  away.players.reverse();
+  await preview([home, away]);
+  await confirmImport();
+  await checkCustomPlayback(home, away);
+}
+
+async function checkCustomPlayback(home, away) {
+  const fixture = () => [get("home").textContent, get("away").textContent, get("home-badge").src,
+    get("away-badge").src, get("rosters").textContent].join("\n");
+  const locked = () => [...find(".change-team, .edit-lineup, .file-actions button, #simulate, #shuffle, #replay")]
+    .every(button => button.disabled);
+  const tab = id => find('[aria-controls="' + id + '"]')[0].click();
+  const original = fixture();
+  check(get("home-badge").src.endsWith("/assets/neutral.svg") && get("away-badge").src.startsWith("data:image/png;"),
+        "Two custom teams can use different badge sources");
+
+  // Count requests instead of assuming that two random results must differ.
+  const worker = app.contentWindow.Worker.prototype;
+  const post = worker.postMessage;
+  let simulations = 0;
+  worker.postMessage = function (message, ...args) {
+    if (message.type === "simulate") simulations++;
+    return post.call(this, message, ...args);
+  };
+  try {
+    await play();
+    check(locked() && fixture() === original && !find(".event").length && get("score").textContent === "0 – 0",
+          "Paused playback locks setup and starts with the imported fixture and no spoilers");
+    tab("lineups");
+    check(!get("lineups").hidden && !get("import-teams").getClientRects().length &&
+          get("rosters").textContent.includes("Mia <Sky>"), "Live lineups preserve imported player names as text");
+    tab("conditions");
+    check([home, away].every(team => get("factors").textContent.includes(team.name)),
+          "Match conditions refer to both imported teams");
+    tab("overview");
+    select("filter", "points");
+    get("next").click();
+    check(find(".event-score").length === 1 && find(".event-score")[0].textContent === get("score").textContent,
+          "Filtered stepping shows the first scoring play for the custom fixture");
+    if (!get("playback").hidden) get("skip").click();
+    select("filter", "all");
+    const last = find(".snitch_caught")[0];
+    const catcher = last.querySelector(".event-score.home") ? home : away;
+    const seeker = catcher.players.find(player => player.role === "Seeker").name;
+    check(last.textContent.includes(catcher.name) && last.textContent.includes(seeker) &&
+          get("outcome").textContent.includes(seeker) && last.querySelector(".event-score").textContent === get("score").textContent,
+          "The final highlight and result credit the correct named Seeker even with reordered players");
+    check(find("#stats .home")[0].textContent === home.name && find("#stats .away")[0].textContent === away.name &&
+          !get("export-teams").disabled && !get("replay").disabled, "Full time restores controls and keeps both custom sides");
+    const finished = report();
+    get("replay").click();
+    check(locked() && fixture() === original && !find(".event").length, "Replay locks the same fixture and resets the feed");
+    get("skip").click();
+    check(simulations === 1 && report() === finished && fixture() === original,
+          "Custom replay reproduces every highlight, score and condition without a new simulation");
+    await play();
+    check(simulations === 2 && !find(".event").length && get("score").textContent === "0 – 0",
+          "Rematch requests a fresh simulation and clears the previous playback");
+    get("skip").click();
+    check(fixture() === original && find(".snitch_caught").length === 1, "Rematch retains base skills, names and badges");
+  } finally {
+    worker.postMessage = post;
+  }
+
+  get("shuffle").click();
+  await waitFor(() => !get("simulate").disabled, "a replacement fixture");
+  check(get("replay").disabled && get("replay").hidden && !find(".event, .condition, .stat").length &&
+        !get("home-badge").src.startsWith("data:") && !get("away-badge").src.startsWith("data:"),
+        "Changing both teams clears the custom recording and badges");
+  get("change-home").click();
+  const search = get("team-search");
+  search.value = away.name;
+  search.dispatchEvent(new Event("input"));
+  find("#team-options button")[0].click();
+  await waitFor(() => !get("simulate").disabled, "the imported team on the other side");
+  check(get("home").textContent === away.name && get("home-badge").src.startsWith("data:image/png;") &&
+        find(".roster.home .player-name")[0].textContent.includes("Mia <Sky>"),
+        "An imported team brings its edited lineup and image to the opposite side");
 }
 
 async function run() {

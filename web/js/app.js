@@ -15,6 +15,8 @@ const startupTimeout = 90000;
 let worker;
 let timer;
 let catalogue;
+const matchView = createMatchView(setBusy);
+
 function requestUpdate(request, label) {
   setBusy(true);
   timer = setTimeout(() => fail(engine, label + " timed out. Try restarting the engine."), 30000);
@@ -29,7 +31,8 @@ const picker = createTeamPicker(ids => {
 
 function setBusy(busy) {
   simulate.disabled = busy;
-  document.getElementById("replay").disabled = busy;
+  const replay = document.getElementById("replay");
+  replay.disabled = busy || replay.hidden;
   picker.setBusy(busy);
   editor.setBusy(busy);
   teamFiles.setBusy(busy);
@@ -130,9 +133,6 @@ function start() {
         break;
       case "result":
         clearTimeout(timer);
-        picker.setBusy(false);
-        editor.setBusy(false);
-        teamFiles.setBusy(false);
         matchView.play(data.result);
         break;
       case "error":
