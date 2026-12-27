@@ -21,12 +21,16 @@ export async function loadEngine(runtime) {
   const setup = runtime.runPython(`
 import sys
 sys.path.insert(0, "/simulator")
-from web.python.bridge import load_teams, setup_json, simulate_match_json
-teams = load_teams()
-setup_json(teams)
+from web.python.bridge import MatchSetup, simulate_match_json
+fixture = MatchSetup()
+fixture.setup_json()
 `);
   return {
     setup: JSON.parse(setup),
-    simulate: () => JSON.parse(runtime.runPython("simulate_match_json(teams)")),
+    select(ids) {
+      runtime.globals.set("selection", JSON.stringify(ids));
+      return JSON.parse(runtime.runPython("fixture.select_json(selection)"));
+    },
+    simulate: () => JSON.parse(runtime.runPython("simulate_match_json(fixture.teams)")),
   };
 }

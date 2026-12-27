@@ -45,6 +45,74 @@ async function play() {
   get("pause").click();
 }
 
+async function checkPicker() {
+  const search = get("team-search");
+  const options = get("team-options");
+  const option = id => options.querySelector('[data-id="' + id + '"]');
+  const filter = kind => get("team-filters").querySelector('[data-kind="' + kind + '"]').click();
+  function query(text) {
+    search.value = text;
+    search.dispatchEvent(new Event("input"));
+  }
+  async function selected() {
+    await waitFor(() => !get("simulate").disabled, "the selected lineups");
+    if (!get("selection-error").hidden) throw new Error(get("selection-error").textContent);
+  }
+
+  const previous = report();
+  get("change-home").click();
+  check(get("picker").open && options.childElementCount === 241 &&
+        option("country:DNK").disabled && option("country:KOR").disabled,
+        "Picker lists the full catalogue and prevents duplicate teams");
+  check(options.scrollWidth <= options.clientWidth, "Picker fits a mobile viewport");
+  filter("country");
+  check(options.childElementCount === 237, "Country filter includes every territory");
+  query("no-such-country");
+  check(!options.querySelector("button") && options.textContent.includes("No teams"),
+        "An empty search explains how to recover");
+  get("picker").querySelector("form button").click();
+  check(!get("picker").open && report() === previous && !get("replay").hidden,
+        "Cancelling selection keeps the report and replay");
+
+  get("change-home").click();
+  filter("house");
+  check(options.childElementCount === 4, "Reopening resets search and shows all four houses when filtered");
+  query("RAVEN");
+  option("house:ravenclaw").click();
+  await selected();
+  check(get("home").textContent === "Ravenclaw" && get("away").textContent === "South Korea" &&
+        get("score").textContent === "vs" && !get("lineups").hidden && get("replay").hidden &&
+        !find(".event, .stat, .condition").length, "Changing teams resets the finished match");
+  const lineup = find(".roster.home")[0].textContent;
+  get("change-away").click();
+  query(" can ");
+  check(options.firstElementChild === option("country:CAN"), "Exact country codes rank above partial names");
+  search.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" }));
+  await selected();
+  check(get("away").textContent === "Canada" && find(".player").length === 14 &&
+        find(".roster.home")[0].textContent === lineup, "Keyboard selection updates only the chosen lineup");
+  await play();
+  check(!get("change-home").getClientRects().length && !get("shuffle").getClientRects().length,
+        "Team changes are hidden during playback");
+  get("skip").click();
+  check(find("#stats .home")[0].textContent === "Ravenclaw" && find("#stats .away")[0].textContent === "Canada",
+        "The engine plays the selected house and country");
+  const selectedReport = report();
+  get("replay").click();
+  get("skip").click();
+  check(report() === selectedReport, "The selected fixture replays exactly");
+  get("change-home").click();
+  option("country:VCT").click();
+  await selected();
+  check(app.contentDocument.documentElement.scrollWidth <= app.clientWidth,
+        "Long team names fit a mobile viewport");
+  get("shuffle").click();
+  await selected();
+  const pair = [get("home").textContent, get("away").textContent];
+  check(pair[0] !== pair[1] && pair.every(name => !["Saint Vincent and the Grenadines", "Canada"].includes(name)) &&
+        find(".player").length === 14, "Random matchup picks two different new teams");
+}
+
 async function run() {
   await waitFor(() => !get("match").hidden, "the engine");
   check(find(".player").length === 14 && get("home").textContent === "Denmark" &&
@@ -125,6 +193,7 @@ async function run() {
     if (find(".snitch_caught").length !== 1) throw new Error("Unexpected rematch ending");
   }
   check(find(".player").length === 14 && find(".stat").length === 5, "Five rematches replace old reports");
+  await checkPicker();
   results.textContent += "\nAll checks passed.";
   results.dataset.state = "passed";
 }

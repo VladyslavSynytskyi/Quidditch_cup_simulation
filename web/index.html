@@ -9,9 +9,11 @@
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/badge.css">
   <link rel="stylesheet" href="css/match.css">
+  <link rel="stylesheet" href="css/picker.css">
   <script defer src="js/playback.js"></script>
   <script defer src="js/identity.js"></script>
   <script defer src="js/match.js"></script>
+  <script defer src="js/picker.js"></script>
   <script defer src="js/app.js"></script>
 </head>
 <body>
@@ -53,11 +55,13 @@
         <div class="team">
           <span class="badge"><img id="home-badge" alt="" width="106" height="120"></span>
           <h2 id="home"></h2>
+          <button class="change-team" id="change-home" aria-haspopup="dialog" aria-controls="picker">Change team</button>
         </div>
         <div id="score" class="versus" aria-live="polite">vs</div>
         <div class="team">
           <span class="badge"><img id="away-badge" alt="" width="106" height="120"></span>
           <h2 id="away"></h2>
+          <button class="change-team" id="change-away" aria-haspopup="dialog" aria-controls="picker">Change team</button>
         </div>
         <p id="outcome" role="status" hidden></p>
         <div id="actions">
@@ -68,6 +72,12 @@
             Replay
           </button>
           <button id="simulate"><span aria-hidden="true"></span><b>Simulate match</b></button>
+          <button id="shuffle">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 6h2q3 0 5 3m4 6q2 3 5 3h2m-3-3 3 3-3 3M3 18h2c6 0 8-12 14-12h2m-3-3 3 3-3 3"/>
+            </svg>
+            Random matchup
+          </button>
         </div>
         <div id="playback" role="group" aria-label="Match playback" hidden>
           <button id="pause"><span aria-hidden="true"></span><b>Pause</b></button>
@@ -92,6 +102,7 @@
       </div>
     </section>
 
+    <p id="selection-error" role="alert" hidden>Could not change teams. Please choose two different teams and try again.</p>
     <div class="wrap content">
       <nav id="views" aria-label="Match report" hidden>
         <button aria-controls="overview" aria-pressed="true">Overview</button>
@@ -128,7 +139,31 @@
         <dl id="factors" class="card"></dl>
       </section>
     </div>
-    <dialog aria-labelledby="rules-title">
+    <dialog id="picker" aria-labelledby="picker-title" aria-describedby="selection-note">
+      <div class="picker-head">
+        <div class="picker-heading">
+          <h2 id="picker-title"></h2>
+          <form method="dialog"><button aria-label="Close team picker">×</button></form>
+        </div>
+        <label class="search">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/>
+          </svg>
+          <input type="search" id="team-search" aria-label="Search teams" placeholder="Search by name or country code" autocomplete="off" autofocus>
+        </label>
+        <div id="team-filters" role="group" aria-label="Team type">
+          <button data-kind="all">All teams</button>
+          <button data-kind="country">Countries</button>
+          <button data-kind="house">Houses</button>
+        </div>
+      </div>
+      <div id="team-options"></div>
+      <div class="picker-foot">
+        <span id="team-count" role="status"></span>
+        <span id="selection-note"></span>
+      </div>
+    </dialog>
+    <dialog id="rules-dialog" aria-labelledby="rules-title">
       <h2 id="rules-title">Match rules</h2>
       <p>Each team fields three Chasers, two Beaters, a Keeper and a Seeker. Skills range from 1 to 10. Weather, injuries and other match conditions can change how well players perform.</p>
       <p>Goals and successful penalties each earn <strong>10 points</strong>. Catching the Snitch earns <strong>150 points</strong> and ends the match.</p>

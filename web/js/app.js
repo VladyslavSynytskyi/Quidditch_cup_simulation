@@ -14,6 +14,19 @@ const startupTimeout = 90000;
 
 let worker;
 let timer;
+let catalogue;
+const picker = createTeamPicker(ids => {
+  document.getElementById("selection-error").hidden = true;
+  setBusy(true);
+  timer = setTimeout(() => fail(engine, "Team selection timed out. Try restarting the engine."), 30000);
+  worker.postMessage({ type: "select", ids });
+});
+
+function setBusy(busy) {
+  simulate.disabled = busy;
+  document.getElementById("replay").disabled = busy;
+  picker.setBusy(busy);
+}
 
 function fail(check, explanation, canRetry = true) {
   clearTimeout(timer);
@@ -23,7 +36,7 @@ function fail(check, explanation, canRetry = true) {
   statusHeading.textContent = matchPage.hidden ? "Startup interrupted" : "Match interrupted";
   matchPage.hidden = true;
   startup.hidden = false;
-  document.querySelector("dialog").close();
+  document.querySelector("dialog[open]")?.close();
   check.dataset.state = "failed";
   message.textContent = explanation;
   retry.hidden = !canRetry;
@@ -85,19 +98,29 @@ function start() {
         message.textContent = "Preparing the teams.";
         break;
       case "ready":
+      case "selected":
         clearTimeout(timer);
         engine.dataset.state = "done";
-        matchView.prepare(data.teams, data.catalogue);
+        if (data.type === "ready") catalogue = data.catalogue;
+        picker.setTeams(data.teams, catalogue);
+        matchView.prepare(data.teams, catalogue);
+        document.getElementById("selection-error").hidden = true;
         startup.hidden = true;
         matchPage.hidden = false;
-        simulate.disabled = false;
+        setBusy(false);
+        if (data.type === "selected") simulate.focus({ preventScroll: true });
         break;
       case "result":
         clearTimeout(timer);
+        picker.setBusy(false);
         matchView.play(data.result);
         break;
       case "error":
-        if (data.phase === "match") {
+        if (data.phase === "selection") {
+          clearTimeout(timer);
+          setBusy(false);
+          document.getElementById("selection-error").hidden = false;
+        } else if (data.phase === "match") {
           fail(engine, "The match could not finish. Try restarting the engine.");
         } else if (data.phase === "engine") {
           fail(engine, "Could not load the match engine or teams. Start the server from the project root and try again.");
@@ -111,8 +134,7 @@ function start() {
 }
 
 simulate.addEventListener("click", () => {
-  simulate.disabled = true;
-  document.querySelector("#replay").disabled = true;
+  setBusy(true);
   simulate.querySelector("b").textContent = "Simulating…";
   timer = setTimeout(() => fail(engine, "The match took too long. Try restarting the engine."), 30000);
   worker.postMessage({ type: "simulate" });

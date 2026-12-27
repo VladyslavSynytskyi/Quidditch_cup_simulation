@@ -61,6 +61,8 @@ const matchView = (() => {
     get("score").textContent = "vs";
     get("score").classList.add("versus");
     get("outcome").hidden = true;
+    get("outcome").textContent = "";
+    for (const id of ["stats", "events", "factors"]) get(id).replaceChildren();
     get("actions").hidden = false;
     get("playback").hidden = true;
     get("replay").hidden = true;
@@ -242,6 +244,6 @@ const matchView = (() => {
   });
   window.addEventListener("resize", followHighlights);
   views.forEach(button => button.addEventListener("click", () => showView(button.getAttribute("aria-controls"))));
-  get("rules").addEventListener("click", () => document.querySelector("dialog").showModal());
+  get("rules").addEventListener("click", () => get("rules-dialog").showModal());
   return { prepare, play, stop: () => playback.stop() };
 })();

@@ -5,6 +5,15 @@ let engine;
 let initializing = false;
 
 self.onmessage = async ({ data }) => {
+  if (data.type === "select" && engine) {
+    try {
+      self.postMessage({ type: "selected", teams: engine.select(data.ids) });
+    } catch (error) {
+      console.error("Team selection failed", error);
+      self.postMessage({ type: "error", phase: "selection" });
+    }
+    return;
+  }
   if (data.type === "simulate" && engine) {
     try {
       self.postMessage({ type: "result", result: engine.simulate() });

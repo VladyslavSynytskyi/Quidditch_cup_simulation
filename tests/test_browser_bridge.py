@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 
 from engine.simulation import simulate_match_detailed
-from web.python.bridge import load_teams, setup_json, simulate_match_json
+from web.python.bridge import MatchSetup, load_teams, simulate_match_json
 
 
 class BrowserBridgeTests(unittest.TestCase):
@@ -26,12 +26,39 @@ class BrowserBridgeTests(unittest.TestCase):
     def test_setup_includes_identities_without_changing_rosters_or_randomness(self):
         teams = load_teams()
         state = random.getstate()
-        setup = json.loads(setup_json(teams))
+        setup = json.loads(MatchSetup().setup_json())
         self.assertEqual(random.getstate(), state)
         self.assertEqual(setup["teams"], [team.to_dict() for team in teams])
         ids = {entry["name"]: entry["id"] for entry in setup["catalogue"]}
         self.assertEqual([ids[team.name] for team in teams], ["country:DNK", "country:KOR"])
         self.assertEqual(ids["Ravenclaw"], "house:ravenclaw")
+
+    def test_selected_teams_play_with_stable_lineups(self):
+        self.addCleanup(random.setstate, random.getstate())
+        fixture = MatchSetup()
+        original = fixture.teams
+        ids = ["house:ravenclaw", "country:JPN"]
+        selected = json.loads(fixture.select_json(json.dumps(ids)))
+        self.assertEqual([team["catalogueId"] for team in selected], ids)
+        self.assertTrue(all(not team.missing_roles() for team in fixture.teams))
+        result = json.loads(simulate_match_json(fixture.teams))
+        self.assertEqual((result["team1"], result["team2"]), ("Ravenclaw", "Japan"))
+        state = random.getstate()
+        fixture.select_json('["country:KOR", "country:DNK"]')
+        self.assertEqual(fixture.teams, original[::-1])
+        self.assertEqual(json.loads(fixture.select_json(json.dumps(ids))), selected)
+        self.assertEqual(random.getstate(), state)
+
+    def test_invalid_selection_preserves_fixture_and_randomness(self):
+        fixture = MatchSetup()
+        original = fixture.teams
+        state = random.getstate()
+        for ids in ([], ["country:DNK"], ["country:JPN", "country:JPN"],
+                    ["country:JPN", "house:unknown"], [None, "country:KOR"]):
+            with self.subTest(ids=ids), self.assertRaises(ValueError):
+                fixture.select_json(json.dumps(ids))
+        self.assertIs(fixture.teams, original)
+        self.assertEqual(random.getstate(), state)
 
     def test_successive_requests_match_native_engine_and_random_state(self):
         self.addCleanup(random.setstate, random.getstate())

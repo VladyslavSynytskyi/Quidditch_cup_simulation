@@ -1,6 +1,6 @@
 # Quidditch Cup Simulation
 
-Watch Denmark play South Korea in the browser, or use the command line to
+Choose an exhibition match in the browser, or use the command line to
 create teams and run full tournaments. Both interfaces use the same Python
 match engine.
 
@@ -28,7 +28,17 @@ python -m http.server 8000 --bind 127.0.0.1
 Open [the local preview](http://127.0.0.1:8000/web/) in a modern browser.
 The first launch needs internet access to download Pyodide from
 `cdn.jsdelivr.net`. The match runs in a background worker in your browser
-using the engine and `DenSKo.json` rosters from this project.
+using the same engine as the CLI.
+
+Start with Denmark and South Korea or select **Change team** on either side.
+Browse **Countries** or **Houses**, search by name, or enter a three-letter
+code such as `JPN` and press Enter. You can play a house against a country.
+**Random matchup** picks two new teams so you can review their lineups
+before kickoff.
+
+Denmark and South Korea use the saved lineups from `DenSKo.json`. The
+simulator generates seven players for each other team the first time you
+select it. Switching away and back keeps that lineup until you reload.
 
 Compare the starting lineups, then select
 **Simulate match**. The clock, score, statistics and highlights update as
@@ -43,8 +53,9 @@ play, even those hidden by a filter. **Skip to end** opens the final report.
 Open **Conditions** to see how weather, injuries and other
 factors affected the match, or **Lineups** to review base skills.
 At full time, **Replay** shows the same match again without rerunning the
-engine. **Rematch** generates a new match with the same teams. Only the
-latest match is kept in memory, and refreshing the page clears it.
+engine. **Rematch** generates a new match with the same teams. To set up
+another fixture, select **Change team** at full time. Choosing a replacement
+clears the last report and replay. Closing the picker keeps both.
 
 If startup fails, check that you opened the HTTP link and that the server
 can access both `web/` and `engine/`. Opening `index.html` directly from disk
@@ -100,9 +111,9 @@ and look for **All checks passed**.
 
 - [Playback tests](http://127.0.0.1:8000/tests/playback.html) check the clock,
   speeds, event order, filters and playback controls without downloading Pyodide.
-- [Browser integration tests](http://127.0.0.1:8000/tests/browser.html) load
-  the real worker and engine, play a match, compare its replay, run five
-  rematches and check the layout at 1280 and 375 pixels wide.
+- [Browser integration tests](http://127.0.0.1:8000/tests/browser.html) check
+  team selection, random matchups, simulation, replay and rematches with
+  the real worker and engine, plus layout at 1280 and 375 pixels wide.
 
 Open the [badge gallery](http://127.0.0.1:8000/tests/badges.html) to inspect
 the four house emblems, the custom team shield and every country badge.
@@ -136,8 +147,8 @@ name, a kind and, for countries, a continent. Country IDs use the CSV's
 three-letter codes, such as `country:DNK`. Houses use IDs such as
 `house:ravenclaw`. Loading the catalogue generates no players or matches.
 
-The browser still opens the Denmark and South Korea fixture. It matches
-existing rosters by exact name and looks up the badge by ID. Custom teams
+The browser matches the bundled rosters by exact name and looks up
+selected teams, cached rosters and badges by ID. Custom teams
 and missing images use a neutral winged ball shield. Saved roster files
 stay unchanged.
 
