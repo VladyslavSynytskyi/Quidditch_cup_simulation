@@ -44,6 +44,8 @@ class WebPackageTests(unittest.TestCase):
                 self.assertIn("web/index.html", names)
                 self.assertIn("web/js/worker.js", names)
                 self.assertIn("web/js/identity.js", names)
+                self.assertIn("web/js/navigation.js", names)
+                self.assertIn("web/css/navigation.css", names)
                 self.assertIn("web/js/picker.js", names)
                 self.assertIn("web/css/picker.css", names)
                 self.assertIn("web/js/lineup.js", names)

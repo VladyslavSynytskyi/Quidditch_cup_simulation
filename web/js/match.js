@@ -176,7 +176,9 @@ function createMatchView(setBusy) {
     renderConditions(match.random_factors);
     showView("overview");
     playback.start(match);
-    get("pause").focus({ preventScroll: true });
+    // The worker may finish after the visitor has switched to Teams.
+    if (get("exhibition-view").hidden) playback.setPaused(true);
+    else get("pause").focus({ preventScroll: true });
   }
 
   function showFrame(frame, event) {
@@ -266,5 +268,5 @@ function createMatchView(setBusy) {
   window.addEventListener("resize", followHighlights);
   views.forEach(button => button.addEventListener("click", () => showView(button.getAttribute("aria-controls"))));
   get("rules").addEventListener("click", () => get("rules-dialog").showModal());
-  return { prepare, play, stop: () => playback.stop() };
+  return { prepare, play, pause: () => playback.setPaused(true), stop: () => playback.stop() };
 }

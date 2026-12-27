@@ -1,0 +1,111 @@
+# Browser simulator roadmap
+
+Current work is **phase 4, navigation and team management**. Update the
+checklist in the same commit as each completed milestone.
+The original plan grouped work by feature. We built a playable exhibition
+match first, so the development phase numbers differ from the original ones.
+
+## What shipped on the browser branch
+
+| Original objective | Progress | Remaining work |
+| --- | --- | --- |
+| 1. Engine refactoring | Complete | Keep the CLI and browser on the same Python rules. |
+| 2. Browser integration | Complete | Extend the existing Pyodide worker for cups. |
+| 3. Visual foundation | In place | Exhibition and Teams share responsive navigation. Add Cups when playable. |
+| 4. Match simulator | Complete for exhibitions | Reuse playback for tournament fixtures. |
+| 5. Team manager | Mostly complete | Generation, editing, badges and JSON files work. Add a way to create and manage teams outside the selected pair. |
+| 6. Tournament interface | Engine ready | Connect tournament progression to the worker and build the browser screens. |
+| 7. Visual polish | Partial | The pitch, shields and theme exist. Add tournament presentation and final accessibility polish. |
+| 8. Testing and release | Partial | Python tests, browser checks and a static ZIP exist. Verify the hosted build and publish when approved. |
+
+Development phase 1 covered the engine. Phase 2 delivered the browser runtime
+and playable exhibition. Phase 3 added team selection, random matchups,
+lineup editing, custom badges, team files and playback integration (`0763ba2`).
+
+## Current and upcoming phases
+
+Estimates are rough development hours, including tests and documentation.
+They assume the current Python engine, browser worker and static hosting model.
+
+### 4. Navigation and team management · 5–8 hours
+
+Keep the exhibition playable on first load. Add navigation that makes
+room for Teams and, once playable, Cups. Avoid a mandatory start screen.
+
+Commit checklist
+
+- [x] **1. Navigation and history.** Exhibition opens by default. Teams
+  shows a searchable directory with shared badges and filters. Switching
+  views preserves the fixture and report and pauses live play or replay.
+- [ ] **2. Shared roster editing.** Let visitors open and edit a team from
+  the directory using the same cached roster as the exhibition. Browsing
+  a team leaves the selected matchup alone.
+- [ ] **3. Team creation.** Add **Create team** with a unique name, numbered
+  roles, random skills and an optional badge. Allow renaming custom teams
+  while keeping their IDs.
+- [ ] **4. Team files and selection.** Support importing and exporting from
+  Teams and selecting an existing team for either side. Keep the current
+  quick actions on the exhibition screen.
+- [ ] **5. Integration and documentation.** Test navigation, keyboard focus,
+  mobile layouts and the complete team workflow. Document which actions
+  invalidate an exhibition recording.
+
+Done when a visitor can create two original teams, play, export them,
+reload and restore the matchup without editing JSON or opening the CLI.
+
+### 5. House Cup · 5–8 hours
+
+Use the four houses and six scheduled matches to prove tournament playback
+and standings before adding knockout rounds.
+
+- Include `engine/tournaments.py` in `web/engine-files.json`. Expose the
+  tournament through the existing worker. Start with a snapshot of the
+  chosen house lineups and badges so later edits cannot change a cup.
+- Show fixtures, standings and the next match. Offer **Watch next**,
+  **Simulate next** and **Finish cup**. Use the existing player for
+  recorded matches, with a way back to the cup.
+- Count each result once. While watching, reveal updated standings only
+  after full time or skipping to the end. Replaying a fixture never advances
+  the schedule. Keep **Rematch** exclusive to exhibitions.
+
+Done when all six games can be watched or simulated in any combination,
+each result can be replayed, and the champion agrees with the engine.
+
+### 6. World Cup · 8–14 hours
+
+- Add 16, 32 and 64 teams, the existing weighted country draw and the two
+  scoring systems. Show the qualification rules before kickoff.
+- Build group tables, qualification indicators, a mobile-friendly knockout
+  bracket and a champion view. Support advancing a fixture, group, stage
+  or entire cup using the existing Python tournament methods.
+- Send summaries to the page and request individual recordings on demand.
+  Measure a full 64-team cup before deciding whether more optimization is needed.
+
+Done when all sizes and both rulesets complete in the browser, including
+timed group games, tie-breaks and replays, with the same results as Python
+for the same draw and random state.
+
+### 7. Visual polish and accessibility · 3–6 hours
+
+Add focused scoring feedback, bracket progression and champion celebrations.
+Keep reduced motion, legibility, keyboard navigation and small screens in
+scope throughout development. Recheck them across all modes here.
+
+### 8. Release · 2–4 hours
+
+Run the Python suite, playback tests, browser integration checks and badge
+gallery against the release build. Verify a cold start, repeat visits and
+worker paths under the project subdirectory. Publish the static build to
+GitHub Pages with approval, then verify the public link and update the README.
+A preview deployment can happen earlier if sharing a link becomes a priority.
+
+## Scope decisions to revisit
+
+- JSON files remain the way to keep teams across reloads. Automatic local
+  saves and resuming a tournament after closing the browser are separate
+  features. A tournament snapshot currently supports display and replay,
+  and restoring a live tournament would need additional engine work.
+- Start with the existing cup formats. A custom tournament builder can
+  follow once the House Cup and World Cup are reliable.
+- Keep fresh randomness for new matches and reuse recorded events for
+  replays. Use controlled random states only in tests.

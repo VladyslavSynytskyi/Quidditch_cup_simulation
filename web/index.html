@@ -9,17 +9,19 @@
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/badge.css">
   <link rel="stylesheet" href="css/match.css">
-  <link rel="stylesheet" href="css/picker.css">
+  <link rel="stylesheet" href="css/picker.css?v=4">
   <link rel="stylesheet" href="css/lineup.css">
   <link rel="stylesheet" href="css/team-files.css?v=3">
-  <script defer src="js/playback.js"></script>
+  <link rel="stylesheet" href="css/navigation.css">
+  <script defer src="js/playback.js?v=4"></script>
   <!-- Version changed assets so cached visits use the scripts for this page. -->
-  <script defer src="js/identity.js?v=2"></script>
+  <script defer src="js/identity.js?v=4"></script>
   <script defer src="js/team-files.js?v=3"></script>
-  <script defer src="js/match.js?v=3"></script>
-  <script defer src="js/picker.js?v=2"></script>
+  <script defer src="js/match.js?v=4"></script>
+  <script defer src="js/picker.js?v=4"></script>
   <script defer src="js/lineup.js?v=2"></script>
-  <script defer src="js/app.js?v=3"></script>
+  <script defer src="js/navigation.js"></script>
+  <script defer src="js/app.js?v=4"></script>
 </head>
 <body>
   <div id="startup">
@@ -46,6 +48,10 @@
       <div class="wrap masthead">
         <img src="assets/cup.svg" alt="" width="68" height="44">
         <h1>Quidditch Cup <span>Simulator</span></h1>
+        <nav id="main-nav" aria-label="Main">
+          <a href="#exhibition" aria-current="page">Exhibition</a>
+          <a href="#teams">Teams</a>
+        </nav>
         <button id="rules" aria-haspopup="dialog">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
             <path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/>
@@ -54,6 +60,27 @@
         </button>
       </div>
     </header>
+    <section id="teams-view" class="wrap content" aria-labelledby="directory-title" hidden>
+      <div class="directory-heading">
+        <h2 id="directory-title">Teams</h2>
+        <span id="directory-count" role="status"></span>
+        <label class="search">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/>
+          </svg>
+          <input type="search" id="directory-search" aria-label="Search teams by name or country code" placeholder="Name or code" autocomplete="off">
+        </label>
+        <select id="directory-kind" aria-label="Filter teams">
+          <option value="all">All teams</option>
+          <option value="country">Countries</option>
+          <option value="house">Houses</option>
+          <option value="custom" hidden>Custom</option>
+        </select>
+      </div>
+      <ul id="directory" aria-labelledby="directory-title"></ul>
+      <p id="directory-empty" hidden>No teams found. Try another name or filter.</p>
+    </section>
+    <div id="exhibition-view">
     <section class="pitch" aria-label="Scoreboard">
       <div class="fixture">
         <p id="phase" class="eyebrow">Exhibition match</p>
@@ -155,6 +182,7 @@
         <h2 id="conditions-title">Match conditions</h2>
         <dl id="factors" class="card"></dl>
       </section>
+    </div>
     </div>
     <dialog id="picker" aria-labelledby="picker-title" aria-describedby="selection-note">
       <div class="picker-head">

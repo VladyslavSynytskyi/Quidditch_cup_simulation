@@ -45,6 +45,66 @@ async function play() {
   get("pause").click();
 }
 
+async function navigate(page) {
+  find('#main-nav a[href="#' + page + '"]')[0].click();
+  await waitFor(() => !get(page + "-view").hidden, page + " navigation");
+}
+
+async function checkNavigation() {
+  const win = app.contentWindow;
+  const active = () => find('#main-nav [aria-current="page"]')[0].hash;
+  const original = get("rosters").textContent;
+  check(active() === "#exhibition" && get("teams-view").hidden, "Exhibition is the default landing screen");
+  await navigate("teams");
+  check(active() === "#teams" && get("exhibition-view").hidden && find("#directory li").length === 241 &&
+        win.location.hash === "#teams", "Teams lists every country and house at its own URL");
+  const search = get("directory-search");
+  function query(value) {
+    search.value = value;
+    search.dispatchEvent(new Event("input"));
+  }
+  query(" can ");
+  check(get("directory").firstElementChild.dataset.id === "country:CAN", "Directory ranks exact country codes first");
+  select("directory-kind", "house");
+  check(!get("directory-empty").hidden, "An empty search gives a recovery hint");
+  query("");
+  check(find("#directory li").length === 4, "Directory filters the four houses");
+  win.history.back();
+  await waitFor(() => !get("exhibition-view").hidden, "browser Back");
+  check(active() === "#exhibition" && get("rosters").textContent === original, "Back restores the untouched fixture");
+  win.history.forward();
+  await waitFor(() => !get("teams-view").hidden, "browser Forward");
+  check(active() === "#teams" && find("#directory li").length === 4, "Forward returns to the filtered directory");
+  select("directory-kind", "all");
+  await navigate("exhibition");
+
+  select("speed", "0.5");
+  get("simulate").click();
+  await waitFor(() => !get("playback").hidden, "live match");
+  await navigate("teams");
+  check(get("phase").textContent.startsWith("Paused"), "Leaving an ongoing match pauses playback");
+  const paused = report();
+  await navigate("exhibition");
+  check(report() === paused && get("speed").value === "0.5" && get("pause").textContent.includes("Resume"),
+        "Returning preserves the paused match and speed until Resume");
+  get("pause").click();
+  check(get("phase").textContent.startsWith("Live"), "Resume continues the same match");
+  get("skip").click();
+  select("filter", "points");
+  find('[aria-controls="conditions"]')[0].click();
+  const finished = report();
+  await navigate("teams");
+  await navigate("exhibition");
+  check(!get("conditions").hidden && get("filter").value === "points" && report() === finished &&
+        !get("replay").disabled, "Navigation preserves the report tab, filter and replay");
+  get("replay").click();
+  await navigate("teams");
+  await navigate("exhibition");
+  check(get("phase").textContent.startsWith("Paused"), "Leaving a replay also pauses it");
+  get("skip").click();
+  select("speed", "1");
+}
+
 async function checkPicker() {
   const search = get("team-search");
   const options = get("team-options");
@@ -398,6 +458,13 @@ async function checkCustomPlayback(home, away) {
   const original = fixture();
   check(get("home-badge").src.endsWith("/assets/neutral.svg") && get("away-badge").src.startsWith("data:image/png;"),
         "Two custom teams can use different badge sources");
+  await navigate("teams");
+  select("directory-kind", "custom");
+  check(find("#directory li").length === 2 && get("directory").textContent.includes(away.name) &&
+        find('#directory img[src^="data:image/png;"]').length === 1 &&
+        app.contentDocument.documentElement.scrollWidth <= app.clientWidth,
+        "The mobile directory shows imported names and custom badges");
+  await navigate("exhibition");
 
   // Count requests instead of assuming that two random results must differ.
   const worker = app.contentWindow.Worker.prototype;
@@ -507,6 +574,7 @@ async function run() {
   check(image.src.endsWith("/assets/neutral.svg") && image.onerror === null,
         "Missing artwork falls back once to the neutral shield");
   check(get("speed").value === "1", "Playback defaults to 1×");
+  await checkNavigation();
   await play();
   check(get("score").textContent === "0 – 0" && !find(".event").length, "No early score or highlights");
   select("speed", "8");

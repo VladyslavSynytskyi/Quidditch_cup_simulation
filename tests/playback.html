@@ -5,7 +5,7 @@
 <title>Match playback tests</title>
 <h1>Match playback tests</h1>
 <pre id="results"></pre>
-<script src="../web/js/playback.js"></script>
+<script src="../web/js/playback.js?v=4"></script>
 <script>
 "use strict";
 
@@ -103,6 +103,17 @@ try {
   check(!timers.size && completed.length === 3 && completed[2] === match && !player.nextHighlight(),
         "Stepping onto the final event ends playback once");
   check(JSON.stringify(match) === original, "Playback never edits the recorded result");
+  player.start(match);
+  advance();
+  player.setPaused(true);
+  player.setPaused(true);
+  check(player.paused && timers.size === 0 && frame.minute === 1,
+        "Leaving a running or already paused match keeps the same minute and stops the timer");
+  player.togglePause();
+  advance();
+  check(frame.minute === 2 && frame.events.length === 1 && timers.size === 1,
+        "Resume continues the interrupted recording with one timer");
+  player.stop();
   output.textContent += "All checks passed.";
 } finally {
   window.setTimeout = originalSet;

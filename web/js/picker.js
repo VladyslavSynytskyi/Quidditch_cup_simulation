@@ -29,36 +29,16 @@ function createTeamPicker(onSelect) {
     button.dataset.id = entry.id;
     button.disabled = current || opponent;
     if (current) button.setAttribute("aria-current", "true");
-    const badge = document.createElement("span");
-    badge.className = "badge";
-    const image = new Image();
-    image.alt = "";
-    image.loading = "lazy";
-    badge.append(image);
-    showBadge(image, { badge: entry.badge || badgeFor(entry.id) });
-    const label = document.createElement("span");
-    label.textContent = entry.name;
-    const detail = document.createElement("small");
-    const category = entry.kind === "custom" ? "Imported team" : entry.continent || "Hogwarts";
-    detail.textContent = current ? "Selected" : opponent ? "Opponent" : category;
-    label.append(detail);
-    button.append(badge, label);
+    appendTeamLabel(button, entry, current ? "Selected" : opponent ? "Opponent" : "");
     return button;
   }
 
   function render() {
-    const query = search.value.trim().toLowerCase();
-    const code = "country:" + query.toUpperCase();
-    const matches = catalogue.filter(entry =>
-      (kind === "all" || kind === entry.kind) &&
-      (entry.name.toLowerCase().includes(query) || entry.id === code));
+    const { matches, hasExact } = searchTeams(catalogue, kind, search.value);
     candidates = matches.filter(entry => !ids.includes(entry.id));
     randomTeam.disabled = !candidates.length;
-    // Put exact codes first even when they occur in other names (e.g. CAN).
-    const exact = matches.findIndex(entry => entry.id === code || entry.name.toLowerCase() === query);
-    if (exact > 0) matches.unshift(matches.splice(exact, 1)[0]);
     options.replaceChildren(...matches.map(choice));
-    if (exact >= 0) options.firstElementChild.dataset.exact = "true";
+    if (hasExact) options.firstElementChild.dataset.exact = "true";
     options.scrollTop = 0;
     if (!matches.length) {
       const empty = document.createElement("p");

@@ -16,6 +16,7 @@ let worker;
 let timer;
 let catalogue;
 const matchView = createMatchView(setBusy);
+const navigationView = createNavigation(matchView.pause);
 
 function requestUpdate(request, label) {
   setBusy(true);
@@ -129,6 +130,7 @@ function start() {
         document.getElementById("selection-error").hidden = true;
         startup.hidden = true;
         matchPage.hidden = false;
+        navigationView.setCatalogue(catalogue);
         if (data.type === "selected" || data.type === "imported") simulate.focus({ preventScroll: true });
         break;
       case "result":

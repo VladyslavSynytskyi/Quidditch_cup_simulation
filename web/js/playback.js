@@ -44,8 +44,12 @@ class MatchPlayback {
   }
 
   togglePause() {
-    if (!this.match) return;
-    this.paused = !this.paused;
+    this.setPaused(!this.paused);
+  }
+
+  setPaused(paused) {
+    if (!this.match || this.paused === paused) return;
+    this.paused = paused;
     this.schedule();
     this.onFrame(this.frame);
   }

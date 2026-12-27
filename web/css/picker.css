@@ -73,7 +73,7 @@ body:has(#picker[open]) { overflow: hidden; }
   border-radius: .5rem;
 }
 .search:focus-within { border-color: #207160; box-shadow: 0 0 0 3px #20716020; }
-#picker .search input {
+.search input {
   flex: 1;
   padding: .72rem 0;
   font: inherit;

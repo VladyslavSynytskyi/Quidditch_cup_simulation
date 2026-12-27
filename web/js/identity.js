@@ -30,3 +30,33 @@ function showBadge(image, identity) {
   };
   image.src = identity.badge;
 }
+
+// The directory and match picker share the same search order and badge labels.
+function searchTeams(catalogue, kind, text) {
+  const query = text.trim().toLowerCase();
+  const code = "country:" + query.toUpperCase();
+  const matches = catalogue.filter(entry =>
+    (kind === "all" || kind === entry.kind) &&
+    (entry.name.toLowerCase().includes(query) || entry.id === code));
+  // Put exact codes first even when they occur in other names (e.g. CAN).
+  const exact = matches.findIndex(entry => entry.id === code || entry.name.toLowerCase() === query);
+  if (exact > 0) matches.unshift(matches.splice(exact, 1)[0]);
+  return { matches, hasExact: exact >= 0 };
+}
+
+function appendTeamLabel(container, entry, status) {
+  const badge = document.createElement("span");
+  badge.className = "badge";
+  const image = new Image();
+  image.alt = "";
+  image.loading = "lazy";
+  badge.append(image);
+  showBadge(image, { badge: entry.badge || badgeFor(entry.id) });
+  const label = document.createElement("span");
+  label.textContent = entry.name;
+  const detail = document.createElement("small");
+  const category = entry.kind === "custom" ? "Imported team" : entry.continent || "Hogwarts";
+  detail.textContent = status || category;
+  label.append(detail);
+  container.append(badge, label);
+}

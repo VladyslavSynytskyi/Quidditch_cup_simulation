@@ -4,6 +4,8 @@ Play an exhibition match with countries, houses or your own teams in
 the browser. Use the command line to create teams and run full tournaments.
 Both interfaces use the same Python match engine.
 
+See the [development roadmap](ROADMAP.md) for completed milestones and upcoming work.
+
 ## Features
 
 - **Player and Team management** – Create teams manually or generate random ones.
@@ -30,6 +32,20 @@ Open [the local preview](http://127.0.0.1:8000/web/) in a modern browser.
 The first launch needs internet access to download Pyodide from
 `cdn.jsdelivr.net`. The match runs in a background worker in your browser
 using the same engine as the CLI.
+
+### Navigate the simulator
+
+**Exhibition** opens by default. **Teams** opens a read-only directory
+where you can browse badges, search by name or country code, and filter
+countries, houses and imported custom teams. You can also open the
+[local Teams view](http://127.0.0.1:8000/web/#teams) directly.
+
+Use the header or your browser's Back and Forward buttons to switch views.
+Leaving a live match or replay pauses it. Return to **Exhibition** and
+select **Resume** to continue. Navigation keeps your matchup, report tab,
+highlight filter and directory search in the current session.
+
+### Choose teams
 
 Start with Denmark and South Korea or select **Change team** on either side.
 Browse **Countries** or **Houses**, search by name, or enter a three-letter
