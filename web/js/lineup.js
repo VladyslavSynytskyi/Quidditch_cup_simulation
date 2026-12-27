@@ -6,27 +6,23 @@ function createLineupEditor(send) {
   const form = get("lineup-form");
   const list = get("editor-players");
   const error = get("editor-error");
-  let teams, catalogue, team, id, trigger;
+  const rosters = get("rosters");
+  let teams, catalogue, team, id, side;
   let busy = false;
 
   function setTeams(next, entries) {
     teams = next;
     catalogue = entries;
-    for (const button of get("match").querySelectorAll(".team .edit-lineup")) {
-      const current = teams[button.dataset.side === "home" ? 0 : 1];
-      button.setAttribute("aria-label", "Edit lineup for " + current.name);
-    }
     if (dialog.open) {
       dialog.close();
-      const target = trigger.isConnected ? trigger
-        : get("rosters").querySelector(".edit-lineup[data-side=" + trigger.dataset.side + "]");
+      const target = rosters.querySelector(".edit-lineup[data-side=" + side + "]");
       target.focus({ preventScroll: true });
     }
   }
 
   function setBusy(value) {
     busy = value;
-    for (const button of get("match").querySelectorAll(".edit-lineup")) button.disabled = busy;
+    for (const button of rosters.querySelectorAll(".edit-lineup")) button.disabled = busy;
     for (const control of form.elements) control.disabled = busy;
   }
 
@@ -79,11 +75,11 @@ function createLineupEditor(send) {
     get("random-skills").focus({ preventScroll: true });
   }
 
-  get("match").addEventListener("click", event => {
+  rosters.addEventListener("click", event => {
     const button = event.target.closest(".edit-lineup");
     if (!button || busy || !get("playback").hidden) return;
-    trigger = button;
-    team = teams[button.dataset.side === "home" ? 0 : 1];
+    side = button.dataset.side;
+    team = teams[side === "home" ? 0 : 1];
     const identity = teamIdentity(team, catalogue);
     id = identity.id;
     showBadge(get("editor-badge"), identity);
@@ -98,7 +94,7 @@ function createLineupEditor(send) {
     if (event.target.type === "range") updateSkills();
   });
   get("random-skills").addEventListener("click", () => send({ type: "draft", id }));
-  get("role-names").addEventListener("click", () => {
+  get("clear-names").addEventListener("click", () => {
     for (const input of list.querySelectorAll("[type=text]")) input.value = "";
   });
   get("reset-lineup").addEventListener("click", resetDraft);

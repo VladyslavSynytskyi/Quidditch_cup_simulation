@@ -58,14 +58,12 @@
           <span class="badge"><img id="home-badge" alt="" width="106" height="120"></span>
           <h2 id="home"></h2>
           <button class="change-team" id="change-home" aria-haspopup="dialog" aria-controls="picker">Change team</button>
-          <button class="edit-lineup" data-side="home" aria-haspopup="dialog" aria-controls="lineup-editor">Edit lineup</button>
         </div>
         <div id="score" class="versus" aria-live="polite">vs</div>
         <div class="team">
           <span class="badge"><img id="away-badge" alt="" width="106" height="120"></span>
           <h2 id="away"></h2>
           <button class="change-team" id="change-away" aria-haspopup="dialog" aria-controls="picker">Change team</button>
-          <button class="edit-lineup" data-side="away" aria-haspopup="dialog" aria-controls="lineup-editor">Edit lineup</button>
         </div>
         <p id="outcome" role="status" hidden></p>
         <div id="actions">
@@ -190,8 +188,8 @@
             </svg>
             Random skills
           </button>
-          <button type="button" id="role-names">Use role names</button>
-          <button type="button" id="reset-lineup">Reset</button>
+          <button type="button" id="clear-names" title="Clear custom names and keep skills">Clear names</button>
+          <button type="button" id="reset-lineup" title="Restore names and skills from when you opened the editor">Reset</button>
         </div>
         <div id="editor-players"></div>
         <div class="editor-footer">

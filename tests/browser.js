@@ -123,6 +123,11 @@ async function checkPicker() {
   await selected();
   check(app.contentDocument.documentElement.scrollWidth <= app.clientWidth,
         "Long team names fit a mobile viewport");
+  find(".roster.home .edit-lineup")[0].click();
+  const average = find(".editor-average")[0];
+  check(get("lineup-editor").open && average.scrollWidth <= average.clientWidth,
+        "Long team names leave room for the skill average in the mobile editor");
+  get("cancel-lineup").click();
   await play();
   get("skip").click();
   check(["replay", "simulate", "shuffle"].every(id => get(id).getClientRects().length && !get(id).disabled),
@@ -163,10 +168,10 @@ async function checkLineups() {
 
   const away = roster("away");
   const home = roster("home");
-  const shortcuts = find(".team .edit-lineup");
-  check(shortcuts.length === 2 && [...shortcuts].every(button => button.getClientRects().length),
-        "Both teams have visible scoreboard editor shortcuts");
-  shortcuts[1].click();
+  const buttons = find(".edit-lineup");
+  check(buttons.length === 2 && [...buttons].every(button => button.closest(".roster") && button.getClientRects().length),
+        "Only the two lineup cards show Edit lineup buttons");
+  edit("away");
   check(editor.open && skills().length === 7 && editor.scrollWidth <= editor.clientWidth,
         "Mobile editor fits the viewport and includes seven skill sliders");
   const roles = ["Chaser 1", "Chaser 2", "Chaser 3", "Beater 1", "Beater 2", "Keeper", "Seeker"];
@@ -177,9 +182,9 @@ async function checkLineups() {
   change(get("player-name-0"), "First player");
   await generate("random-skills");
   const draft = skills().map(input => input.value).join();
-  get("role-names").click();
+  get("clear-names").click();
   check(names().every(name => !name) && skills().map(input => input.value).join() === draft,
-        "Restoring role names leaves skills unchanged");
+        "Clear names removes draft names and leaves skills unchanged");
   get("reset-lineup").click();
   check(skills().every((input, i) => input.value === find(".roster.away .rating")[i].textContent),
         "Reset restores the original skills");
@@ -204,15 +209,21 @@ async function checkLineups() {
   get("skip").click();
   const finished = report();
   edit("home");
+  get("clear-names").click();
+  change(skills()[0], 1);
+  get("reset-lineup").click();
+  check(names()[0] === customName && skills()[0].value === "10",
+        "Reset restores saved names and skills after clearing and editing");
   await save();
   check(!get("replay").hidden && report() === finished && roster("home") === saved,
         "Saving an unchanged lineup preserves the report");
   get("replay").click();
   get("skip").click();
   check(report() === finished, "A match with edited players replays exactly");
-  shortcuts[1].click();
+  find('[aria-controls="lineups"]')[0].click();
+  edit("away");
   check(editor.open && get("editor-title").textContent === get("away").textContent,
-        "The editor opens directly from the full-time scoreboard");
+        "The away lineup can be edited from Lineups at full time");
   change(get("player-name-6"), "New Seeker");
   await save();
   check(get("replay").hidden && !find(".event").length && get("score").textContent === "vs" &&
