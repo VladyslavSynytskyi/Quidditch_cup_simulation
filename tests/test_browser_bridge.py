@@ -152,6 +152,42 @@ class BrowserBridgeTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             fixture.save_lineup_json(json.dumps(dict(payload, name=" OWLS ")))
 
+    def test_creation_requires_confirmation_for_the_matching_roster_only(self):
+        fixture = MatchSetup()
+        home, away = fixture.teams
+        key = fixture.ids[0]
+        draft = dict(home.to_dict(), name=" " + home.name.lower() + " ", id=None, save=True)
+        draft["players"][0]["name"] = "New Chaser"
+        before = fixture.setup_json()
+        for invalid in (None, fixture.ids[1]):
+            with self.assertRaises(ValueError):
+                fixture.save_lineup_json(json.dumps(dict(draft, replaceId=invalid)))
+            self.assertEqual(fixture.setup_json(), before)
+        draft["replaceId"] = key
+        fixture.locked = True
+        with self.assertRaises(ValueError):
+            fixture.save_lineup_json(json.dumps(draft))
+        self.assertEqual(fixture.setup_json(), before)
+        fixture.locked = False
+        fixture.save_lineup_json(json.dumps(draft))
+        self.assertIs(fixture.teams[0], fixture.rosters[key])
+        self.assertIs(fixture.teams[1], away)
+        self.assertEqual(fixture.teams[0].name, home.name)
+        self.assertEqual(fixture.teams[0].players[0].name, "New Chaser")
+
+    def test_replacing_imported_team_preserves_id_and_accepts_new_slot_order(self):
+        fixture = MatchSetup()
+        draft = dict(fixture.teams[0].to_dict(), name="Falcons")
+        imported = dict(draft, players=draft["players"][::-1])
+        result = json.loads(fixture.import_teams_json(json.dumps({"teams": [imported], "collectionOnly": True})))
+        key = result["entries"][0]["id"]
+        draft.update(id=None, name="FALCONS", save=True, replaceId=key)
+        result = json.loads(fixture.save_lineup_json(json.dumps(draft)))
+        self.assertEqual(result["entry"]["id"], key)
+        self.assertEqual(result["entry"]["players"], draft["players"])
+        self.assertIsNone(result["teams"])
+        self.assertEqual(len(fixture.rosters), 1)
+
     def test_all_catalogue_names_can_be_saved_without_duplicate_choices(self):
         fixture = MatchSetup()
         template = fixture.teams[0].to_dict()

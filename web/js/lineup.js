@@ -9,6 +9,10 @@ function createLineupEditor(send) {
   const rosters = get("rosters");
   let teams, catalogue, team, entry, side, badge;
   const newName = get("new-team-name");
+  const note = get("editor-note");
+  const replace = get("replace-team");
+  const badgePicker = createBadgePicker(chooseBadge);
+  let matched, manualBadge, replacing;
   let busy = false;
   let playing = false;
 
@@ -26,6 +30,7 @@ function createLineupEditor(send) {
     busy = value;
     for (const button of rosters.querySelectorAll(".edit-lineup")) button.disabled = busy || playing;
     for (const control of form.elements) control.disabled = busy;
+    get("save-team").disabled = busy || !!matched?.locked;
   }
 
   function playerRow(player, index) {
@@ -65,7 +70,9 @@ function createLineupEditor(send) {
 
   function resetDraft() {
     error.hidden = true;
-    previewBadge(entry.badge);
+    manualBadge = false;
+    if (entry.id) previewBadge(entry.badge);
+    else updateName();
     list.replaceChildren(...team.players.map(playerRow));
     list.scrollTop = 0;
     updateSkills();
@@ -74,8 +81,34 @@ function createLineupEditor(send) {
   function previewBadge(value) {
     badge = value;
     get("badge-error").hidden = true;
-    get("restore-badge").hidden = !badge;
-    showBadge(get("editor-badge"), { badge: badge || badgeFor(entry.id) });
+    showBadge(get("editor-badge"), { badge: badgeFor(entry.id || matched?.id, badge) });
+  }
+
+  function chooseBadge(value) {
+    manualBadge = true;
+    previewBadge(value);
+  }
+
+  function updateName() {
+    const key = teamNameKey(newName.value);
+    matched = catalogue.find(e => teamNameKey(e.name) === key);
+    const active = !!matched && teams.some(t => t.catalogueId === matched.id);
+    const existing = !!matched?.players || active;
+    error.hidden = true;
+    if (matched?.locked) {
+      note.textContent = matched.name + " is playing. Finish the match before replacing this team.";
+    } else if (existing) {
+      const where = matched.players ? (active ? "My Teams and Exhibition" : "My Teams") : "Exhibition";
+      note.textContent = "Saving will replace " + matched.name + " in " + where + ".";
+      if (active && !get("replay").hidden) note.textContent += " This clears the report and replay.";
+    } else {
+      note.textContent = "Leave a player name blank to use the role.";
+    }
+    note.classList.toggle("warning", existing);
+    get("save-team").disabled = busy || !!matched?.locked;
+    get("save-team").textContent = existing && !matched.locked ? "Review replacement" : "Save to My Teams";
+    previewBadge(manualBadge ? badge : matched?.badge);
+    return existing;
   }
 
   function accept(saved) {
@@ -85,15 +118,15 @@ function createLineupEditor(send) {
     else catalogue.push(saved);
   }
 
-  get("change-badge").addEventListener("click", () => get("badge-file").click());
-  get("restore-badge").addEventListener("click", () => previewBadge(undefined));
+  newName.addEventListener("input", updateName);
+  get("change-badge").addEventListener("click", () => badgePicker.open(catalogue, entry.id || matched?.id, badge));
   get("badge-file").addEventListener("change", async event => {
     const file = event.target.files[0];
     if (!file) return;
     event.target.value = "";
     setBusy(true);
     try {
-      previewBadge(await badgeImage(file));
+      chooseBadge(await badgeImage(file));
     } catch {
       get("badge-error").hidden = false;
     } finally {
@@ -133,6 +166,10 @@ function createLineupEditor(send) {
   }
 
   function showEditor() {
+    matched = null;
+    get("save-team").disabled = false;
+    get("save-team").textContent = "Save to My Teams";
+    note.classList.remove("warning");
     const active = teams.some(t => t.catalogueId === entry.id);
     const temporary = !entry.players;
     get("editor-title").textContent = team.name || "Create team";
@@ -141,14 +178,12 @@ function createLineupEditor(send) {
     get("save-team").hidden = !temporary;
     get("save-lineup").hidden = temporary && !side;
     get("save-lineup").textContent = temporary ? "Apply to match" : "Save changes";
-    let note = temporary ? "Leave a name blank to use the role." : "Changes update this team everywhere.";
+    note.textContent = temporary ? "Leave a name blank to use the role." : "Changes update this team everywhere.";
     if (active) {
-      note = !temporary ? "Changes update both My Teams and Exhibition."
+      note.textContent = !temporary ? "Changes update both My Teams and Exhibition."
         : side ? "Apply until you switch teams, or save this lineup to My Teams." : "Saving also updates the exhibition lineup.";
-      if (!get("replay").hidden) note += " Changes clear the report and replay.";
+      if (!get("replay").hidden) note.textContent += " Changes clear the report and replay.";
     }
-    get("editor-note").textContent = note;
-    error.textContent = "Could not update the lineup. Check the names and skills and try again.";
     resetDraft();
     dialog.showModal();
     if (!newName.hidden) newName.focus();
@@ -165,16 +200,32 @@ function createLineupEditor(send) {
   dialog.addEventListener("cancel", event => { if (busy) event.preventDefault(); });
   form.addEventListener("submit", event => {
     event.preventDefault();
+    submitLineup(event.submitter);
+  });
+  get("cancel-replace").addEventListener("click", () => replace.close());
+  get("confirm-replace").addEventListener("click", () => {
+    replace.close();
+    submitLineup(get("save-team"), replacing);
+  });
+
+  function submitLineup(submitter, replaceId) {
     if (busy) return;
-    const save = !side || !!entry.players || event.submitter === get("save-team");
+    const save = !side || !!entry.players || submitter === get("save-team");
     const name = entry.id ? entry.name : newName.value.trim();
     if (!entry.id) {
-      const match = catalogue.find(e => teamNameKey(e.name) === teamNameKey(name));
-      if (!name || match) {
-        error.textContent = !name ? "Enter a team name." : match.locked ? "This team is playing."
-          : match.players ? "This name is already in My Teams." : "Select this name from Countries or Houses to use it.";
-        error.hidden = false;
+      const existing = updateName();
+      if (!name || matched?.locked) {
+        if (!name) {
+          error.textContent = "Enter a team name.";
+          error.hidden = false;
+        }
         newName.focus();
+        return;
+      }
+      if (existing && replaceId !== matched.id) {
+        replacing = matched.id;
+        get("replace-note").textContent = note.textContent + " This will save the lineup and badge you just chose. You can’t undo this change.";
+        replace.showModal();
         return;
       }
     }
@@ -193,7 +244,11 @@ function createLineupEditor(send) {
       dialog.close();
       return;
     }
-    send({ type: "save-lineup", lineup: { id: entry.id, name, players, save } });
-  });
-  return { setTeams, setBusy, applySkills, openDirectory, startDraft, accept, showError: () => { error.hidden = false; } };
+    send({ type: "save-lineup", lineup: { id: entry.id, name, players, save, replaceId } });
+  }
+  function showError() {
+    error.textContent = "Could not update the lineup. Check the names and skills and try again.";
+    error.hidden = false;
+  }
+  return { setTeams, setBusy, applySkills, openDirectory, startDraft, accept, showError };
 }

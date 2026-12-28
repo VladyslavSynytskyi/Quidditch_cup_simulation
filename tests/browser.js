@@ -343,6 +343,15 @@ async function checkTeamFiles() {
   const editHome = () => find(".roster.home .edit-lineup")[0].click();
   editHome();
   const original = get("home-badge").src;
+  get("change-badge").click();
+  let uploaded = false;
+  get("badge-file").addEventListener("click", event => {
+    event.preventDefault();
+    uploaded = true;
+  }, { once: true });
+  get("upload-badge").click();
+  check(uploaded && !get("badge-picker").open && get("lineup-editor").open,
+        "Upload image opens the local file chooser and keeps the editor open");
   chooseFile(get("badge-file"), new win.File(["bad"], "broken.png", { type: "image/png" }));
   await waitFor(() => !get("save-lineup").disabled, "the invalid badge");
   check(!get("badge-error").hidden && get("editor-badge").src === original, "Invalid images preserve the draft badge");
@@ -409,6 +418,7 @@ async function checkTeamFiles() {
         "Export includes both lineups and embeds only custom badge images");
   check(single.length === 1 && single[0].name === pair[0].name, "Export can save just one team");
   editHome();
+  get("change-badge").click();
   get("restore-badge").click();
   get("save-lineup").click();
   await waitFor(() => !get("lineup-editor").open, "the default badge");
@@ -458,6 +468,11 @@ async function checkTeamFiles() {
   await confirmImport();
   await checkCustomPlayback(home, away);
   await checkOwnership(preview, confirmImport);
+}
+
+function typeTeamName(value) {
+  get("new-team-name").value = value;
+  get("new-team-name").dispatchEvent(new Event("input"));
 }
 
 async function checkOwnership(preview, confirmImport) {
@@ -528,7 +543,10 @@ async function checkOwnership(preview, confirmImport) {
   get("cancel-file").click();
   get("new-team").click();
   await waitFor(() => editor.open, "a new custom team");
-  get("new-team-name").value = "Moon Flyers";
+  typeTeamName(" " + get("home").textContent.toLowerCase() + " ");
+  check(get("save-team").disabled && get("editor-note").textContent.includes("playing"),
+        "Create team cannot bypass a locked participant by typing its name");
+  typeTeamName("Moon Flyers");
   get("save-team").click();
   await waitSave();
   check(get("directory").textContent.includes("Moon Flyers") && directory(id).disabled,
@@ -568,6 +586,19 @@ async function checkOwnership(preview, confirmImport) {
   check(get("directory-kind").value === "mine" && directory(country),
         "Creating a country from the directory shows it in My Teams");
 
+  select("directory-kind", "house");
+  const house = find("#directory li")[0];
+  const houseName = house.querySelector("button > span:last-child").firstChild.textContent;
+  get("new-team").click();
+  await waitFor(() => editor.open, "the new team draft");
+  typeTeamName(houseName.toLowerCase());
+  check(get("editor-badge").src === house.querySelector("img").src,
+        "Typing an unused house name automatically previews its original badge");
+  get("save-team").click();
+  check(!get("replace-team").open, "An unused catalogue name needs no replacement confirmation");
+  await waitSave();
+  check(directory(house.dataset.id), "Create team can adopt an unused catalogue name directly");
+
   select("directory-kind", "all");
   const total = find("#directory li").length;
   const builtins = Array.from(find('#directory li:not([data-id^="custom:"]) button > span:last-child'),
@@ -587,6 +618,97 @@ async function checkOwnership(preview, confirmImport) {
           "With every team saved, the picker offers the correct choices for " + kind);
   }
   get("picker").close();
+  await checkBadgeChoices(preview, confirmImport);
+}
+
+async function checkBadgeChoices(preview, confirmImport) {
+  const win = app.contentWindow;
+  const draft = get("editor-badge");
+  const name = get("home").textContent;
+  const original = get("home-badge").src;
+  const originalRoster = get("rosters").textContent;
+  const house = "house:ravenclaw";
+  const choose = id => find('#badge-options [data-id="' + id + '"]')[0].click();
+  await navigate("teams");
+  const total = find("#directory li").length;
+  get("new-team").click();
+  await waitFor(() => get("lineup-editor").open, "a replacement draft");
+  typeTeamName(" " + name.toUpperCase() + " ");
+  check(original.startsWith("data:image/png;") && draft.src === original &&
+        get("editor-note").textContent.includes("My Teams and Exhibition"),
+        "An existing name inherits its uploaded image and warns about both affected views");
+  typeTeamName("Silver Stars");
+  check(draft.src.endsWith("/neutral.svg"), "A new club starts with a neutral badge");
+  typeTeamName(name);
+  get("change-badge").click();
+  check(find("#badge-options button").length === 241 &&
+        get("badge-picker").scrollWidth <= get("badge-picker").clientWidth,
+        "All original badges are available on mobile even after saving every built-in team");
+  find('#badge-filters [data-kind="house"]')[0].click();
+  check(find("#badge-options button").length === 4, "Badge picker filters the four houses");
+  choose(house);
+  typeTeamName(name.toLowerCase());
+  check(draft.src.endsWith("/houses/ravenclaw.svg") && get("home-badge").src === original,
+        "An explicit badge survives name edits and stays in the draft");
+  get("player-name-0").value = "Replacement player";
+  get("save-team").click();
+  check(get("replace-team").open && get("replace-note").textContent.includes(name),
+        "Saving under the same name requests explicit confirmation");
+  get("cancel-replace").click();
+  check(get("lineup-editor").open && get("player-name-0").value === "Replacement player" &&
+        get("rosters").textContent === originalRoster && get("home-badge").src === original,
+        "Going back preserves the draft and leaves the original team untouched");
+  get("save-team").click();
+  get("confirm-replace").click();
+  await waitFor(() => !get("lineup-editor").open, "the confirmed replacement");
+  check(find("#directory li").length === total && get("home").textContent === name &&
+        get("home-badge").src.endsWith("/houses/ravenclaw.svg") &&
+        find(".roster.home")[0].textContent.includes("Replacement player"),
+        "Confirmed replacement updates the shared team and creates no duplicate");
+
+  get("new-team").click();
+  await waitFor(() => get("lineup-editor").open, "another club");
+  typeTeamName(name);
+  check(draft.src.endsWith("/houses/ravenclaw.svg"), "A matching name inherits a previously chosen house emblem");
+  typeTeamName("Silver Stars");
+  get("change-badge").click();
+  find('#badge-filters [data-kind="country"]')[0].click();
+  const search = get("badge-search");
+  search.value = "DNK";
+  search.dispatchEvent(new Event("input"));
+  search.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" }));
+  check(draft.src.endsWith("/flags/DNK.svg"), "A country badge can be selected by code for a custom club");
+  get("change-badge").click();
+  get("restore-badge").click();
+  check(draft.src.endsWith("/neutral.svg"), "Use default restores the name's original shield");
+  get("change-badge").click();
+  choose(house);
+  get("save-team").click();
+  await waitFor(() => !get("lineup-editor").open, "the second team sharing an emblem");
+  const picker = win.showSaveFilePicker;
+  let saved;
+  try {
+    win.showSaveFilePicker = async () => ({ createWritable: async () => ({
+      write: async blob => { saved = JSON.parse(await blob.text()); }, close: async () => {},
+    }) });
+    get("export-collection").click();
+    get("confirm-file").click();
+    await waitFor(() => !get("team-files").open, "the badge export");
+  } finally {
+    if (picker) win.showSaveFilePicker = picker;
+    else delete win.showSaveFilePicker;
+  }
+  const clubs = saved.filter(team => [name, "Silver Stars"].includes(team.name));
+  check(clubs.length === 2 && clubs.every(team => team.badge === house),
+        "Different teams can export the same bundled emblem by ID");
+  get("import-collection").click();
+  await preview([{ ...clubs[0], badge: "country:ZZZ" }]);
+  check(!get("file-error").hidden && get("confirm-file").disabled, "Unknown badge IDs are rejected");
+  await preview([{ ...clubs[0], name: "Returning club" }]);
+  await confirmImport();
+  const restored = Array.from(find("#directory button")).find(button => button.textContent.includes("Returning club"));
+  check(restored.querySelector("img").src.endsWith("/houses/ravenclaw.svg"),
+        "Team files restore a bundled badge independently of the team name");
 }
 
 async function checkCustomPlayback(home, away) {

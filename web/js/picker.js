@@ -1,17 +1,101 @@
 "use strict";
 
+// Team and badge pickers share search, filters and keyboard navigation.
+function createChoiceList(dialog, choice, choose, onResults) {
+  const search = dialog.querySelector("input[type=search]");
+  const filters = dialog.querySelectorAll("[data-kind]");
+  const options = dialog.querySelector(".choice-options");
+  let catalogue, kind;
+
+  function render() {
+    const { matches, hasExact } = searchTeams(catalogue, kind, search.value);
+    options.replaceChildren(...matches.map(choice));
+    if (hasExact) options.firstElementChild.dataset.exact = "true";
+    options.scrollTop = 0;
+    if (!matches.length) {
+      const empty = document.createElement("p");
+      empty.textContent = kind === "mine" && !search.value.trim()
+        ? "Create or import teams from the Teams tab."
+        : "No " + (dialog.id === "picker" ? "teams" : "badges") + " found. Try another name or filter.";
+      options.append(empty);
+    }
+    onResults?.(matches);
+  }
+
+  function filterBy(value) {
+    kind = value;
+    for (const button of filters) button.setAttribute("aria-pressed", String(button.dataset.kind === kind));
+    render();
+  }
+
+  for (const button of filters) button.addEventListener("click", () => filterBy(button.dataset.kind));
+  search.addEventListener("input", render);
+  search.addEventListener("keydown", event => {
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      options.querySelector("button:enabled")?.focus();
+    } else if (event.key === "Enter" && !event.isComposing) {
+      options.querySelector("button:enabled:is(:only-child, [data-exact])")?.click();
+    }
+  });
+  options.addEventListener("click", event => {
+    const button = event.target.closest("button:enabled");
+    if (button) choose(button.dataset.id);
+  });
+  dialog.addEventListener("close", () => {
+    if (!dialog.open) options.replaceChildren();
+  });
+  return entries => {
+    catalogue = entries;
+    search.value = "";
+    filterBy("all");
+    dialog.showModal();
+  };
+}
+
+function createBadgePicker(choose) {
+  const get = id => document.getElementById(id);
+  const dialog = get("badge-picker");
+  let selected;
+
+  function select(id) {
+    choose(id);
+    dialog.close();
+  }
+
+  const showChoices = createChoiceList(dialog, entry => {
+    const button = document.createElement("button");
+    button.dataset.id = entry.id;
+    if (entry.id === selected) button.setAttribute("aria-current", "true");
+    appendTeamLabel(button, entry);
+    return button;
+  }, select);
+
+  function open(catalogue, defaultId, current) {
+    // Original artwork remains available even when a team uses a different badge.
+    const artwork = catalogue.filter(e => e.kind !== "custom")
+      .map(({ id, name, kind, continent }) => ({ id, name, kind, continent }));
+    selected = current || defaultId;
+    showBadge(get("default-badge"), { badge: badgeFor(defaultId) });
+    showChoices(artwork);
+  }
+
+  get("restore-badge").addEventListener("click", () => select(undefined));
+  get("upload-badge").addEventListener("click", () => {
+    dialog.close();
+    get("badge-file").click();
+  });
+  return { open };
+}
+
 function createTeamPicker(onSelect) {
   const dialog = document.getElementById("picker");
-  const search = document.getElementById("team-search");
-  const filters = dialog.querySelectorAll("[data-kind]");
-  const options = document.getElementById("team-options");
   const changes = document.querySelectorAll(".change-team");
   const randomTeam = document.getElementById("random-team");
   const shuffle = document.getElementById("shuffle");
   let catalogue;
   let ids;
   let side;
-  let kind;
   let candidates;
 
   function setTeams(teams, entries) {
@@ -33,48 +117,20 @@ function createTeamPicker(onSelect) {
     return button;
   }
 
-  function render() {
-    const { matches, hasExact } = searchTeams(catalogue, kind, search.value);
+  const open = createChoiceList(dialog, choice, choose, matches => {
     candidates = matches.filter(entry => !ids.includes(entry.id));
     randomTeam.disabled = !candidates.length;
-    options.replaceChildren(...matches.map(choice));
-    if (hasExact) options.firstElementChild.dataset.exact = "true";
-    options.scrollTop = 0;
-    if (!matches.length) {
-      const empty = document.createElement("p");
-      empty.textContent = kind === "mine" && !search.value.trim()
-        ? "Create or import teams from the Teams tab."
-        : "No teams found. Try another name or filter.";
-      options.append(empty);
-    }
     document.getElementById("team-count").textContent = matches.length + (matches.length === 1 ? " team" : " teams");
-  }
-
-  function filterBy(value) {
-    kind = value;
-    for (const button of filters) button.setAttribute("aria-pressed", String(button.dataset.kind === kind));
-    render();
-  }
+  });
 
   changes.forEach((button, index) => button.addEventListener("click", () => {
     side = index;
     document.getElementById("picker-title").textContent = index ? "Choose away team" : "Choose home team";
     document.getElementById("selection-note").textContent = document.getElementById("replay").hidden
       ? "Choose a team to see its lineup" : "Changing teams clears the match report";
-    search.value = "";
-    filterBy("all");
-    dialog.showModal();
+    open(catalogue);
   }));
-  for (const button of filters) button.addEventListener("click", () => filterBy(button.dataset.kind));
-  search.addEventListener("input", render);
-  search.addEventListener("keydown", event => {
-    if (event.key === "ArrowDown") {
-      event.preventDefault();
-      options.querySelector("button:enabled")?.focus();
-    } else if (event.key === "Enter" && !event.isComposing) {
-      options.querySelector("button:enabled:is(:only-child, [data-exact])")?.click();
-    }
-  });
+
   function choose(id) {
     const next = [...ids];
     next[side] = id;
@@ -86,14 +142,7 @@ function createTeamPicker(onSelect) {
     return pool.splice(Math.floor(Math.random() * pool.length), 1)[0].id;
   }
 
-  options.addEventListener("click", event => {
-    const button = event.target.closest("button:enabled");
-    if (button) choose(button.dataset.id);
-  });
   randomTeam.addEventListener("click", () => choose(draw(candidates)));
-  dialog.addEventListener("close", () => {
-    if (!dialog.open) options.replaceChildren();
-  });
   shuffle.addEventListener("click", () => {
     const pool = catalogue.filter(entry => !ids.includes(entry.id));
     onSelect([draw(pool), draw(pool)]);

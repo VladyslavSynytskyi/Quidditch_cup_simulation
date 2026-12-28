@@ -9,19 +9,19 @@
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/badge.css">
   <link rel="stylesheet" href="css/match.css">
-  <link rel="stylesheet" href="css/picker.css?v=5">
-  <link rel="stylesheet" href="css/lineup.css?v=5">
+  <link rel="stylesheet" href="css/picker.css?v=6">
+  <link rel="stylesheet" href="css/lineup.css?v=6">
   <link rel="stylesheet" href="css/team-files.css?v=5">
   <link rel="stylesheet" href="css/navigation.css?v=5">
   <script defer src="js/playback.js?v=4"></script>
   <!-- Version changed assets so cached visits use the scripts for this page. -->
-  <script defer src="js/identity.js?v=5"></script>
-  <script defer src="js/team-files.js?v=5"></script>
+  <script defer src="js/identity.js?v=6"></script>
+  <script defer src="js/team-files.js?v=6"></script>
   <script defer src="js/match.js?v=5"></script>
-  <script defer src="js/picker.js?v=5"></script>
-  <script defer src="js/lineup.js?v=5"></script>
+  <script defer src="js/picker.js?v=6"></script>
+  <script defer src="js/lineup.js?v=6"></script>
   <script defer src="js/navigation.js?v=5"></script>
-  <script defer src="js/app.js?v=5"></script>
+  <script defer src="js/app.js?v=6"></script>
 </head>
 <body>
   <div id="startup">
@@ -190,7 +190,7 @@
       </section>
     </div>
     </div>
-    <dialog id="picker" aria-labelledby="picker-title" aria-describedby="selection-note">
+    <dialog id="picker" class="choice-dialog" aria-labelledby="picker-title" aria-describedby="selection-note">
       <div class="picker-head">
         <div class="picker-heading">
           <h2 id="picker-title"></h2>
@@ -202,7 +202,7 @@
           </svg>
           <input type="search" id="team-search" aria-label="Search teams" placeholder="Search by name or country code" autocomplete="off" autofocus>
         </label>
-        <div id="team-filters" role="group" aria-label="Team choices">
+        <div id="team-filters" class="choice-filters" role="group" aria-label="Team choices">
           <button data-kind="all">All teams</button>
           <button data-kind="mine">My Teams</button>
           <button data-kind="country">Countries</button>
@@ -215,7 +215,7 @@
           </button>
         </div>
       </div>
-      <div id="team-options"></div>
+      <div id="team-options" class="choice-options"></div>
       <div class="picker-foot">
         <span id="team-count" role="status"></span>
         <span id="selection-note"></span>
@@ -258,10 +258,9 @@
           <div>
             <span class="editor-label">Edit lineup</span>
             <h2 id="editor-title"></h2>
-            <input id="new-team-name" type="text" maxlength="60" placeholder="Team name" aria-label="Team name" hidden>
+            <input id="new-team-name" type="text" maxlength="60" placeholder="Team name" aria-label="Team name" aria-describedby="editor-note" hidden>
             <div class="badge-actions">
-              <button type="button" id="change-badge">Change badge</button>
-              <button type="button" id="restore-badge">Use default</button>
+              <button type="button" id="change-badge" aria-haspopup="dialog" aria-controls="badge-picker">Change badge</button>
               <input type="file" id="badge-file" accept="image/png,image/jpeg,image/webp" hidden>
             </div>
           </div>
@@ -279,7 +278,7 @@
         </div>
         <div id="editor-players"></div>
         <div class="editor-footer">
-          <p id="editor-note"></p>
+          <p id="editor-note" role="status"></p>
           <p id="badge-error" role="alert" hidden>Choose a valid PNG, JPEG or WebP up to 5 MB.</p>
           <p id="editor-error" role="alert" hidden>Could not update the lineup. Check the names and skills and try again.</p>
           <button type="button" id="cancel-lineup">Cancel</button>
@@ -287,6 +286,35 @@
           <button id="save-team" type="submit">Save to My Teams</button>
         </div>
       </form>
+    </dialog>
+    <dialog id="badge-picker" class="choice-dialog" aria-labelledby="badge-title">
+      <div class="picker-head">
+        <div class="picker-heading">
+          <h2 id="badge-title">Choose a badge</h2>
+          <form method="dialog"><button aria-label="Keep current badge">×</button></form>
+        </div>
+        <label class="search">
+          <input type="search" id="badge-search" aria-label="Search badges" placeholder="Name or country code" autocomplete="off" autofocus>
+        </label>
+        <div id="badge-filters" class="choice-filters" role="group" aria-label="Badge choices">
+          <button data-kind="all">All badges</button>
+          <button data-kind="country">Countries</button>
+          <button data-kind="house">Houses</button>
+        </div>
+      </div>
+      <div id="badge-options" class="choice-options"></div>
+      <div class="editor-footer">
+        <button id="restore-badge"><span class="badge"><img alt="" id="default-badge"></span>Use default</button>
+        <button id="upload-badge">Upload image</button>
+      </div>
+    </dialog>
+    <dialog id="replace-team" aria-labelledby="replace-title" aria-describedby="replace-note">
+      <h2 id="replace-title">Replace team?</h2>
+      <p id="replace-note"></p>
+      <div class="editor-footer">
+        <button id="cancel-replace" autofocus>Go back</button>
+        <button id="confirm-replace">Replace team</button>
+      </div>
     </dialog>
     <dialog id="rules-dialog" aria-labelledby="rules-title">
       <h2 id="rules-title">Match rules</h2>

@@ -63,11 +63,16 @@ Picking it again generates fresh skills unless you saved it to My Teams.
 
 ### Create and edit teams
 
-In **Teams**, choose **Create team** for a new name, or switch the filter to
-**Countries** or **Houses** and select a name to use its built-in badge.
-The editor starts with random skills for a new team. If the team is already
-in Exhibition, it opens the current lineup. **Save to My Teams** keeps the
-team for the session.
+In **Teams**, choose **Create team** to start with random skills. Enter a
+new club name or type a country, house or existing team name. The preview
+uses the matching team's current badge until you choose another. An unused
+country or house starts with its original artwork.
+
+If the name already has a saved or temporary lineup, the editor shows
+which views will change. Select **Review replacement** and **Replace team**
+to overwrite that lineup, or **Go back** to keep editing the draft.
+To start with the existing players instead, open the team's card directly.
+**Save to My Teams** keeps a team for the session.
 
 In **Exhibition**, select **Edit lineup** in the header of either starting lineup card.
 Enter optional names and adjust skills from 1 to 10.
@@ -75,9 +80,12 @@ Leave a name blank to use the position. The average updates as you move the slid
 Every team keeps three Chasers, two Beaters, a Keeper and a Seeker.
 
 - **Random skills** keeps the names you entered and rerolls the skills.
-- **Change badge** previews a local PNG, JPEG or WebP up to 5 MB.
-  The browser crops the centre square to fit the shield. **Use default**
-  restores the built-in badge or the neutral shield for a custom team.
+- **Change badge** lets you search all 237 country flags and four house
+  emblems by name or country code. Any number of teams can share a badge.
+  **Upload image** accepts a local PNG, JPEG or WebP up to 5 MB and crops
+  the centre square to fit the shield. **Use default** restores the original
+  flag or house emblem, or the neutral shield for a custom club. Close the
+  chooser to keep the current badge.
 - **Clear names** removes all custom names from the draft and keeps the skills.
 - **Reset** restores the lineup you started editing. **Cancel** discards
   the draft and closes the editor.
@@ -117,10 +125,11 @@ adds `.json` if needed.
 
 The file is a JSON list of teams. Each needs a unique name and seven
 players with the usual positions and whole-number skills from 1 to 10.
-Team and player names can contain up to 60 characters. The browser
-embeds each custom badge as a 192 × 192 PNG data URL in an optional
-`badge` field. External image links are rejected. The CLI can load
-exported rosters, but saving them again in the CLI drops custom images.
+Team and player names can contain up to 60 characters. The optional
+`badge` field stores a bundled badge ID such as `country:DNK` or
+`house:ravenclaw`, or a 192 × 192 PNG data URL for an upload. Unknown
+IDs and external links are rejected. The CLI can load exported rosters,
+but saving them again in the CLI drops badge overrides.
 
 ### Try a custom matchup
 
@@ -262,7 +271,8 @@ three-letter codes, such as `country:DNK`. Houses use IDs such as
 
 The browser matches names after trimming whitespace, normalizing Unicode
 and converting to lowercase. A matching country or house keeps its built-in
-ID. Custom teams without an uploaded image use a neutral winged ball shield.
+ID. Custom teams default to a neutral winged ball shield. Choosing a badge
+does not change the team's ID or category.
 
 ### Badge artwork
 

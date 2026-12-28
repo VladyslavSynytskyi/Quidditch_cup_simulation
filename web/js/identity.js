@@ -7,7 +7,9 @@ function teamNameKey(name) {
 }
 
 // Only catalogue IDs can select a file. Never build paths from roster names.
-function badgeFor(id) {
+function badgeFor(id, override) {
+  if (override?.startsWith("data:image/png;base64,")) return override;
+  id = override || id;
   if (/^country:[A-Z]{3}$/.test(id)) return "assets/flags/" + id.slice(8) + ".svg";
   if (/^house:[a-z]+$/.test(id)) return "assets/houses/" + id.slice(6) + ".svg";
   return neutralBadge;
@@ -23,7 +25,7 @@ function teamEntry(team, catalogue) {
 function teamIdentity(team, catalogue) {
   const entry = teamEntry(team, catalogue);
   const id = entry?.id ?? null;
-  return { id, badge: entry?.badge || badgeFor(id) };
+  return { id, badge: badgeFor(id, entry?.badge) };
 }
 
 function showBadge(image, identity) {
@@ -55,7 +57,7 @@ function appendTeamLabel(container, entry, status) {
   image.alt = "";
   image.loading = "lazy";
   badge.append(image);
-  showBadge(image, { badge: entry.badge || badgeFor(entry.id) });
+  showBadge(image, { badge: badgeFor(entry.id, entry.badge) });
   const label = document.createElement("span");
   label.textContent = entry.name;
   const detail = document.createElement("small");

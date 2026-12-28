@@ -57,7 +57,7 @@ function fail(check, explanation, canRetry = true) {
   statusHeading.textContent = matchPage.hidden ? "Startup interrupted" : "Match interrupted";
   matchPage.hidden = true;
   startup.hidden = false;
-  document.querySelector("dialog[open]")?.close();
+  for (const modal of document.querySelectorAll("dialog[open]")) modal.close();
   check.dataset.state = "failed";
   message.textContent = explanation;
   retry.hidden = !canRetry;

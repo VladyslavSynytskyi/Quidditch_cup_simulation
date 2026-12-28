@@ -43,8 +43,10 @@ so every way to change a team follows the same ownership and lock rules.
 - [x] **2. Temporary and saved teams.** Start My Teams empty and prepare two
   random countries for quick play. Discard temporary lineups and badges
   when replaced. Share one saved roster per name across both views.
-- [x] **3. Team creation.** Create a club or choose a built-in name and badge.
-  Allow custom images, role labels, player names and manual or random skills.
+- [x] **3. Team creation.** Create a club or enter a built-in name. Preview
+  the existing badge on a name match and confirm before replacing a lineup.
+  Allow reusable country and house artwork, uploaded images, role labels,
+  player names and manual or random skills. Preserve badge choices in files.
 - [ ] **4. Team management.** Shared edits, warnings and locks during games,
   pauses and replays are in place. Add rename and removal, including how to
   restore a built-in name and handle a selected side after either action.

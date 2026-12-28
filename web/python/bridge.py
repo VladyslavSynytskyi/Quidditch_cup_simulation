@@ -146,11 +146,10 @@ class MatchSetup:
             raise ValueError("Choose a team.")
         key = data["id"]
         save = data.get("save") is True
-        if key is None and save:
+        creating = key is None and save
+        if creating:
             entry = self._resolve(data.get("name"), {self._name_key(e.name): e for e in self.catalogue.values()})
             key = entry.id
-            if key in self.rosters:
-                raise ValueError("Team already exists.")
         elif isinstance(key, str) and key in self.catalogue:
             entry = self.catalogue[key]
         else:
@@ -158,10 +157,12 @@ class MatchSetup:
         self._check_unlocked(key)
         active = key in self.ids
         current = self.teams[self.ids.index(key)] if active else self.rosters.get(key)
+        if creating and current and data.get("replaceId") != key:
+            raise ValueError("Confirm replacement of the existing team.")
         if not current and not save:
             raise ValueError("Save this team to My Teams first.")
         updated = checked_roster(entry.name, data.get("players"))
-        if current and any(p.role != slot.role for p, slot in zip(updated.players, current.players)):
+        if not creating and current and any(p.role != slot.role for p, slot in zip(updated.players, current.players)):
             raise ValueError("Keep each position in its original slot.")
         if save or key in self.rosters:
             self.catalogue[key] = entry

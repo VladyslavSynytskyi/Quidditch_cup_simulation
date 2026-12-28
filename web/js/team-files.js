@@ -1,6 +1,6 @@
 "use strict";
 
-// Only a locally decoded, square PNG ever reaches the catalogue or an export.
+// Uploaded artwork is always converted to a square PNG.
 async function badgeImage(file) {
   if (file.size > 5 * 1024 * 1024 || !["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
     throw new Error("Unsupported badge");
@@ -120,7 +120,7 @@ function createTeamFiles(send) {
       const image = new Image();
       image.alt = "";
       const entry = importing ? team.existing : teamEntry(team, catalogue);
-      showBadge(image, { badge: team.badge || badgeFor(entry?.id) });
+      showBadge(image, { badge: badgeFor(entry?.id, team.badge) });
       badge.append(image);
       const name = document.createElement("strong");
       name.textContent = team.name;
@@ -175,8 +175,11 @@ function createTeamFiles(send) {
         if (!name || name.length > 60 || names.has(teamNameKey(name)) ||
             !Array.isArray(team.players) || team.players.length !== 7) throw new Error();
         names.add(teamNameKey(name));
-        problem = "Invalid badge for " + name + ". Use an embedded PNG from a team export.";
-        const badge = team.badge === undefined ? undefined : await embeddedBadge(team.badge);
+        problem = "Invalid badge for " + name + ". Use a bundled badge ID or an embedded PNG from a team export.";
+        let badge = team.badge;
+        if (badge !== undefined && !catalogue.some(e => e.id === badge && e.kind !== "custom")) {
+          badge = await embeddedBadge(badge);
+        }
         const existing = catalogue.find(e => teamNameKey(e.name) === teamNameKey(name));
         pending.push({ name, players: team.players, badge, existing });
       }

@@ -92,6 +92,22 @@ body:has(#lineup-editor[open]) { overflow: hidden; }
 #save-team:hover { background: #0c4036; }
 #save-lineup:has(+ #save-team:not([hidden])) { background: #e1efe6; color: #145748; }
 #new-team-name { font: inherit; margin: .4rem 0; width: 100%; padding: .35rem; border-radius: .35rem; border: 0; }
+#editor-note.warning { color: #934318; font-weight: 600; overflow-wrap: anywhere; }
+#replace-team { padding: 0; overflow-wrap: anywhere; }
+#replace-title { padding: 1.15rem 1.35rem 0; }
+#replace-note { margin: .65rem 1.35rem 1.25rem; }
+#cancel-replace { background: transparent; }
+#confirm-replace { background: #983d26; color: white; }
+#confirm-replace:hover { background: #7c311e; }
+#badge-picker .editor-footer { justify-content: space-between; padding-block: .7rem; }
+#restore-badge { display: flex; align-items: center; gap: .5rem; background: transparent; padding: .3rem; }
+#restore-badge:hover, #cancel-replace:hover { background: #e1efe6; }
+#restore-badge .badge { width: 29px; filter: none; }
+#upload-badge { background: #145748; color: white; }
+#upload-badge:hover { background: #0c4036; }
+@media (max-width: 380px) {
+  #badge-picker .editor-footer button, #replace-team button { padding-inline: .5rem; font-size: .83rem; }
+}
 #lineup-form .editor-footer p { flex-basis: 100%; }
 #lineup-form .editor-footer button { padding-inline: .7rem; }
 @media (max-width: 455px) {
