@@ -1891,6 +1891,41 @@ function checkFinalGroups(count, places) {
   return qualified;
 }
 
+function checkCompletedBracket(qualifiers) {
+  let entrants = [...qualifiers];
+  const rounds = [...find("#bracket-rounds button")];
+  let matches = 0;
+  for (const [index, button] of rounds.entries()) {
+    button.click();
+    const names = [], winners = [];
+    do {
+      for (const card of find(".bracket-column.selected .bracket-game")) {
+        const teams = [...card.querySelectorAll(".cup-house")].map(label => label.textContent);
+        const scores = [...card.querySelectorAll(".bracket-score")].map(score => Number(score.textContent));
+        const winner = card.querySelector(".winner .cup-house")?.textContent;
+        if (teams.length !== 2 || scores.length !== 2 || !teams.includes(winner) ||
+            scores[teams.indexOf(winner)] < Math.max(...scores)) throw new Error("Invalid knockout winner");
+        if (scores[0] === scores[1] && !card.textContent.includes("Snitch")) throw new Error("Missing tie-break");
+        names.push(...teams);
+        winners.push(winner);
+        matches++;
+      }
+      if (get("bracket-pages").hidden || get("bracket-next").disabled) break;
+      get("bracket-next").click();
+    } while (true);
+    if (!index) {
+      names.sort();
+      entrants.sort();
+    }
+    if (JSON.stringify(names) !== JSON.stringify(entrants)) throw new Error("Incorrect pairings in " + button.textContent);
+    entrants = winners;
+  }
+  check(matches === qualifiers.size - 1 && entrants.length === 1 &&
+        entrants[0] === get("world-matchup").textContent && !get("world-new").hidden &&
+        get("world-record-summary").textContent.match(/\d+/g).reduce((sum, n) => sum + Number(n), 0) === 3 + rounds.length,
+        "All " + matches + " knockout winners advance in order and the final agrees with the champion and record");
+}
+
 async function checkWorldCupSetup() {
   const button = id => get(id).click();
   const option = (name, value) => find('#world-setup [name="' + name + '"][value="' + value + '"]')[0].click();
@@ -2042,19 +2077,29 @@ async function checkWorldCupSetup() {
         "Both cups lock their own saved teams simultaneously");
   await navigate("cups");
   await confirm("world-groups-finish");
+  check(!get("world-bracket").hidden && get("world-tables").hidden && find(".bracket-game").length === 3 &&
+        find(".bracket-final .bracket-placeholder").length === 2, "The Canon semifinals feed an undecided final");
+  button("world-show-groups");
   const winners = checkFinalGroups(4, 1);
   check(get("world-count").textContent === "24 of 27 played" && get("world-stage").textContent === "Semifinals" &&
-        get("world-round").hidden && get("world-groups-finish").hidden &&
+        !get("world-round").hidden && get("world-groups-finish").hidden &&
         [...find("#world-matchup .cup-house")].every(team => winners.has(team.textContent)),
         "The Canon group stage stops at a semifinal between group winners");
   await confirm("world-finish");
-  check(get("world-stage").textContent.includes("champion") && find(".world-result").length === 3 &&
-        get("world-next").hidden, "Finishing a World Cup shows its champion and all three knockout scores");
+  check(get("world-stage").textContent.includes("champion") && find(".bracket-score").length === 6 &&
+        get("world-next").hidden && !get("world-bracket").hidden, "Finish cup reveals the champion and all three knockout scores");
+  checkCompletedBracket(winners);
+  button("world-show-groups");
   checkFinalGroups(4, 1);
-  for (const round of find("#world-results details")) round.open = true;
+  button("world-show-bracket");
   await fit(320);
   await fit(1280);
-  await confirm("close-world");
+  button("world-new");
+  find('#world-confirm [value="cancel"]')[0].click();
+  check(!get("world-progress").hidden && find(".bracket-score").length === 6,
+        "Cancelling a new World Cup preserves the completed bracket");
+  await confirm("world-new");
+  check(!get("world-setup").hidden && !find(".bracket-game").length, "Confirmed restart clears the old bracket");
   await navigate("teams");
   check(!saved().disabled && house().disabled, "Closing the World Cup keeps the House Cup lock");
   await navigate("cups");
@@ -2074,15 +2119,51 @@ async function checkWorldCupSetup() {
   find('#world-confirm [value="cancel"]')[0].click();
   check(get("world-count").textContent === "1 of 127 played", "Cancelling Finish group stage preserves the first fixture");
   await confirm("world-groups-finish");
+  button("world-show-groups");
   const qualifiers = checkFinalGroups(16, 2);
   check(get("world-count").textContent === "96 of 127 played" && get("world-stage").textContent === "Round of 32" &&
         [...find("#world-matchup .cup-house")].every(team => qualifiers.has(team.textContent)) &&
         get("world-next-group").disabled, "FIFA keeps every group available at the start of the round of 32");
   button("world-prev-group");
+  button("world-show-bracket");
+  check(find("#bracket-rounds button").length === 5 && !get("bracket-pages").hidden &&
+        find(".bracket-game[aria-current]")[0].dataset.fixture === "97" && !find(".bracket-score").length,
+        "The 32-team bracket starts with the first knockout fixture and no early scores");
+  button("bracket-next");
+  check(find(".bracket-game")[0].dataset.fixture === "101" && get("world-count").textContent === "96 of 127 played",
+        "Paging through the opening round leaves the tournament unchanged");
+  button("bracket-prev");
+  await fit(320);
+  check([...find(".bracket-column")].filter(col => col.clientWidth).length === 1,
+        "A phone shows the selected knockout round");
+  await fit(1280);
   await send("world-next");
+  const winner = find(".bracket-game .winner .cup-house")[0].textContent;
+  check(find('[data-fixture="113"] .cup-house')[0].textContent === winner &&
+        find('[data-fixture="113"] .bracket-placeholder').length === 1 &&
+        find(".bracket-game[aria-current]")[0].dataset.fixture === "98",
+        "A single result fills one place in the next round and leaves the other undecided");
+  button("world-show-groups");
   check(get("world-group").value === "15" && find("#world-standings .qualified").length === 2,
         "Playing a knockout fixture preserves the selected final table");
-  await confirm("close-world");
+  button("world-round");
+  check(get("world-confirm-note").textContent.includes("15 matches"), "Finish round counts only the unplayed fixtures");
+  find('#world-confirm [value="cancel"]')[0].click();
+  check(get("world-count").textContent === "97 of 127 played", "Cancelling Finish round preserves progress");
+  for (const [played, stage] of [[112, "Round of 16"], [120, "Quarterfinals"], [124, "Semifinals"], [126, "Final"]]) {
+    await confirm("world-round");
+    check(get("world-count").textContent === played + " of 127 played" && get("world-stage").textContent === stage &&
+          !get("world-bracket").hidden && find(".bracket-game[aria-current]")[0].dataset.fixture === String(played + 1),
+          "Finish round stops before " + stage + " and follows the next fixture");
+  }
+  check(get("world-round").hidden && get("world-finish").hidden && get("world-next").textContent === "Simulate final",
+        "The final has a single simulation control");
+  await send("world-next");
+  checkCompletedBracket(qualifiers);
+  await fit(320);
+  await fit(768);
+  await fit(1280);
+  await confirm("world-new");
   button("show-house");
   button("close-cup");
   await send("confirm-discard");

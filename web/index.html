@@ -14,7 +14,8 @@
   <link rel="stylesheet" href="css/team-files.css?v=9">
   <link rel="stylesheet" href="css/navigation.css?v=10">
   <link rel="stylesheet" href="css/cups.css?v=6">
-  <link rel="stylesheet" href="css/world-cup.css?v=2">
+  <link rel="stylesheet" href="css/world-cup.css?v=3">
+  <link rel="stylesheet" href="css/bracket.css">
   <script defer src="js/playback.js?v=4"></script>
   <!-- Version changed assets so cached visits use the scripts for this page. -->
   <script defer src="js/identity.js?v=7"></script>
@@ -25,7 +26,8 @@
   <script defer src="js/navigation.js?v=13"></script>
   <script defer src="js/cup-files.js?v=2"></script>
   <script defer src="js/cups.js?v=9"></script>
-  <script defer src="js/world-cup.js?v=3"></script>
+  <script defer src="js/bracket.js"></script>
+  <script defer src="js/world-cup.js?v=4"></script>
   <script defer src="js/app.js?v=17"></script>
 </head>
 <body>
@@ -216,6 +218,7 @@
           <div class="wrap world-match" id="world-live" hidden>
             <h3 id="world-stage" tabindex="-1"></h3>
             <div id="world-matchup" role="status"></div>
+            <p id="world-record-summary" hidden></p>
             <div class="world-actions">
               <button id="world-next">Simulate next</button>
               <button id="world-round" aria-haspopup="dialog">Finish group</button>
@@ -223,6 +226,7 @@
               <button id="world-finish" aria-haspopup="dialog">Finish cup</button>
             </div>
             <p id="world-last" role="status"></p>
+            <button id="world-new" aria-haspopup="dialog" hidden>New World Cup</button>
           </div>
         </div>
         <div class="wrap content">
@@ -288,7 +292,25 @@
             </div>
           </div>
           <div id="world-progress" hidden>
-            <div class="world-group-nav">
+            <div class="world-stage-nav" id="world-stage-nav" hidden>
+              <div role="group" aria-label="Tournament stage">
+                <button id="world-show-bracket" aria-pressed="true" aria-controls="world-bracket">Knockouts</button>
+                <button id="world-show-groups" aria-pressed="false" aria-controls="world-tables">Group stage</button>
+              </div>
+            </div>
+            <section id="world-bracket" aria-label="Knockout bracket" hidden>
+              <div class="bracket-nav">
+                <div id="bracket-rounds" role="group" aria-label="View knockout round"></div>
+                <div id="bracket-pages" role="group" aria-label="More matches in this round" hidden>
+                  <button id="bracket-prev" aria-label="Previous matches">‹</button>
+                  <span id="bracket-range" role="status"></span>
+                  <button id="bracket-next" aria-label="Next matches">›</button>
+                </div>
+              </div>
+              <div id="bracket-tree"></div>
+            </section>
+            <div id="world-tables">
+            <div class="world-group-nav" id="world-group-nav">
               <div role="group" aria-label="Browse groups">
                 <button id="world-prev-group" aria-label="Previous group">‹</button>
                 <select id="world-group" aria-label="View group"></select>
@@ -320,7 +342,7 @@
                 <ol id="world-schedule"></ol>
               </section>
             </div>
-            <div id="world-results"></div>
+            </div>
             <div class="cup-actions">
               <p id="world-lock-note"></p>
               <button id="close-world" aria-haspopup="dialog">Abandon cup</button>

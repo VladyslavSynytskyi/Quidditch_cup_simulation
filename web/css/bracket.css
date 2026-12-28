@@ -1,0 +1,133 @@
+.world-stage-nav, .world-stage-nav > div, .bracket-nav, #bracket-rounds, #bracket-pages {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .45rem;
+}
+.world-stage-nav { margin-bottom: 1rem; }
+#world-stage-nav button[aria-pressed=true], #bracket-rounds button[aria-pressed=true] {
+  background: #145748;
+  color: #fff;
+}
+.bracket-nav { justify-content: space-between; }
+#bracket-rounds, #bracket-pages { margin-bottom: 1rem; }
+#bracket-rounds button, #bracket-pages button {
+  background: #fffef9;
+  border: 1px solid #d5dacd;
+  font-size: .83rem;
+  padding: .5rem .75rem;
+}
+#bracket-pages button { padding: .12rem .75rem; font: 1.65rem Georgia, serif; }
+#bracket-range { font-size: .85rem; color: var(--muted); min-width: 9rem; text-align: center; }
+#bracket-tree {
+  --arm: 1.25rem;
+  --line: 2px solid #b5c3b4;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  column-gap: calc(2 * var(--arm));
+}
+.bracket-column { display: flex; flex-direction: column; }
+.bracket-column h3 {
+  font-size: 1.35rem;
+  text-align: center;
+  padding: .55rem;
+  border-bottom: 2px solid #d9dccf;
+}
+.bracket-column.selected h3 { border-color: #bf923e; }
+.bracket-column ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  flex: 1;
+  display: grid;
+  grid-auto-rows: 1fr;
+}
+.bracket-column li {
+  position: relative;
+  padding: .55rem 0;
+  display: flex;
+  align-items: center;
+}
+/* Each pair of slots shares a vertical line to the next round's midpoint. */
+.bracket-column:not(:last-child) li::after, .bracket-column:not(:first-child) li::before {
+  content: "";
+  position: absolute;
+  width: var(--arm);
+  top: 50%;
+  border-top: var(--line);
+}
+.bracket-column:not(:first-child) li::before { right: 100%; }
+.bracket-column:not(:last-child) li::after {
+  left: 100%;
+  height: 50%;
+  border-right: var(--line);
+  box-sizing: border-box;
+}
+.bracket-column:not(:last-child) li:nth-child(even)::after {
+  top: 0;
+  border-top: 0;
+  border-bottom: var(--line);
+}
+.bracket-game { width: 100%; }
+.bracket-label, .bracket-team {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: .38rem .9rem;
+  gap: .5rem;
+}
+.bracket-label {
+  background: #e7ece3;
+  color: #49645c;
+  font-weight: 600;
+  font-size: .77rem;
+}
+.bracket-game[aria-current] { border-color: #cca04a; box-shadow: 0 0 0 1px #cca04a; }
+.bracket-game[aria-current] .bracket-label { background: #f9e3ac; color: #66410f; }
+.bracket-team { font-size: .92rem; min-height: 2.45rem; line-height: 1.25; }
+.bracket-team + .bracket-team { border-top: 1px solid var(--rule); }
+.bracket-team .cup-house { overflow-wrap: anywhere; }
+.bracket-team .badge { width: 22px; }
+.bracket-score { flex: none; font-size: 1rem; }
+.bracket-team.winner { background: #e3f3e7; color: #125240; font-weight: 650; }
+.winner-mark { font-weight: 700; margin-left: auto; }
+.bracket-placeholder { font-size: .87rem; color: #60736c; font-style: italic; }
+.bracket-final .bracket-label { background: #16483f; color: #fff6db; }
+.bracket-final .winner { background: #fbefca; color: #69430f; }
+
+#world-live.champion #world-stage {
+  font: normal 1.4rem Georgia, serif;
+  margin-top: .55rem;
+  color: #ffdfa3;
+}
+#world-live.champion #world-stage::before {
+  content: "";
+  display: block;
+  height: 3.2rem;
+  margin-bottom: .35rem;
+  background: url("../assets/cup.svg") center / contain no-repeat;
+}
+#world-live.champion #world-matchup { margin: .55rem 0; }
+#world-live.champion .cup-house { font-size: clamp(2rem, 4vw, 3.2rem); gap: .9rem; }
+#world-live.champion .badge { width: 66px; }
+#world-live #world-record-summary { color: #f6d794; font-weight: 600; }
+#world-live.champion #world-last { margin: .35rem 0 1rem; }
+
+@media (min-width: 800px) {
+  #bracket-rounds:not(:has(button:nth-child(4))) { display: none; }
+  #bracket-tree:not(:has(.bracket-column:nth-child(3))) { max-width: 48rem; margin: auto; }
+}
+@media (max-width: 799px) {
+  .bracket-column:not(.selected), #bracket-tree li::after, #bracket-tree li::before { display: none; }
+  .bracket-column h3 { display: none; }
+  .bracket-column li { padding: .35rem 0; }
+  #bracket-rounds { width: 100%; }
+  #bracket-rounds button { flex: 1 1 auto; }
+  #bracket-pages { width: 100%; justify-content: space-between; }
+}
+@media (max-width: 540px) {
+  #world-stage-nav > div { width: 100%; }
+  #world-stage-nav button { flex: 1; padding-inline: .5rem; }
+  #bracket-rounds button { padding: .55rem .4rem; }
+}

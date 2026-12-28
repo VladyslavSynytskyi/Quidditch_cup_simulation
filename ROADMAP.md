@@ -14,7 +14,7 @@ match first, so the development phase numbers differ from the original ones.
 | 3. Visual foundation | In place | Keep Exhibition, Teams and Cups usable across screen sizes. |
 | 4. Match simulator | Exhibition and House Cup playback, including restored replays | Support timed World Cup games and knockouts. |
 | 5. Team manager | Both cup setup screens support private and linked lineups with independent locks | Offer the same choices during World Cup file imports. |
-| 6. Tournament interface | House Cup complete, World Cup setup, group standings and simulation available | Add a knockout bracket, playback and World Cup files. |
+| 6. Tournament interface | House Cup complete, World Cup playable through the knockout bracket and final | Add World Cup playback and files. |
 | 7. Visual polish | Partial | The pitch, shields and theme exist. Add tournament presentation and final accessibility polish. |
 | 8. Testing and release | Partial | Python tests, browser checks and a static ZIP exist. Verify the hosted build and publish when approved. |
 
@@ -227,7 +227,7 @@ no clock limit. The Snitch catcher advances on a tied score.
   standings, tie-break statistics and qualification places. Distinguish
   provisional positions from confirmed qualifiers. Advance one fixture,
   one group or the entire group stage.
-- [ ] **5. Play the knockouts.** Connect the bracket to the engine's actual
+- [x] **5. Play the knockouts.** Connect the bracket to the engine's actual
   pairings and winners. Support round-by-round progress, finishing the cup,
   the champion view and starting over with confirmation.
 - [ ] **6. Watch and replay fixtures.** Reuse the match viewer. Keep results
@@ -296,6 +296,19 @@ Browser tests compared records with fixture scores across all groups in
 a 16-country Canon cup and a 64-country FIFA cup. They also checked
 qualification counts, cancellation, stopping before the first knockout
 match and the tie-break view at 320, 768 and 1280 pixels.
+
+#### Commit 5 verification
+
+The bracket follows the next fixture and fills later rounds as teams
+advance. Phones show one round at a time. Larger draws use pages of four
+matches. The champion view keeps the final score, record, bracket and
+group tables available until the visitor confirms a new cup.
+
+All 97 Python tests passed. Chrome, Edge and Firefox each passed 497
+integration checks and 25 playback checks and loaded all 242 packaged badges.
+Browser tests traced all 31 knockout winners in a 64-country FIFA cup
+and all three in a 16-country Canon cup. They also checked paging,
+partial pairings, round boundaries, champion records and cancelling a restart.
 
 Done when all sizes and both rulesets complete in the browser, including
 timed group games, tie-breaks and replays, with the same results as Python
