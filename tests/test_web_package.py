@@ -93,7 +93,7 @@ from web.python.bridge import MatchSetup
 
 session = WorldCupSession(MatchSetup())
 random.seed(123)
-cup = json.loads(session.command_json('{"action": "start", "size": 16, "rules": "cannon"}'))
+cup = json.loads(session.command_json('{"action": "start", "size": 16, "rules": "canon"}'))
 print(session.command_json(json.dumps(dict(action="finish-cup", cupId=cup["cupId"],
                                           fixtureNumber=1, confirmed=True))))
 """

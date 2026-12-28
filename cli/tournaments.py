@@ -102,7 +102,7 @@ def round_robin_group(group_names, teams_dict):
     return ranked_names(cup.rounds[0].standings)[:2]
 
 
-def cannon_group(group_names, teams_dict):
+def canon_group(group_names, teams_dict):
     cup = Tournament({name: teams_dict[name] for name in group_names}, fifa_style=False)
     _play_group(cup)
     return cup.champion, cup.rounds[0].standings[cup.champion]

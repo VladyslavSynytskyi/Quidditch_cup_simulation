@@ -36,7 +36,7 @@ function createWorldCupView(send, edit) {
     const groups = size / 4;
     const matches = groups * (fifa ? 8 : 7) - 1;
     get("world-format").textContent = size + " countries · " + matches + " matches";
-    get("world-title").textContent = draft || cup ? "World Cup · " + (fifa ? "FIFA" : "Cannon") : "World Cup";
+    get("world-title").textContent = draft || cup ? "World Cup · " + (fifa ? "FIFA" : "Canon") : "World Cup";
   }
 
   setup.onchange = updateFormat;

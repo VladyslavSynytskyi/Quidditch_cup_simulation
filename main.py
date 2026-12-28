@@ -167,13 +167,13 @@ def main():
             if number_of_teams == 4:
                 tournament_4_teams()
             else:
-                style = input("Do you want to run the group stage in FIFA style or Cannon style? (fifa/cannon): ").strip().lower()
+                style = input("Do you want to run the group stage in FIFA style or Canon style? (fifa/canon): ").strip().lower()
                 if style == "fifa":
                     run_tournament(number_of_teams, True)
-                elif style == "cannon":
+                elif style == "canon":
                     run_tournament(number_of_teams, False)
                 else: 
-                    print("Invalid input. Please enter 'fifa' or 'cannon'.")
+                    print("Invalid input. Please enter 'fifa' or 'canon'.")
                     continue
 
         elif choice == "0":

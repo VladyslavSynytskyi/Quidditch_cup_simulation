@@ -25,7 +25,7 @@ class WorldCupSession:
         return json.dumps(self._command(request))
 
     def _setup(self, size, rules, mode, *, roster_factory=random_roster):
-        if type(size) is not int or rules not in ("fifa", "cannon") or mode not in ("mine", "temporary"):
+        if type(size) is not int or rules not in ("fifa", "canon") or mode not in ("mine", "temporary"):
             raise ValueError("Choose a World Cup size, ruleset and lineup mode.")
         names = {self.country_ids[name]: name for name in draw_world_cup(size)}
         if self.lineups:

@@ -51,7 +51,7 @@ highlight filter and directory search in the current session.
 1. Open [**Cups**](http://127.0.0.1:8000/web/#cups) and choose **World Cup**.
    You can switch between both cups without losing either draw or match results.
 2. Select 16, 32 or 64 countries. **FIFA** sends the top two from each
-   group into the knockouts. **Cannon** advances group winners only and
+   group into the knockouts. **Canon** advances group winners only and
    limits group games to 240 minutes. Expand the rules for bonuses and tie-breaks.
 3. Choose **Use My Teams** or **Temporary teams**, then **Draw groups**.
    Countries are selected by continent with population weighting.
@@ -356,6 +356,9 @@ To simulate a Hogwarts House Cup, follow these steps.
 2. Enter `4` when asked for the number of teams.
 3. Watch the simulated matches and view the standings.
 
+For a World Cup, enter `16`, `32` or `64` teams, then type `fifa` or
+`canon` to choose the group stage rules.
+
 ## Package the browser preview
 
 Run this command from the repository root to build a ZIP for a static host.
@@ -482,7 +485,7 @@ uses the checked-in assets and needs no download.
 ```python
 from engine.tournaments import Tournament
 
-cup = Tournament.world_cup(16, fifa_style=False)  # Cannon rules
+cup = Tournament.world_cup(16, fifa_style=False)  # Canon rules
 first_match = cup.simulate_next()
 cup.simulate_round()        # Finish the current group
 cup.simulate_group_stage()  # Stop before the first knockout match
@@ -500,7 +503,7 @@ not rerun any matches.
 
 The World Cup screen requests a draft with `type: "world-cup"`,
 `action: "setup"`, a `size` of
-16, 32 or 64, `rules` set to `"fifa"` or `"cannon"` and a lineup `mode`.
+16, 32 or 64, `rules` set to `"fifa"` or `"canon"` and a lineup `mode`.
 The response lists groups of four country IDs and lineups in draw order.
 Normal play uses fresh randomness for the weighted draw, skills and games.
 

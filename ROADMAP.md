@@ -196,15 +196,15 @@ and how ties are settled before they start.
 | Rules | Group matches | Qualification | First knockout round |
 | --- | --- | --- | --- |
 | FIFA | Play until the Snitch is caught. A win earns 1 point and a draw earns ½. | Top two per group | Winners play runners-up from the neighbouring group. |
-| Cannon | Group games have a 240-minute limit. A win earns 2 points plus a margin bonus. A draw earns 1. | Group winners only | Rank winners across groups and pair high seeds with low seeds. |
+| Canon | Group games have a 240-minute limit. A win earns 2 points plus a margin bonus. A draw earns 1. | Group winners only | Rank winners across groups and pair high seeds with low seeds. |
 
-Cannon awards an extra 1, 3 or 5 points for a winning margin strictly
-above 50, 100 or 150 respectively. After points, Cannon ranks teams by
+Canon awards an extra 1, 3 or 5 points for a winning margin strictly
+above 50, 100 or 150 respectively. After points, Canon ranks teams by
 most catches, then least total catching time. Both formats then use score
 difference, points scored and original draw order. Knockout games have
 no clock limit. The Snitch catcher advances on a tied score.
 
-| Countries | Groups | FIFA fixtures | Cannon fixtures |
+| Countries | Groups | FIFA fixtures | Canon fixtures |
 | --- | --- | --- | --- |
 | 16 | 4 | 31 | 27 |
 | 32 | 8 | 63 | 55 |
@@ -255,7 +255,7 @@ Each timing covers one 64-country draw through the final in an already
 running worker. The three headless browsers ran concurrently. Times exclude
 startup and screen rendering. Sizes measure the final JSON summary in UTF-8.
 
-| Browser | FIFA (127 fixtures) | Cannon (111 fixtures) |
+| Browser | FIFA (127 fixtures) | Canon (111 fixtures) |
 | --- | --- | --- |
 | Chrome | 235 ms, 21,404 bytes | 126 ms, 22,501 bytes |
 | Edge | 313 ms, 21,666 bytes | 115 ms, 22,266 bytes |
@@ -281,7 +281,7 @@ All 96 Python tests passed. Chrome, Edge and Firefox each passed 456
 integration checks and 25 playback checks and loaded all 242 badges from
 the packaged site. Tests covered all six fixture counts, 64 countries at
 320, 768 and 1280 pixels, shared edits, simultaneous locks and completing a
-27-match Cannon cup while the House Cup remained active.
+27-match Canon cup while the House Cup remained active.
 
 Done when all sizes and both rulesets complete in the browser, including
 timed group games, tie-breaks and replays, with the same results as Python

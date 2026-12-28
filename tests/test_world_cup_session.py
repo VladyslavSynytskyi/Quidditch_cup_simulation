@@ -20,7 +20,7 @@ class WorldCupSessionTests(unittest.TestCase):
     def test_all_formats_match_native_play_and_keep_recordings_separate(self):
         exhibition = self.fixture.setup_json()
         for size in (16, 32, 64):
-            for rules in ("fifa", "cannon"):
+            for rules in ("fifa", "canon"):
                 with self.subTest(size=size, rules=rules):
                     random.seed(123)
                     native = Tournament.world_cup(size, fifa_style=rules == "fifa")
@@ -31,7 +31,7 @@ class WorldCupSessionTests(unittest.TestCase):
                     cup = self.send("start", size=size, rules=rules)
                     cup_id = cup["cupId"]
                     self.assertEqual(cup["nextFixture"]["fixtureNumber"], 1)
-                    self.assertEqual(cup["groupTimeLimit"], 240 if rules == "cannon" else None)
+                    self.assertEqual(cup["groupTimeLimit"], 240 if rules == "canon" else None)
                     lineups = self.send("lineups", cupId=cup_id)["lineups"]
                     self.assertEqual([self.fixture.catalogue[row["id"]].name for row in lineups],
                                      list(native.teams))
@@ -81,14 +81,14 @@ class WorldCupSessionTests(unittest.TestCase):
         self.assertFalse(self.fixture.rosters)
 
     def draft(self, mode="mine", **fields):
-        return self.send("setup", size=16, rules="cannon", mode=mode, **fields)
+        return self.send("setup", size=16, rules="canon", mode=mode, **fields)
 
     def save(self, *teams):
         self.fixture.import_teams_json(json.dumps({"teams": teams, "collectionOnly": True}))
 
     def test_draw_survives_edits_and_kickoff_without_rerolling(self):
         for size in (16, 32, 64):
-            for rules in ("fifa", "cannon"):
+            for rules in ("fifa", "canon"):
                 with self.subTest(size=size, rules=rules):
                     random.seed(123)
                     native = Tournament.world_cup(size, fifa_style=rules == "fifa")
@@ -190,7 +190,7 @@ class WorldCupSessionTests(unittest.TestCase):
             self.send("redraw", **fields)
         fresh = self.send("redraw", **fields, confirmed=True)
         self.assertNotEqual(fresh["cupId"], draft["cupId"])
-        self.assertEqual((fresh["size"], fresh["rules"], fresh["mode"]), (16, "cannon", "mine"))
+        self.assertEqual((fresh["size"], fresh["rules"], fresh["mode"]), (16, "canon", "mine"))
         self.assertFalse(self.fixture.cup_links)
         with self.assertRaises(ValueError):
             self.send("start", **fields)
@@ -248,10 +248,10 @@ class WorldCupSessionTests(unittest.TestCase):
         self.save(slot)
 
     def test_invalid_or_stale_commands_cannot_advance_or_replace_a_cup(self):
-        for size, rules in [(4, "fifa"), (16.0, "cannon"), (16, "other")]:
+        for size, rules in [(4, "fifa"), (16.0, "canon"), (16, "other")]:
             with self.assertRaises(ValueError):
                 self.send("start", size=size, rules=rules)
-        cup = self.send("start", size=16, rules="cannon")
+        cup = self.send("start", size=16, rules="canon")
         state = random.getstate()
         for action, number in [("simulate-next", True), ("simulate-round", 2), ("recording", 1),
                                ("finish-cup", 1), ("discard", 1), ("unknown", 1)]:
@@ -262,7 +262,7 @@ class WorldCupSessionTests(unittest.TestCase):
         self.assertEqual(self.send("status"), cup)
         self.assertEqual(random.getstate(), state)
         self.send("discard", cupId=cup["cupId"], confirmed=True)
-        new = self.send("start", size=16, rules="cannon")
+        new = self.send("start", size=16, rules="canon")
         with self.assertRaises(ValueError):
             self.send("simulate-next", cupId=cup["cupId"], fixtureNumber=1)
         knockout = self.send("simulate-groups", cupId=new["cupId"], fixtureNumber=1)

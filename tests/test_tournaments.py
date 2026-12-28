@@ -5,6 +5,7 @@ from itertools import combinations
 from pathlib import Path
 from unittest.mock import patch
 
+import main
 import tournaments
 from engine.simulation import simulate_match_detailed
 from models import create_random_team
@@ -68,7 +69,14 @@ class TournamentTests(unittest.TestCase):
         self.assertEqual(qualifiers, ["B", "A"])
         self.assertIn("B (2.0 pts, 20 diff, 450 for, 430 conceded)", self.output.getvalue())
 
-    def test_cannon_margin_bonuses_and_four_hour_limit(self):
+    def test_cli_offers_and_accepts_canon_rules(self):
+        with patch("builtins.input", side_effect=["9", "16", "Canon", "0"]) as prompts, \
+                patch("main.run_tournament") as play:
+            main.main()
+        self.assertIn("fifa/canon", prompts.call_args_list[2].args[0])
+        play.assert_called_once_with(16, False)
+
+    def test_canon_margin_bonuses_and_four_hour_limit(self):
         for margin, bonus in [(50, 0), (60, 1), (100, 1), (110, 3), (150, 3), (160, 5)]:
             with self.subTest(margin=margin):
                 def play(a, b, limit):
@@ -78,12 +86,12 @@ class TournamentTests(unittest.TestCase):
                     return 0, 0, None, limit
 
                 with scripted_match(play):
-                    winner, stats = tournaments.cannon_group(self.names, self.teams)
+                    winner, stats = tournaments.canon_group(self.names, self.teams)
                 self.assertEqual(winner, "A")
                 self.assertEqual(stats["points"], 2 + bonus + 2)  # One win and two draws
                 self.assertEqual(stats["diff"], margin)
 
-    def test_cannon_ties_favor_more_catches_then_shorter_catching_time(self):
+    def test_canon_ties_favor_more_catches_then_shorter_catching_time(self):
         def play(a, b, limit):
             if (a.name, b.name) == ("A", "B"):
                 return 150, 150, "A", 90
@@ -92,7 +100,7 @@ class TournamentTests(unittest.TestCase):
             return 0, 0, None, limit
 
         with scripted_match(play):
-            winner, stats = tournaments.cannon_group(self.names, self.teams)
+            winner, stats = tournaments.canon_group(self.names, self.teams)
         self.assertEqual(winner, "C")
         self.assertEqual(stats["snitches caught"], 1)
         self.assertEqual(stats["total snitch catching time"], 60)
@@ -101,7 +109,7 @@ class TournamentTests(unittest.TestCase):
         pairs = tournaments.build_split_bracket_pairs(["A", "B", "C", "D"], ["a", "b", "c", "d"])
         self.assertEqual(pairs, [("A", "b"), ("C", "d"), ("B", "a"), ("D", "c")])
 
-    def test_cannon_bracket_matches_highest_seeds_with_lowest(self):
+    def test_canon_bracket_matches_highest_seeds_with_lowest(self):
         standings = {
             rank: {"points": 9 - rank, "snitches caught": 1, "total snitch catching time": 50,
                    "diff": 0, "scored": 150}

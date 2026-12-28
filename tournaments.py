@@ -2,7 +2,7 @@
 
 from cli.matches import simulate_match
 from cli.tournaments import (
-    cannon_group,
+    canon_group,
     display_bracket,
     display_groups,
     display_teams,

@@ -1888,9 +1888,9 @@ async function checkWorldCupSetup() {
   get("world-rules").open = true;
   await fit(320);
   await fit(1280);
-  for (const [size, fifa, cannon] of [[16, 31, 27], [32, 63, 55], [64, 127, 111]]) {
+  for (const [size, fifa, canon] of [[16, 31, 27], [32, 63, 55], [64, 127, 111]]) {
     option("size", size);
-    for (const [rules, total] of [["fifa", fifa], ["cannon", cannon]]) {
+    for (const [rules, total] of [["fifa", fifa], ["canon", canon]]) {
       option("rules", rules);
       check(get("world-format").textContent === size + " countries · " + total + " matches",
             size + "-country " + rules + " setup previews the correct match count");
@@ -1898,6 +1898,8 @@ async function checkWorldCupSetup() {
   }
   option("mode", "temporary");
   await send("draw-world");
+  check(find('#world-setup [value="canon"]')[0].labels[0].querySelector("strong").textContent === "Canon" &&
+        get("world-title").textContent === "World Cup · Canon", "Canon rules keep the same name from setup to draw");
   check(rows().length === 64 && find(".world-group").length === 16 && find(".world-country .player").length === 448 &&
         app.contentDocument.activeElement === get("world-review-title"), "The 64-country draw shows 16 groups and all 448 players");
   rows()[0].open = true;
@@ -1965,7 +1967,7 @@ async function checkWorldCupSetup() {
   await send("start-world");
   await send("world-next");
   check(get("world-count").textContent === "1 of 27 played" && find(".world-result").length === 1,
-        "The Cannon draw advances one fixture from kickoff");
+        "The Canon draw advances one fixture from kickoff");
   await navigate("teams");
   check(saved().disabled && saved().textContent.includes("World Cup") && house().disabled && house().textContent.includes("House Cup"),
         "Both cups lock their own saved teams simultaneously");
@@ -1987,7 +1989,7 @@ async function checkWorldCupSetup() {
 
 async function checkWorldCupDraft(send, badge) {
   const type = "world-cup";
-  const initial = await send({ type, action: "setup", mode: "mine", size: 16, rules: "cannon" });
+  const initial = await send({ type, action: "setup", mode: "mine", size: 16, rules: "canon" });
   const draft = await send({ type, action: "redraw", cupId: initial.cupId, confirmed: true });
   const request = { type, cupId: draft.cupId };
   const [first, second, third] = draft.lineups;
@@ -2027,7 +2029,7 @@ async function checkWorldCupDraft(send, badge) {
 
 async function checkWorldCupWorker(send) {
   for (const size of [16, 32, 64]) {
-    for (const rules of ["fifa", "cannon"]) {
+    for (const rules of ["fifa", "canon"]) {
       const label = size + "-country " + rules + " World Cup";
       const groups = size / 4;
       const places = rules === "fifa" ? 2 : 1;

@@ -131,7 +131,7 @@ def update_standings(table, result, fifa_style):
             if fifa_style:
                 stats["points"] += 1
             else:
-                # Cannon bonuses apply only when the margin exceeds each threshold.
+                # Canon bonuses apply only when the margin exceeds each threshold.
                 stats["points"] += 2
                 for threshold, bonus in ((150, 5), (100, 3), (50, 1)):
                     if margin > threshold:
