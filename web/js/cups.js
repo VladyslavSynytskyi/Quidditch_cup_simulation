@@ -9,6 +9,10 @@ function createCupView(send, edit) {
   const stage = get("cup-stage");
   const start = get("start-cup");
   const simulate = get("simulate-next");
+  const watch = get("watch-next");
+  const viewer = get("cup-viewer");
+  const player = createCupPlayer(finishWatched);
+  const back = get("back-to-cup");
   const choices = new Map();
   let houses = [];
   let draft;
@@ -17,6 +21,7 @@ function createCupView(send, edit) {
 
   function request(action, fields = {}) {
     if (get("cups-view").inert) return;
+    if (!viewer.hidden && action !== "finish-watched") return;
     get("cup-error").hidden = true;
     send({ type: "cup", action, cupId: cup?.cupId ?? draft?.cupId, ...fields });
   }
@@ -184,7 +189,7 @@ function createCupView(send, edit) {
     } else {
       matchup.replaceChildren(houseLabel(champion));
     }
-    simulate.hidden = !next;
+    watch.hidden = simulate.hidden = !next;
     get("close-cup").textContent = next ? "Abandon cup" : "Close cup";
     get("cup-lock-note").textContent = lockedIds.length
       ? "Linked houses stay locked in Teams and Exhibition until the cup ends."
@@ -221,12 +226,44 @@ function createCupView(send, edit) {
       }));
     }
     renderDashboard();
+    if (data.action === "finish-watched") {
+      back.disabled = false;
+      if (!get("cups-view").hidden) back.focus({ preventScroll: true });
+      return;
+    }
     if (get("cups-view").hidden) return;
     if (starting) window.scrollTo(0, 0);
     (cup.nextFixture ? simulate : get("cup-matchup")).focus({ preventScroll: true });
   }
 
+  function showMatch({ recording, fixtureNumber }) {
+    viewer.hidden = false;
+    get("cup-banner").hidden = get("close-cup").hidden = true;
+    watch.disabled = simulate.disabled = back.disabled = true;
+    get("watch-title").textContent = "House Cup · Match " + fixtureNumber + " of " + cup.schedule.length;
+    get("cup-schedule").querySelector('[aria-current] .cup-score').textContent = "In play";
+    const teams = [recording.team1, recording.team2].map(name => cup.lineups.find(slot => slot.name === name));
+    player.prepare(teams, cup.lineups);
+    player.play(recording);
+    if (!get("cups-view").hidden) window.scrollTo(0, 0);
+  }
+
+  function finishWatched() {
+    back.disabled = true;
+    request("finish-watched", { fixtureNumber: cup.nextFixture.fixtureNumber });
+  }
+
+  function hideMatch() {
+    player.stop();
+    viewer.hidden = true;
+    get("watch-title").textContent = "";
+    get("cup-banner").hidden = get("close-cup").hidden = false;
+    watch.disabled = simulate.disabled = false;
+    back.textContent = "Back to cup";
+  }
+
   function clearCup() {
+    hideMatch();
     cup = null;
     draft = null;
     dashboard.hidden = stage.hidden = review.hidden = true;
@@ -239,6 +276,7 @@ function createCupView(send, edit) {
   }
 
   function accept(data, catalogue) {
+    if (data.action === "watch-next") return showMatch(data);
     if (data.schedule) return showDashboard(data);
     if (data.action === "discard") clearCup();
     else draft = { cupId: data.cupId, mode: data.mode, lineups: data.lineups };
@@ -258,6 +296,15 @@ function createCupView(send, edit) {
     request("setup", { mode: setup.elements.mode.value, linkedIds });
   });
   start.onclick = () => request("start");
+  watch.onclick = () => {
+    if (cup?.nextFixture) request("watch-next", { fixtureNumber: cup.nextFixture.fixtureNumber });
+  };
+  back.onclick = () => {
+    if (!get("cup-error").hidden) return finishWatched();
+    hideMatch();
+    window.scrollTo(0, 0);
+    (cup.nextFixture ? watch : get("cup-matchup")).focus({ preventScroll: true });
+  };
   simulate.onclick = event => {
     // The worker can reply between the two clicks of a double click.
     if (event.detail <= 1 && cup?.nextFixture) request("simulate-next", { fixtureNumber: cup.nextFixture.fixtureNumber });
@@ -276,13 +323,23 @@ function createCupView(send, edit) {
     if (event.submitter.value === "discard") request("discard", { confirmed: true });
   });
   return {
-    setTeams, accept,
+    setTeams, accept, pause: player.pause, stop: player.stop,
     reset() {
       choices.clear();
       clearCup();
       get("cup-error").hidden = true;
     },
     setBusy(value) { get("cups-view").inert = value; },
-    showError() { get("cup-error").hidden = false; },
+    showError(action) {
+      const error = get("cup-error");
+      error.hidden = false;
+      if (action === "finish-watched") {
+        error.textContent = "Could not record full time. Retry to update the standings.";
+        back.textContent = "Retry full time";
+        back.disabled = false;
+      } else {
+        error.textContent = "Could not update the cup. Check the current fixture and try again.";
+      }
+    },
   };
 }

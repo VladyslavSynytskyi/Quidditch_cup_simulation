@@ -25,8 +25,36 @@ function playerList(team) {
   return list;
 }
 
-function createMatchView(setBusy) {
-  const get = id => document.getElementById(id);
+// Build the second player before Exhibition receives any teams or recordings.
+// Each instance keeps its own clock, filters, report and accessible control IDs.
+function createCupPlayer(onFinish) {
+  const viewer = document.getElementById("cup-viewer");
+  const prefix = "cup-game-";
+  const copy = document.getElementById("exhibition-view").cloneNode(true);
+  for (const node of copy.querySelectorAll(".change-team, .file-actions, #selection-error")) node.remove();
+  const back = element("button", "", "Back to cup");
+  back.id = "back-to-cup";
+  const actions = copy.querySelector("#actions");
+  actions.replaceChildren();
+  for (const attr of ["id", "aria-controls", "aria-labelledby"]) {
+    for (const node of copy.querySelectorAll("[" + attr + "]")) {
+      node.setAttribute(attr, prefix + node.getAttribute(attr));
+    }
+  }
+  actions.append(back);
+  const title = element("h2", "watch-title");
+  title.id = "watch-title";
+  copy.querySelector(".pitch").prepend(title);
+  viewer.append(...copy.children);
+  return createMatchView(playing => {
+    if (!playing) onFinish();
+  }, prefix);
+}
+
+function createMatchView(setPlaying, prefix = "") {
+  const get = id => document.getElementById(prefix + id);
+  const exhibition = !prefix;
+  const page = document.getElementById(exhibition ? "exhibition-view" : "cups-view");
   const views = get("views").querySelectorAll("button");
   const filter = get("filter");
   const playback = new MatchPlayback(showFrame, finish);
@@ -36,8 +64,8 @@ function createMatchView(setBusy) {
 
   function showView(id) {
     for (const button of views) {
-      const panel = get(button.getAttribute("aria-controls"));
-      panel.hidden = panel.id !== id;
+      const panel = document.getElementById(button.getAttribute("aria-controls"));
+      panel.hidden = panel.id !== prefix + id;
       button.setAttribute("aria-pressed", String(!panel.hidden));
     }
     if (id === "overview") followHighlights();
@@ -47,13 +75,16 @@ function createMatchView(setBusy) {
     const card = element("article", "card roster " + side);
     const heading = element("div", "card-heading");
     const average = team.players.reduce((sum, p) => sum + p.skill, 0) / team.players.length;
-    const edit = element("button", "edit-lineup", "Edit lineup");
-    edit.dataset.side = side;
-    edit.setAttribute("aria-label", "Edit lineup for " + team.name);
-    edit.setAttribute("aria-haspopup", "dialog");
-    edit.setAttribute("aria-controls", "lineup-editor");
     heading.append(element("h3", "team-name", team.name),
-      element("span", "average", "Avg. skill " + average.toFixed(1)), edit);
+      element("span", "average", "Avg. skill " + average.toFixed(1)));
+    if (exhibition) {
+      const edit = element("button", "edit-lineup", "Edit lineup");
+      edit.dataset.side = side;
+      edit.setAttribute("aria-label", "Edit lineup for " + team.name);
+      edit.setAttribute("aria-haspopup", "dialog");
+      edit.setAttribute("aria-controls", "lineup-editor");
+      heading.append(edit);
+    }
     card.append(heading, playerList(team));
     return card;
   }
@@ -67,22 +98,34 @@ function createMatchView(setBusy) {
     showBadge(get(side + "-badge"), identity);
   }
 
-  function prepare([home, away], catalogue) {
+  function clear() {
     playback.stop();
     currentMatch = null;
     seekers.clear();
+    for (const id of ["home", "away", "phase", "score", "outcome", "rosters", "stats", "events", "factors"]) {
+      get(id).replaceChildren();
+    }
+    for (const id of ["home-badge", "away-badge"]) {
+      const badge = get(id);
+      badge.onerror = null;
+      badge.removeAttribute("src");
+    }
+  }
+
+  function prepare([home, away], catalogue) {
+    clear();
     showTeam("home", home, catalogue);
     showTeam("away", away, catalogue);
-    get("phase").textContent = "Exhibition match";
+    get("phase").textContent = exhibition ? "Exhibition match" : "";
     get("score").textContent = "vs";
     get("score").classList.add("versus");
     get("outcome").hidden = true;
-    get("outcome").textContent = "";
-    for (const id of ["stats", "events", "factors"]) get(id).replaceChildren();
     get("actions").hidden = false;
     get("playback").hidden = true;
-    get("replay").hidden = true;
-    get("simulate").querySelector("b").textContent = "Simulate match";
+    if (exhibition) {
+      get("replay").hidden = true;
+      get("simulate").querySelector("b").textContent = "Simulate match";
+    }
     get("rosters").replaceChildren(roster(home, "home"), roster(away, "away"));
     get("views").hidden = true;
     showView("lineups");
@@ -169,7 +212,7 @@ function createMatchView(setBusy) {
 
   function play(match, replay = false) {
     // Keep the fixture locked even when paused or watching a recording.
-    setBusy(true);
+    setPlaying(true);
     replaying = replay;
     get("actions").hidden = true;
     get("playback").hidden = false;
@@ -180,8 +223,8 @@ function createMatchView(setBusy) {
     renderConditions(match.random_factors);
     showView("overview");
     playback.start(match);
-    // The worker may finish after the visitor has switched to Teams.
-    if (get("exhibition-view").hidden) playback.setPaused(true);
+    // The worker may finish after the visitor has switched pages.
+    if (page.hidden) playback.setPaused(true);
     else get("pause").focus({ preventScroll: true });
   }
 
@@ -233,8 +276,7 @@ function createMatchView(setBusy) {
     const moveFocus = get("playback").contains(document.activeElement);
     get("playback").hidden = true;
     get("actions").hidden = false;
-    get("replay").hidden = false;
-    setBusy(false);
+    if (exhibition) get("replay").hidden = false;
     const { team1, team2, team1_score: left, team2_score: right } = match;
     get("phase").textContent = "Full time · " + match.duration + " min";
     get("score").textContent = left + " – " + right;
@@ -250,10 +292,11 @@ function createMatchView(setBusy) {
     }
     get("outcome").textContent = result;
     get("outcome").hidden = false;
-    get("simulate").querySelector("b").textContent = "Rematch";
+    if (exhibition) get("simulate").querySelector("b").textContent = "Rematch";
     renderStats(match);
     renderEvents();
-    if (moveFocus) get("replay").focus({ preventScroll: true });
+    setPlaying(false);
+    if (moveFocus && exhibition) get("replay").focus({ preventScroll: true });
   }
 
   get("pause").addEventListener("click", () => playback.togglePause());
@@ -264,13 +307,12 @@ function createMatchView(setBusy) {
     }
   });
   get("skip").addEventListener("click", () => playback.finish());
-  get("replay").addEventListener("click", () => play(currentMatch, true));
+  if (exhibition) get("replay").addEventListener("click", () => play(currentMatch, true));
   filter.addEventListener("change", () => {
     if (playback.match) get("outcome").textContent = describePlay(currentMatch.events.at(-1));
     renderEvents();
   });
   window.addEventListener("resize", followHighlights);
-  views.forEach(button => button.addEventListener("click", () => showView(button.getAttribute("aria-controls"))));
-  get("rules").addEventListener("click", () => get("rules-dialog").showModal());
-  return { prepare, play, pause: () => playback.setPaused(true), stop: () => playback.stop() };
+  views.forEach(button => button.addEventListener("click", () => showView(button.getAttribute("aria-controls").slice(prefix.length))));
+  return { prepare, play, pause: () => playback.setPaused(true), stop: clear };
 }

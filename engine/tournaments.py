@@ -239,12 +239,24 @@ class Tournament:
 
     def simulate_next(self) -> MatchResult:
         """Play exactly one fixture, scheduling the next round when necessary."""
+        result = self.generate_next_result()
+        self.record_result(result)
+        return result
+
+    def generate_next_result(self) -> MatchResult:
+        """Simulate a fixture without advancing the table during playback."""
         current = self.current_round
         if current is None:
             raise RuntimeError("Tournament is already complete.")
         a, b = current.next_fixture
         limit = 240 if self.stage == "groups" and not self.fifa_style else None
-        result = simulate_match_detailed(self.teams[a], self.teams[b], limit)
+        return simulate_match_detailed(self.teams[a], self.teams[b], limit)
+
+    def record_result(self, result: MatchResult):
+        """Apply an engine result once, in schedule order."""
+        current = self.current_round
+        if current is None or current.next_fixture != (result.team1, result.team2):
+            raise ValueError("Result does not match the next scheduled fixture.")
         if current.standings is not None:
             update_standings(current.standings, result, self.fifa_style)
         current.results.append(result)
@@ -252,7 +264,6 @@ class Tournament:
             self._index += 1
             if self._index == len(self.rounds):
                 self._advance(current)
-        return result
 
     def _advance(self, finished):
         if finished.standings is not None:

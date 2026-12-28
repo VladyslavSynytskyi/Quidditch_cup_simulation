@@ -264,3 +264,41 @@ class HouseCupSessionTests(unittest.TestCase):
                     self.command(action, cupId=cup_id, fixtureNumber=number)
         self.assertEqual(self.command("status"), cup)
         self.assertEqual(random.getstate(), state)
+
+    def test_watching_holds_scores_and_locks_until_full_time(self):
+        self.save_houses(1)
+        cup_id = self.command("setup", mode="mine", linkedIds=IDS[:1])["cupId"]
+        before = self.command("start", cupId=cup_id)
+        for number in range(1, 7):
+            request = dict(cupId=cup_id, fixtureNumber=number)
+            if number in (2, 4):
+                before = self.command("simulate-next", **request)
+                continue
+            with self.assertRaises(ValueError):
+                self.command("finish-watched", **request)
+            watched = self.command("watch-next", **request)
+            state = random.getstate()
+            self.assertEqual(self.command("status"), before)
+            self.assertIsNone(self.session.cup.champion)
+            self.assertEqual(len(self.session.cup.rounds[0].results), number - 1)
+            with self.assertRaises(ValueError):
+                self.fixture.remove_team_json(json.dumps(dict(id=IDS[0])))
+            for action in ("watch-next", "simulate-next", "recording", "discard"):
+                with self.subTest(action=action, number=number), self.assertRaises(ValueError):
+                    self.command(action, **request, confirmed=True)
+            for invalid in (dict(cupId=cup_id, fixtureNumber=number + 1),
+                            dict(cupId=cup_id + 1, fixtureNumber=number)):
+                with self.assertRaises(ValueError):
+                    self.command("finish-watched", **invalid)
+            self.assertEqual(self.command("status"), before)
+            after = self.command("finish-watched", **request)
+            self.assertEqual(self.command("recording", **request), watched)
+            self.assertEqual(after["schedule"][number - 1]["score"], watched["recording"]["events"][-1]["score"])
+            self.assertEqual(after["lockedIds"], IDS[:1] if number < 6 else [])
+            with self.assertRaises(ValueError):
+                self.command("finish-watched", **request)
+            self.assertEqual(self.command("status"), after)
+            self.assertEqual(random.getstate(), state)
+            before = after
+        self.assertEqual(after["champion"], after["standings"][0]["name"])
+        self.fixture.remove_team_json(json.dumps(dict(id=IDS[0])))

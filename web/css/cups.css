@@ -85,13 +85,26 @@ label.house-choice { cursor: pointer; color: #145748; font-weight: 600; }
 #cup-matchup .cup-house:first-child:not(:only-child) { flex-direction: row-reverse; }
 #cup-matchup .badge { width: 76px; filter: drop-shadow(0 5px 5px #00181255); }
 .cup-vs { font: italic 2rem Georgia, serif; color: var(--gold); }
-#simulate-next {
+#cup-controls { display: flex; justify-content: center; gap: .75rem; }
+#cup-controls button { padding: .75rem 1.25rem; }
+#watch-next, #back-to-cup {
   background: linear-gradient(#ffe1a0, #e6b961);
   border: 1px solid #fbe2a3;
   box-shadow: 0 4px 12px #041e214d, inset 0 0 0 2px #ad843840;
-  padding: .75rem 1.5rem;
 }
-#simulate-next:hover { filter: brightness(1.08); }
+#watch-next span { margin-right: .4rem; font-size: .82em; }
+#watch-next:hover, #back-to-cup:hover { filter: brightness(1.08); }
+.watch-title {
+  padding-top: 1.1rem;
+  font: 600 .8rem system-ui, sans-serif;
+  color: #ffdfa3;
+  text-transform: uppercase;
+  letter-spacing: .16em;
+}
+#cup-viewer .fixture { padding-top: 1rem; min-height: 285px; }
+#cup-viewer .content { padding-bottom: 0; }
+#cup-viewer .match-outcome { overflow-wrap: anywhere; }
+#cup-viewer .roster .card-heading { display: flex; }
 #cup-last { margin: .85rem 0 0; color: #fff3d4; font-size: .9rem; }
 .cup-columns { display: grid; grid-template-columns: 1.1fr 1fr; gap: 1.2rem; }
 .cup-columns h2 { font-size: 1.45rem; }
@@ -153,6 +166,7 @@ label.house-choice { cursor: pointer; color: #145748; font-weight: 600; }
   #reset-cup { padding-inline: .55rem; font-size: .83rem; }
 }
 @media (max-width: 640px) {
+  #cup-controls button { padding: .72rem .8rem; font-size: .9rem; }
   #cup-matchup { gap: .6rem; }
   #cup-matchup .cup-house, #cup-matchup .cup-house:first-child:not(:only-child) {
     flex-direction: column; width: 39%; font-size: clamp(1.23rem, 5vw, 1.6rem); gap: .5rem;

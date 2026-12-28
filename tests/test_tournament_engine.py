@@ -114,6 +114,24 @@ class TournamentEngineTests(unittest.TestCase):
         self.assertEqual(cup.simulate_remaining(), champion)
         self.assertEqual(random.getstate(), state)
 
+    def test_deferred_results_match_immediate_play_without_double_counting(self):
+        cup = Tournament.house_cup()
+        reference = Tournament(cup.teams)
+        initial = random.getstate()
+        reference.simulate_remaining()
+        final = random.getstate()
+        random.setstate(initial)
+        for expected in reference.rounds[0].results:
+            snapshot = cup.to_dict()
+            result = cup.generate_next_result()
+            self.assertEqual(result, expected)
+            self.assertEqual(cup.to_dict(), snapshot)
+            cup.record_result(result)
+            with self.assertRaises(ValueError):
+                cup.record_result(result)
+        self.assertEqual(random.getstate(), final)
+        self.assertEqual(cup.to_dict(), reference.to_dict())
+
     def test_invalid_world_cup_size_is_rejected_before_the_draw(self):
         state = random.getstate()
         with self.assertRaises(ValueError):

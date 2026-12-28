@@ -66,8 +66,16 @@ exhibition, but their lineups and badges stay locked in every view until
 the tournament ends. Finish any exhibition or replay involving a linked
 house before kickoff. Unrelated teams remain editable.
 
-Select **Simulate next** to play one fixture at a time. Each house plays
-the other three once. A win earns one point and a draw earns half a point.
+Choose how to play each fixture.
+
+- **Watch next** opens the match in Cups. Adjust the speed, filter highlights
+  or use **Next highlight** to step through the action. Switching to Teams
+  or Exhibition pauses the match. Select **Resume** when you return.
+  The schedule and standings record the result at full time or when you
+  choose **Skip to end**. Review the report, then select **Back to cup**.
+- **Simulate next** gives you the result and updated standings immediately.
+
+Each house plays the other three once. A win earns one point and a draw earns half a point.
 Ties in the standings are broken by score difference, then total points
 scored, then the original house order. **View cup lineups** shows the
 original players and badges even after the sixth game unlocks the teams.
@@ -313,8 +321,10 @@ and look for **All checks passed**.
   team file checks create clubs, rename and remove teams, play, export and
   reload the embedded simulator. They import the unchanged file and play
   again. The test page simulates file dialogs and holds the export in memory.
-  It leaves your own simulator tab and Downloads folder untouched. A separate
-  worker checks linked and temporary House Cup lineups, shared edits, badges
+  It leaves your own simulator tab and Downloads folder untouched. The
+  House Cup checks switch between two paused matches, skip a fixture to
+  full time and watch the final through to the champion announcement.
+  A separate worker checks linked and temporary lineups, shared edits, badges
   and locks. It runs all six fixtures and checks the table, champion and
   recordings.
 

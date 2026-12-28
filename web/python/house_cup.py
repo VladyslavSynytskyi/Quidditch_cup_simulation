@@ -21,6 +21,7 @@ class HouseCupSession:
         self.private = {}
         self.frozen = None
         self.cup = None
+        self.pending = None
 
     def command_json(self, payload):
         request = json.loads(payload)
@@ -39,6 +40,8 @@ class HouseCupSession:
         cup_id = request.get("cupId")
         if type(cup_id) is not int or cup_id != self.cup_id:
             raise ValueError("This request belongs to a different cup.")
+        if self.pending is not None and action not in ("finish-watched", "lineups"):
+            raise ValueError("Finish watching the current match first.")
         if action == "discard":
             if self.cup and self.cup.next_fixture and request.get("confirmed") is not True:
                 raise ValueError("Confirm before abandoning a live cup.")
@@ -55,7 +58,7 @@ class HouseCupSession:
             raise ValueError("Start the cup before playing a fixture.")
         if action == "lineups":
             return {"cupId": cup_id, "mode": self.mode, "lineups": self.frozen}
-        if action not in ("simulate-next", "recording"):
+        if action not in ("simulate-next", "watch-next", "finish-watched", "recording"):
             raise ValueError("Lineups are fixed after kickoff.")
         number = request.get("fixtureNumber")
         if type(number) is not int or number < 1:
@@ -67,7 +70,17 @@ class HouseCupSession:
             return {"cupId": cup_id, "fixtureNumber": number, "recording": results[number - 1].to_dict()}
         if not self.cup.next_fixture or number != len(results) + 1:
             raise ValueError("Only the next scheduled fixture can be played.")
-        self.cup.simulate_next()
+        if action == "watch-next":
+            self.pending = self.cup.generate_next_result()
+            return {"cupId": cup_id, "fixtureNumber": number, "recording": self.pending.to_dict()}
+        if action == "finish-watched":
+            if self.pending is None:
+                raise ValueError("There is no match awaiting full time.")
+            # Only commit the original recording held by the worker.
+            self.cup.record_result(self.pending)
+            self.pending = None
+        else:
+            self.cup.simulate_next()
         if not self.cup.next_fixture:
             self.fixture.cup_locked = False
             self.fixture.cup_links.clear()

@@ -1372,6 +1372,128 @@ async function checkCupDashboard() {
   check(!savedHouse().disabled, "Playing a private cup leaves same-name saved houses editable");
 }
 
+async function checkWatchedCup() {
+  const game = id => get("cup-game-" + id);
+  const tab = id => find('#cup-game-views [aria-controls="cup-game-' + id + '"]')[0].click();
+  const progress = count => get("cup-progress").textContent.startsWith(count + " of ");
+  const table = () => get("cup-standings").textContent;
+  const savedHouse = () => find('#directory [data-id="house:gryffindor"] button')[0];
+  const matchReport = () => ["phase", "outcome", "score", "events", "stats"].map(id => game(id).textContent).join("|");
+  async function watch(number) {
+    const before = table();
+    get("watch-next").click();
+    get("watch-next").click();
+    get("simulate-next").click();
+    await waitFor(() => !get("cup-viewer").hidden && !game("playback").hidden, "watched fixture " + number);
+    check(table() === before && progress(number - 1) && game("score").textContent === "0 – 0" &&
+          !find("#cup-game-events .event").length && get("watch-next").disabled && get("simulate-next").disabled &&
+          find("#cup-schedule [aria-current] .cup-score")[0].textContent === "In play",
+          "Watching fixture " + number + " keeps its result out of the scoreboard, schedule and standings");
+  }
+  async function checkFinish(number) {
+    await waitFor(() => progress(number) && !get("back-to-cup").disabled, "the recorded full-time result");
+    const score = find("#cup-schedule .cup-score")[number - 1].textContent;
+    check(game("score").textContent === score && game("phase").textContent.startsWith("Full time") &&
+          find("#cup-game-events .snitch_caught").length === 1 &&
+          find("#cup-game-events .snitch_caught .event-score")[0].textContent === score &&
+          !get("cup-viewer").textContent.includes("Rematch"),
+          "Watched game " + number + " records its full-time score once and offers no rematch");
+    get("back-to-cup").click();
+    check(get("cup-viewer").hidden && !get("cup-banner").hidden && progress(number) &&
+          !game("events").children.length && !game("rosters").children.length && !game("away-badge").hasAttribute("src"),
+          "Returning to the dashboard clears the viewer and preserves game " + number);
+  }
+  await navigate("cups");
+  get("close-cup").click();
+  get("confirm-discard").click();
+  await waitFor(() => !get("cup-setup").hidden, "a new linked cup");
+  find('#cup-setup [value="mine"]')[0].click();
+  get("prepare-cup").click();
+  await waitFor(() => !get("cup-review").hidden, "linked cup lineups");
+  find('#cup-lineups [data-id="house:slytherin"] .cup-edit')[0].click();
+  get("player-name-6").value = "Cup seeker";
+  get("change-badge").click();
+  find('#badge-options [data-id="country:KOR"]')[0].click();
+  get("save-lineup").click();
+  await waitFor(() => !get("lineup-editor").open, "an independent cup badge");
+  get("start-cup").click();
+  await waitFor(() => !get("cup-dashboard").hidden, "the mixed tournament");
+  await navigate("exhibition");
+  await play();
+  select("speed", "0.5");
+  const exhibition = report();
+  await navigate("cups");
+  await watch(1);
+  const ids = [...find("[id]")].map(node => node.id);
+  check(new Set(ids).size === ids.length && game("speed").value === "1" &&
+        !find("#cup-viewer .file-actions, #cup-viewer .change-team, #cup-viewer .edit-lineup").length,
+        "Cup playback has independent controls and read-only teams");
+  select("cup-game-speed", "2");
+  await navigate("teams");
+  check(savedHouse().disabled && game("phase").textContent.startsWith("Paused"),
+        "Leaving a watched fixture pauses it with shared locks intact");
+  const paused = matchReport();
+  await navigate("exhibition");
+  check(report() === exhibition && get("speed").value === "0.5" && get("pause").textContent.includes("Resume"),
+        "The paused exhibition retains its own score, speed and clock");
+  get("skip").click();
+  const finished = report();
+  await navigate("cups");
+  check(matchReport() === paused && game("speed").value === "2" && game("pause").textContent.includes("Resume"),
+        "Returning to Cups keeps the exact playback position and offers Resume");
+  tab("conditions");
+  check(!game("conditions").hidden && find("#cup-game-factors dd").length > 0, "A watched game shows its conditions");
+  tab("lineups");
+  check(!game("lineups").hidden && game("rosters").textContent.includes("Cup seeker") &&
+        game("away-badge").src.endsWith("KOR.svg"), "The viewer uses the frozen cup players and badge");
+  tab("overview");
+  for (const width of [320, 768, 1280]) {
+    app.width = width;
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    check(app.contentDocument.documentElement.scrollWidth <= app.clientWidth && game("skip").getClientRects().length,
+          "Watched playback controls fit at " + width + "px");
+  }
+  game("pause").click();
+  check(game("phase").textContent.startsWith("Live"), "Resume continues the watched game");
+  game("pause").click();
+  select("cup-game-filter", "points");
+  game("next").click();
+  check(find("#cup-game-events .event-score").length === 1 && find("#cup-game-stats .stat").length === 5,
+        "Next highlight follows the cup filter and updates the statistics");
+  select("cup-game-filter", "all");
+  game("skip").click();
+  game("skip").click();
+  await checkFinish(1);
+
+  for (let number = 2; number <= 5; number++) {
+    get("simulate-next").click();
+    await waitFor(() => progress(number), "simulated game " + number);
+  }
+  const beforeFinal = table();
+  await watch(6);
+  await navigate("teams");
+  check(savedHouse().disabled && table() === beforeFinal && progress(5) && !get("cup-title").textContent.includes("champion"),
+        "A paused final keeps the champion hidden and all shared houses locked");
+  await navigate("cups");
+  // Drive the real playback clock through its natural ending without waiting for match minutes.
+  const win = app.contentWindow;
+  const original = win.setTimeout;
+  try {
+    win.setTimeout = (fn, delay, ...args) => original.call(win, fn, delay === 125 ? 0 : delay, ...args);
+    select("cup-game-speed", "8");
+    game("pause").click();
+    await checkFinish(6);
+  } finally {
+    win.setTimeout = original;
+  }
+  check(get("watch-next").hidden && get("cup-matchup").textContent === find("#cup-standings tr")[0].cells[1].textContent,
+        "Natural full time reveals the champion and closes the schedule");
+  await navigate("teams");
+  check(!savedHouse().disabled, "The watched final releases the linked house");
+  await navigate("exhibition");
+  check(report() === finished && !get("replay").hidden, "The finished exhibition recording survives the whole cup");
+}
+
 async function checkHouseCupWorker() {
   // Exercise the complete tournament independently of the setup screen.
   const worker = new Worker("../web/js/worker.js?v=9", { type: "module" });
@@ -1553,6 +1675,7 @@ async function run() {
   await checkSessionRoundTrip();
   await checkCupSetup();
   await checkCupDashboard();
+  await checkWatchedCup();
   await checkHouseCupWorker();
   results.textContent += "\nAll checks passed.";
   results.dataset.state = "passed";

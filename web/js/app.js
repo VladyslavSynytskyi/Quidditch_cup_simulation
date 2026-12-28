@@ -17,7 +17,6 @@ let timer;
 let catalogue, fixture;
 let playing = false;
 const matchView = createMatchView(setPlaying);
-const navigationView = createNavigation(matchView.pause, entry => editor.openDirectory(entry));
 
 function requestUpdate(request, label) {
   setBusy(true);
@@ -27,6 +26,7 @@ function requestUpdate(request, label) {
 const teamFiles = createTeamFiles(request => requestUpdate(request, "Import"));
 const editor = createLineupEditor(request => requestUpdate(request, "Lineup update"));
 const cupView = createCupView(request => requestUpdate(request, "House Cup"), editor.openCup);
+const navigationView = createNavigation(matchView.pause, cupView.pause, entry => editor.openDirectory(entry));
 const picker = createTeamPicker(ids => {
   document.getElementById("selection-error").hidden = true;
   requestUpdate({ type: "select", ids }, "Team selection");
@@ -64,6 +64,7 @@ function fail(check, explanation, canRetry = true) {
   worker?.terminate();
   worker = null;
   matchView.stop();
+  cupView.stop();
   statusHeading.textContent = matchPage.hidden ? "Startup interrupted" : "Match interrupted";
   matchPage.hidden = true;
   startup.hidden = false;
@@ -186,7 +187,7 @@ function start() {
           clearTimeout(timer);
           setBusy(false);
           if (document.getElementById("lineup-editor").open) editor.showError();
-          else cupView.showError();
+          else cupView.showError(data.action);
         } else if (data.phase === "import") {
           clearTimeout(timer);
           setBusy(false);
@@ -219,5 +220,6 @@ simulate.addEventListener("click", () => {
   worker.postMessage({ type: "simulate" });
 });
 
+document.getElementById("rules").addEventListener("click", () => document.getElementById("rules-dialog").showModal());
 retry.addEventListener("click", start);
 start();

@@ -1,6 +1,6 @@
 "use strict";
 
-function createNavigation(pauseMatch, editTeam) {
+function createNavigation(pauseMatch, pauseCup, editTeam) {
   const get = id => document.getElementById(id);
   const links = get("main-nav").querySelectorAll("a");
   const directory = get("teams-view");
@@ -44,6 +44,7 @@ function createNavigation(pauseMatch, editTeam) {
     if (!catalogue) return; // Startup will read the latest URL when the worker is ready.
     const active = location.hash === "#teams" ? directory : location.hash === "#cups" ? cups : exhibition;
     if (active !== exhibition) pauseMatch();
+    if (active !== cups) pauseCup();
     const modal = document.querySelector("dialog[open]");
     if (modal) {
       // Back and Forward should never discard an open draft.
