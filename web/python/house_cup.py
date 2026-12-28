@@ -108,13 +108,11 @@ class HouseCupSession:
             self.fixture.cup_links.clear()
         return self._summary()
 
-    def _link_options(self, cup, lineups):
+    def _link_options(self, lineups):
+        # Source describes the original kickoff. Every import makes a fresh
+        # choice for each house against the current My Teams collection.
         options = {}
-        if not cup.next_fixture:
-            return options
         for slot in lineups:
-            if slot["source"] != "linked":
-                continue
             key = slot["id"]
             saved = self.fixture.rosters.get(key)
             if self.fixture.locked and key in self.fixture.ids:
@@ -136,7 +134,7 @@ class HouseCupSession:
         data = request.get("snapshot")
         candidate = restore(data, self.fixture.checked_badge)
         lineups = data["lineups"]
-        options = self._link_options(candidate, lineups)
+        options = self._link_options(lineups)
         if request["action"] == "preview":
             return {"preview": {**progress(candidate), "mode": data["mode"],
                                 "lineups": lineups, "linkOptions": options}}
@@ -167,9 +165,11 @@ class HouseCupSession:
         self.mode = data["mode"]
         self.frozen = lineups
         self.private.clear()
-        self.fixture.cup_links = set(links)
         self.fixture.cup_locked = bool(candidate.next_fixture)
-        return {**self._summary(), "mode": self.mode, "lineups": lineups, **changes}
+        # Importing final results can save teams but must never lock them.
+        self.fixture.cup_links = set(links) if self.fixture.cup_locked else set()
+        return {**self._summary(), "mode": self.mode, "lineups": lineups,
+                "selectedIds": sorted(links), **changes}
 
     def _setup(self, request):
         if self.mode is not None:

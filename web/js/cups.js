@@ -256,9 +256,10 @@ function createCupView(send, edit, getFixture) {
       review.hidden = get("cup-format").hidden = true;
       dashboard.hidden = stage.hidden = false;
       get("cup-lineups").replaceChildren();
+      const selected = data.selectedIds ?? lockedIds;
       get("frozen-lineups").replaceChildren(...lineups.map(slot => {
         const card = houseCard(slot);
-        const source = lockedIds.includes(slot.id) ? "From My Teams" : "Cup only";
+        const source = selected.includes(slot.id) ? "From My Teams" : "Cup only";
         card.append(element("span", "house-source", source), playerList(slot));
         return card;
       }));

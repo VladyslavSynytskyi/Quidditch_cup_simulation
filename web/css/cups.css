@@ -29,8 +29,9 @@
 .cup-file-house strong { margin-right: auto; }
 .cup-file-house small { display: block; font-size: .8rem; color: var(--muted); font-weight: 500; }
 .cup-file-house span:not(.badge) { font-size: .83rem; color: var(--muted); white-space: nowrap; flex-shrink: 0; }
-label.cup-file-house, #cup-file-warning { cursor: pointer; }
-label.cup-file-house:hover, .cup-file-house:has(:checked) { background: #eff7f0; }
+.cup-file-house, #cup-file-warning { cursor: pointer; }
+.cup-file-house:has(:disabled) { cursor: default; }
+.cup-file-house:has(:enabled):hover, .cup-file-house:has(:checked) { background: #eff7f0; }
 #cup-files input[type=checkbox] { width: 1.1rem; height: 1.1rem; margin: 0; accent-color: #145748; flex-shrink: 0; }
 #cup-file-warning {
   display: flex;

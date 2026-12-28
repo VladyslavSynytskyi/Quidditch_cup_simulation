@@ -1591,7 +1591,8 @@ async function checkTournamentFiles() {
   const dialog = () => get("cup-files");
   const action = () => get("confirm-cup-file");
   const changes = () => get("confirm-cup-replace");
-  const choice = () => find('#cup-file-houses input[value="house:gryffindor"]')[0];
+  const choice = (house = "gryffindor") => find('#cup-file-houses input[value="house:' + house + '"]')[0];
+  const allUnchecked = () => find("#cup-file-houses input").length === 4 && !find("#cup-file-houses :checked").length;
   const dashboard = () => get("cup-dashboard").textContent + get("cup-matchup").textContent;
   const fileOf = data => new File([JSON.stringify(data)], "tournament.json", { type: "application/json" });
   const focused = id => app.contentDocument.activeElement === get(id);
@@ -1703,8 +1704,8 @@ async function checkTournamentFiles() {
   await preview(fileOf(broken));
   check(get("cup-file-error").textContent.includes("badge") && action().disabled, "Invalid PNG data blocks restoration");
   await preview(partial);
-  check(action().disabled && choice() && !choice().checked && !get("cup-file-warning").hidden &&
-        app.contentDocument.activeElement === choice(),
+  check(action().disabled && allUnchecked() && !get("cup-file-warning").hidden &&
+        app.contentDocument.activeElement === find("#cup-file-houses input:enabled")[0],
         "Loading over a cup needs confirmation and keeps links optional");
   changes().click();
   choice().click();
@@ -1730,7 +1731,8 @@ async function checkTournamentFiles() {
   const changed = structuredClone(snapshot);
   changed.lineups[0].badge = "country:KOR";
   await preview(fileOf(changed));
-  check(!choice() && get("cup-file-houses").textContent.includes("in play"), "A running cup protects a different saved lineup");
+  check(allUnchecked() && choice().disabled && !choice("slytherin").disabled &&
+        get("cup-file-houses").textContent.includes("In play"), "A running cup protects a different saved lineup");
   get("cancel-cup-file").click();
   get("finish-cup").click();
   get("confirm-finish").click();
@@ -1750,7 +1752,7 @@ async function checkTournamentFiles() {
   await preview(partial);
   check(find(".cup-file-house").length === 4 && get("cup-file-summary").textContent.includes("3 of 6") &&
         get("cup-file-summary").textContent.includes(snapshot.nextFixture.team1) &&
-        !choice().checked && !action().disabled && dialog().scrollWidth <= dialog().clientWidth,
+        allUnchecked() && !action().disabled && dialog().scrollWidth <= dialog().clientWidth,
         "A phone-sized import preview shows progress, the next match and optional saving");
   choice().click();
   await accept();
@@ -1778,8 +1780,9 @@ async function checkTournamentFiles() {
   await reloadSimulator();
   await navigate("cups");
   await preview(full);
-  check(get("cup-file-summary").textContent.includes(complete.champion) && !find("#cup-file-houses input").length,
-        "A completed file previews its champion without link choices");
+  check(get("cup-file-summary").textContent.includes(complete.champion) && allUnchecked() &&
+        find("#cup-file-houses input:enabled").length === 4,
+        "Completed cups offer every lineup with all save choices unchecked");
   await accept();
   check(get("cup-matchup").textContent === complete.champion && find(".cup-replay").length === 6,
         "The completed cup opens with the champion and six replays");
@@ -1798,6 +1801,19 @@ async function checkTournamentFiles() {
   await waitFor(() => get("cup-viewer").hidden, "return to restored results");
   check(regionLabel() === "House Cup champion" && app.contentDocument.activeElement === find(".cup-replay")[0],
         "Leaving the archived replay restores the champion heading and focus");
+  await preview(full);
+  choice("slytherin").click();
+  changes().click();
+  await accept();
+  check(find("#cup-schedule .cup-replay").length === 6 && get("cup-matchup").textContent === complete.champion &&
+        find('#frozen-lineups [data-id="house:slytherin"] .house-source')[0].textContent === "From My Teams",
+        "Saving a formerly private house from final results preserves the champion and all six replays");
+  await navigate("teams");
+  const saved = house => find('#directory [data-id="house:' + house + '"] button')[0];
+  check(find("#directory li").length === 1 && !saved("slytherin").disabled &&
+        find('#directory [data-id="house:slytherin"] img')[0].src === badge,
+        "A house saved from a completed cup keeps its PNG and is immediately editable");
+  await navigate("cups");
   get("new-cup").click();
   get("confirm-discard").click();
   await waitFor(() => !get("cup-setup").hidden, "a fully temporary cup");
@@ -1812,14 +1828,29 @@ async function checkTournamentFiles() {
       const midway = dashboard();
       const temporary = await save("Private cup", true);
       await preview(temporary);
-      check(!find("#cup-file-houses input").length, "A temporary cup never offers to link or save its private houses");
+      check(allUnchecked() && choice("slytherin").closest("label").textContent.includes("Replace saved lineup") &&
+            choice().closest("label").textContent.includes("Save to My Teams"),
+            "A temporary tournament offers saving and replacement without preselecting any team");
       changes().click();
       await accept();
       check(dashboard() === midway, "Reopening an all-watched temporary cup preserves the exact fixture and table");
+      await preview(temporary);
+      choice().click();
+      choice("slytherin").click();
+      check(action().disabled && get("cup-file-changes").textContent.includes("Slytherin"),
+            "Overwriting a saved house from a temporary tournament needs explicit confirmation");
+      changes().click();
+      await accept();
+      await navigate("teams");
+      check(find("#directory li").length === 2 && saved("gryffindor").disabled && saved("slytherin").disabled &&
+            find('#directory [data-id="house:slytherin"] img')[0].src.endsWith("slytherin.svg"),
+            "Only selected houses are saved or replaced and locked until the cup ends");
+      await navigate("cups");
     }
   }
   await navigate("teams");
-  check(!find("#directory li").length, "Finishing the temporary cup leaves My Teams empty");
+  check(find("#directory li").length === 2 && !saved("gryffindor").disabled && !saved("slytherin").disabled,
+        "Finishing the imported temporary cup releases both selected houses");
   app.width = 1280;
 }
 

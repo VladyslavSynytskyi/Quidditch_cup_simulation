@@ -70,7 +70,7 @@ function createCupFiles(request, getCup, getFixture, crest) {
   }
 
   function links() {
-    return Object.fromEntries([...houses.querySelectorAll("input:checked")].map(check =>
+    return Object.fromEntries([...houses.querySelectorAll("input:enabled:checked")].map(check =>
       [check.value, preview.linkOptions[check.value]]));
   }
 
@@ -86,10 +86,11 @@ function createCupFiles(request, getCup, getFixture, crest) {
     get("cup-file-changes").textContent = changes.join(" ");
     warning.hidden = !changes.length;
     consent.checked = false;
-    note.textContent = Object.keys(choices).length
-      ? "Checked houses will be locked in My Teams and Exhibition until the cup ends."
-      : preview.nextFixture ? "All four lineups will stay private to this cup."
-      : "Open the final standings and all six replays. My Teams stays unchanged.";
+    const count = Object.keys(choices).length;
+    note.textContent = count
+      ? count + " of " + preview.lineups.length + " selected for My Teams. " +
+        (preview.nextFixture ? "Selected houses stay locked until the cup ends." : "This completed cup adds no locks.")
+      : "Unchecked houses stay private to this cup. My Teams stays unchanged.";
     setBusy(false);
   }
 
@@ -97,31 +98,29 @@ function createCupFiles(request, getCup, getFixture, crest) {
     preview = data;
     describe(preview);
     const labels = {
-      link: "Link matching saved lineup",
+      link: preview.nextFixture ? "Link matching saved lineup" : "Use matching saved lineup",
       save: "Save to My Teams",
       replace: "Replace saved lineup",
-      locked: "Cup only · Saved team in play",
+      locked: "In play · Locked",
     };
     for (const [index, row] of preview.standings.entries()) {
       const slot = preview.lineups.find(item => item.name === row.name);
       const choice = preview.linkOptions[slot.id];
-      const selectable = choice && choice !== "locked";
-      const card = element(selectable ? "label" : "div", "cup-file-house");
+      const card = element("label", "cup-file-house");
       const name = element("strong", "", slot.name);
-      name.append(element("small", "", labels[choice] || (preview.nextFixture ? "Cup only" : "Original lineup")));
+      name.append(element("small", "", labels[choice]));
       const points = row.points + (row.points === 1 ? " pt" : " pts");
-      card.append(element("span", "", index + 1), crest(slot), name, element("span", "", points));
-      if (selectable) {
-        const check = document.createElement("input");
-        check.type = "checkbox";
-        check.value = slot.id;
-        card.append(check);
-      }
+      const check = document.createElement("input");
+      check.type = "checkbox";
+      check.value = slot.id;
+      check.checked = false;
+      check.disabled = choice === "locked";
+      card.append(element("span", "", index + 1), crest(slot), name, element("span", "", points), check);
       houses.append(card);
     }
     action.textContent = preview.nextFixture ? "Continue cup" : "Open results";
     reviewChanges();
-    (houses.querySelector("input") || (warning.hidden ? action : consent)).focus({ preventScroll: true });
+    (houses.querySelector("input:enabled") || (warning.hidden ? action : consent)).focus({ preventScroll: true });
     dialog.scrollTop = Math.min(summary.offsetTop, dialog.scrollHeight - dialog.clientHeight);
   }
 

@@ -146,17 +146,18 @@ class TournamentFileTests(unittest.TestCase):
         before = fixture.setup_json()
         preview = command(self.target, "preview", snapshot=data)["preview"]
         links = {IDS[0]: "link", IDS[1]: "replace", IDS[2]: "save"}
-        self.assertEqual(preview["linkOptions"], links)
+        self.assertEqual(preview["linkOptions"], {**links, IDS[3]: "save"})
         fixture.locked = True
         self.assertEqual(command(self.target, "preview", snapshot=data)["preview"]["linkOptions"][IDS[1]], "locked")
         with self.assertRaises(ValueError):
             command(self.target, "restore", snapshot=data, links=links)
         fixture.locked = False
-        for invalid in ({IDS[0]: "replace"}, {IDS[1]: "link"}, {IDS[1]: "save"}, {IDS[3]: "save"}):
+        for invalid in ({IDS[0]: "replace"}, {IDS[1]: "link"}, {IDS[1]: "save"}, {IDS[3]: "replace"}):
             with self.assertRaises(ValueError):
                 command(self.target, "restore", snapshot=data, links=invalid)
         local = command(self.target, "restore", snapshot=data)
         self.assertEqual(local["lockedIds"], [])
+        self.assertEqual(local["selectedIds"], [])
         self.assertEqual(fixture.setup_json(), before)
         self.assertEqual(fixture.house_badges[IDS[1]], IDS[3])
         restored = command(self.target, "restore", snapshot=data, links=links,
@@ -169,12 +170,52 @@ class TournamentFileTests(unittest.TestCase):
             fixture.remove_team_json(json.dumps({"id": IDS[2]}))
         command(self.source, "finish-cup", cupId=key, fixtureNumber=1, confirmed=True)
         complete = command(self.source, "export", cupId=key)["snapshot"]
-        self.assertFalse(command(self.target, "preview", snapshot=complete)["preview"]["linkOptions"])
+        self.assertEqual(command(self.target, "preview", snapshot=complete)["preview"]["linkOptions"],
+                         {**dict.fromkeys(IDS[:3], "link"), IDS[3]: "save"})
         state = fixture.setup_json()
         archive = command(self.target, "restore", snapshot=complete, cupId=restored["cupId"], confirmed=True)
         self.assertEqual(archive["lockedIds"], [])
         self.assertFalse(fixture.cup_locked)
         self.assertEqual(fixture.setup_json(), state)
+
+    def test_import_of_temporary_houses_can_save_replace_or_link_at_any_stage(self):
+        key = start(self.source)
+        command(self.source, "simulate-next", cupId=key, fixtureNumber=1)
+        partial = command(self.source, "export", cupId=key)["snapshot"]
+        command(self.source, "finish-cup", cupId=key, fixtureNumber=2, confirmed=True)
+        complete = command(self.source, "export", cupId=key)["snapshot"]
+        for data in (partial, complete):
+            with self.subTest(completed=len(data["results"])):
+                fixture = MatchSetup()
+                session = HouseCupSession(fixture)
+                teams = copy.deepcopy(data["lineups"][:2])
+                teams[1]["badge"] = "country:KOR"
+                fixture.import_teams_json(json.dumps({"teams": teams}))
+                state = random.getstate()
+                before = fixture.setup_json()
+                options = command(session, "preview", snapshot=data)["preview"]["linkOptions"]
+                self.assertEqual(options, {IDS[0]: "link", IDS[1]: "replace", IDS[2]: "save", IDS[3]: "save"})
+                local = command(session, "restore", snapshot=data)
+                self.assertEqual(fixture.setup_json(), before)
+                self.assertEqual(local["lockedIds"], [])
+                self.assertEqual(fixture.house_badges[IDS[1]], "country:KOR")
+
+                choices = {k: options[k] for k in IDS[:3]}
+                restored = command(session, "restore", snapshot=data, links=choices,
+                                   cupId=local["cupId"], confirmed=True)
+                self.assertEqual(restored["selectedIds"], sorted(choices))
+                self.assertEqual(restored["lockedIds"], sorted(choices) if data["nextFixture"] else [])
+                self.assertEqual(fixture.cup_links, set(restored["lockedIds"]))
+                self.assertEqual(set(fixture.rosters), set(choices))
+                self.assertIsNone(fixture.house_badges[IDS[1]])
+                for slot in data["lineups"][:3]:
+                    self.assertEqual(fixture.rosters[slot["id"]].to_dict()["players"], slot["players"])
+                self.assertEqual(command(session, "export", cupId=restored["cupId"])["snapshot"], data)
+                self.assertEqual(random.getstate(), state)
+                if data["nextFixture"]:
+                    command(session, "finish-cup", cupId=restored["cupId"], fixtureNumber=2, confirmed=True)
+                for key in choices:
+                    fixture.remove_team_json(json.dumps({"id": key}))
 
     def test_bad_files_cannot_replace_live_progress_or_touch_exhibition(self):
         key = start(self.source)

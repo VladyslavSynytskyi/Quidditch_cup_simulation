@@ -113,24 +113,22 @@ intact. Reloading the browser clears the session.
    confirm replacement first. Cancel or choose a different file to keep
    the current cup intact.
 
-**Leave every box unchecked to play with temporary copies.** Even if you
-already have a house with the same name, its saved players and badge stay
-independent. The imported lineups are fixed because the cup has started.
-
-Only houses previously linked to My Teams in an unfinished cup can be
-linked again. The preview shows the available choice for each house.
+**All four house boxes start unchecked on every import.** Unchecked
+lineups stay private to the cup, even when My Teams has a house with the
+same name. You can select any combination of available houses, including
+teams originally created as temporary. This also works for finished cups.
 
 | What the preview shows | What happens if you check the box |
 | --- | --- |
-| **Link matching saved lineup** | Use the identical players and badge already in My Teams. |
 | **Save to My Teams** | Add the file's lineup and badge to My Teams. |
 | **Replace saved lineup** | Overwrite the saved house with the file's copy after confirmation. |
+| **Link matching saved lineup** or **Use matching saved lineup** | Reuse the identical saved players and badge. |
+| **In play · Locked** | The box is disabled. The cup uses its own copy. |
 
-Checked houses stay locked until the cup ends, is abandoned or is
-replaced. An exhibition still in progress keeps its own locks. The preview asks for
-confirmation if a change will update Exhibition and clear its report.
-Houses created as cup-only teams stay private. Opening a finished cup
-leaves My Teams unchanged.
+An unfinished cup locks checked houses until it ends, is abandoned or
+is replaced. A completed cup adds no locks. Its recordings keep the
+original lineups even if you later edit a saved team. The preview asks
+for confirmation if a change will update Exhibition and clear its report.
 
 Import the same file again to restart from that point. A file saved after
 three games resumes at match four. Past games replay exactly, and future
@@ -483,11 +481,11 @@ scores and statistics and rebuilds the standings from completed games.
 Loading and replaying leave the random generator untouched. Future games
 use fresh randomness.
 
-The file's lineups stay private by default. For an unfinished cup, the
-optional `links` object maps previously linked house IDs to the choice
-offered in the preview. Use `link` for an identical saved team, `save` for
-a missing one or `replace` to explicitly overwrite a different unlocked
-lineup. Private houses and completed cups need no changes to My Teams.
+The optional `links` object maps selected house IDs to the choices offered
+in the preview. Use `link` for an identical saved team, `save` for a missing
+one or `replace` to explicitly overwrite a different unlocked lineup.
+Omitted houses stay private. The snapshot preserves the original setup
+mode and lineup sources. Each import makes fresh choices for My Teams.
 
 ## Saving and Loading Teams
 

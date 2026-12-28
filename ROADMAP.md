@@ -13,7 +13,7 @@ match first, so the development phase numbers differ from the original ones.
 | 2. Browser integration | Complete | Keep the static package and Pyodide worker in sync. |
 | 3. Visual foundation | In place | Keep Exhibition, Teams and Cups usable across screen sizes. |
 | 4. Match simulator | Exhibition and House Cup playback, including restored replays | Support timed World Cup games and knockouts. |
-| 5. Team manager | Private and linked houses verified across imports and restarts | Apply the same ownership rules to World Cup teams. |
+| 5. Team manager | Every imported house can be kept private or selected for My Teams | Apply the same ownership rules to World Cup teams. |
 | 6. Tournament interface | House Cup complete in the browser | Add the World Cup. |
 | 7. Visual polish | Partial | The pitch, shields and theme exist. Add tournament presentation and final accessibility polish. |
 | 8. Testing and release | Partial | Python tests, browser checks and a static ZIP exist. Verify the hosted build and publish when approved. |
@@ -126,12 +126,12 @@ automatically.
   standings with all six replays available. Importing the same file again
   lets the visitor start again from that saved point. Never resimulate past
   matches. Future fixtures use fresh randomness.
-- Keep imported private teams private. For a resumable cup, offer to
-  reconnect previously linked houses to identical saved lineups. If a
-  lineup is missing or different, keep the file's copy for this cup unless
-  the visitor explicitly restores it to My Teams. Respect existing locks,
-  confirm replacements and lock reconnected houses until the cup ends.
-  Opening a completed cup needs no changes to My Teams.
+- Start every import with all four houses unchecked. Let the visitor
+  save missing houses, reuse matching teams or confirm replacements
+  regardless of the original setup mode or lineup source. Respect
+  existing locks. Keep unchecked teams private. Lock selected houses
+  only for the remaining matches of an unfinished cup. Completed cups
+  allow saving teams without locking them or changing their recordings.
 - Validate before replacing anything. Check file type and version, four
   distinct houses, legal rosters and images, the six scheduled pairings
   and a continuous sequence of completed results. Check event order, scores
