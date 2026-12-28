@@ -2,6 +2,7 @@ import copy
 import json
 import random
 import unittest
+from itertools import product
 
 from web.python.bridge import MatchSetup, random_roster
 from web.python.house_cup import HOUSES, HouseCupSession
@@ -33,6 +34,35 @@ class TournamentFileTests(unittest.TestCase):
         self.source = HouseCupSession(MatchSetup())
         self.target = HouseCupSession(MatchSetup())
         random.seed(2)
+
+    def test_every_watch_and_simulate_order_survives_a_midpoint_restore(self):
+        # Compare all 64 paths with one uninterrupted cup using the same draws.
+        random.seed(6)
+        key = start(self.source)
+        kickoff = command(self.source, "export", cupId=key)["snapshot"]
+        initial = random.getstate()
+        command(self.source, "finish-cup", cupId=key, fixtureNumber=1, confirmed=True)
+        reference = command(self.source, "export", cupId=key)["snapshot"]
+        final = random.getstate()
+        for choices in product(("watch-next", "simulate-next"), repeat=6):
+            with self.subTest(choices=choices):
+                random.setstate(initial)
+                cup = command(self.target, "restore", snapshot=kickoff)
+                for number, action in enumerate(choices, 1):
+                    fields = dict(cupId=cup["cupId"], fixtureNumber=number)
+                    result = command(self.target, action, **fields)
+                    if action == "watch-next":
+                        self.assertEqual(result["recording"], reference["results"][number - 1])
+                        result = command(self.target, "finish-watched", **fields)
+                    cup = result
+                    if number == 3:
+                        saved = command(self.target, "export", cupId=cup["cupId"])["snapshot"]
+                        cup = command(self.target, "restore", snapshot=saved, cupId=cup["cupId"], confirmed=True)
+                        self.assertEqual(cup["nextFixture"]["fixtureNumber"], 4)
+                for field in ("standings", "champion", "schedule", "nextFixture"):
+                    self.assertEqual(cup[field], reference[field])
+                self.assertEqual(random.getstate(), final)
+                command(self.target, "discard", cupId=cup["cupId"])
 
     def test_round_trip_every_boundary_and_continue_without_rerolling(self):
         key = start(self.source)

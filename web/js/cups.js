@@ -290,6 +290,7 @@ function createCupView(send, edit, getFixture) {
       schedule.querySelector('[aria-current] .cup-score').textContent = "In play";
     }
     get("watch-title").textContent = (replay ? "Replay" : "House Cup") + " · Match " + fixtureNumber + " of " + cup.schedule.length;
+    get("cups-view").setAttribute("aria-labelledby", "watch-title");
     const teams = [recording.team1, recording.team2].map(name => cup.lineups.find(slot => slot.name === name));
     player.prepare(teams, cup.lineups);
     player.play(recording, replay);
@@ -313,6 +314,7 @@ function createCupView(send, edit, getFixture) {
     updateTools();
     activeReplay = null;
     exitReplay.hidden = true;
+    get("cups-view").setAttribute("aria-labelledby", "cup-title");
     get("watch-title").textContent = "";
     get("cup-banner").hidden = false;
     get("close-cup").hidden = !cup?.nextFixture;

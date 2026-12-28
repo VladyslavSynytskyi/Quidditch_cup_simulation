@@ -1,6 +1,6 @@
 # Browser simulator roadmap
 
-**Phase 5, the House Cup, is in progress.** Update the
+**Phase 5 is complete. Phase 6 brings the World Cup to the browser.** Update the
 checklist in the same commit as each completed milestone.
 The original plan grouped work by feature. We built a playable exhibition
 match first, so the development phase numbers differ from the original ones.
@@ -12,9 +12,9 @@ match first, so the development phase numbers differ from the original ones.
 | 1. Engine refactoring | Complete | Keep the CLI and browser on the same Python rules. |
 | 2. Browser integration | Complete | Keep the static package and Pyodide worker in sync. |
 | 3. Visual foundation | In place | Keep Exhibition, Teams and Cups usable across screen sizes. |
-| 4. Match simulator | Browser imports restore completed games and replays | Verify mixed watched and simulated schedules after reload. |
-| 5. Team manager | Import previews offer private, linked and saved lineups | Verify lock release across tournament restarts. |
-| 6. Tournament interface | Play, export and resume a House Cup in the browser | Finish House Cup verification, then add the World Cup. |
+| 4. Match simulator | Exhibition and House Cup playback, including restored replays | Support timed World Cup games and knockouts. |
+| 5. Team manager | Private and linked houses verified across imports and restarts | Apply the same ownership rules to World Cup teams. |
+| 6. Tournament interface | House Cup complete in the browser | Add the World Cup. |
 | 7. Visual polish | Partial | The pitch, shields and theme exist. Add tournament presentation and final accessibility polish. |
 | 8. Testing and release | Partial | Python tests, browser checks and a static ZIP exist. Verify the hosted build and publish when approved. |
 
@@ -23,8 +23,10 @@ and playable exhibition. Phase 3 added team selection, random matchups,
 lineup editing, custom badges, team files and playback integration (`0763ba2`).
 Phase 4 added navigation and My Teams, with shared rosters, selective imports
 and exports, and a tested way to restore a matchup after reloading.
+Phase 5 delivered the four-house round robin with match playback, standings,
+replays and portable tournament files.
 
-## Phase 4 and upcoming phases
+## Development milestones
 
 Estimates are rough development hours, including tests and documentation.
 They assume the current Python engine, browser worker and static hosting model.
@@ -69,7 +71,7 @@ Verified against the static ZIP in Chrome, Edge and Firefox. The browser
 tests import the original export after a reload and play another match
 without editing JSON or opening the CLI.
 
-### 5. House Cup · In progress · 8–12 hours
+### 5. House Cup · Complete
 
 Run a four-house round robin in the existing browser worker. Each house
 plays the other three once. Keep the CLI rules of one point for a win,
@@ -173,15 +175,17 @@ Planned commits
 - [x] **8. Add tournament file controls.** Connect export and import to the
   dashboard and new tournament flow. Include file naming, preview, link
   choices, replacement confirmation and mid-game restrictions.
-- [ ] **9. Verify and document.** Exercise both modes and watched, simulated
+- [x] **9. Verify and document.** Exercise both modes and watched, simulated
   and mixed schedules, including a watched final match. Export, reload,
   import and finish a partial cup. Reopen a completed cup and replay it.
   Check lock release, keyboard focus, mobile layouts and the static ZIP
   in Chrome, Edge and Firefox. Document scoring, team links and cup files.
 
-Done when all six games can be watched or simulated in any combination,
-each result can be replayed, a saved cup can be resumed or reviewed in a
-fresh tab, and the champion agrees with the engine.
+Verified all 64 combinations of watched and simulated fixtures against
+an uninterrupted cup in Python, with a restore after game three. The
+static ZIP passed playback, browser integration and badge checks in Chrome,
+Edge and Firefox. The browser checks covered private and linked imports,
+a watched final after reload, lock release and replaying archived results.
 
 ### 6. World Cup · 8–14 hours
 

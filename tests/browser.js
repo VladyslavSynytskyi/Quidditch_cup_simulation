@@ -1594,6 +1594,23 @@ async function checkTournamentFiles() {
   const choice = () => find('#cup-file-houses input[value="house:gryffindor"]')[0];
   const dashboard = () => get("cup-dashboard").textContent + get("cup-matchup").textContent;
   const fileOf = data => new File([JSON.stringify(data)], "tournament.json", { type: "application/json" });
+  const focused = id => app.contentDocument.activeElement === get(id);
+  const regionLabel = () => get(get("cups-view").getAttribute("aria-labelledby")).textContent;
+  async function watchToEnd(number) {
+    const table = get("cup-standings").textContent;
+    get("watch-next").click();
+    await waitFor(() => !get("cup-viewer").hidden, "watching fixture " + number);
+    check(focused("cup-game-pause") && regionLabel().includes("Match " + number + " of 6") &&
+          get("cup-standings").textContent === table && get("export-cup").disabled,
+          "Watched fixture " + number + " opens at the playback controls with the pre-match table");
+    get("cup-game-skip").click();
+    await waitFor(() => !get("back-to-cup").disabled, "recording fixture " + number);
+    check(focused("back-to-cup") && find("#cup-schedule .cup-score")[number - 1].textContent ===
+          get("cup-game-score").textContent, "Full time records fixture " + number + " and focuses Back to cup");
+    get("back-to-cup").click();
+    check(focused(number === 6 ? "cup-matchup" : "watch-next") && !get("export-cup").disabled &&
+          find(".cup-replay").length === number, "The dashboard offers export and every replay through fixture " + number);
+  }
   async function preview(file) {
     if (!dialog().open) get("import-cup").click();
     chooseFile(get("cup-file"), file);
@@ -1665,7 +1682,8 @@ async function checkTournamentFiles() {
   await waitFor(() => !get("lineup-editor").open, "the private cup lineup");
   get("start-cup").click();
   await waitFor(() => !get("cup-dashboard").hidden, "new cup dashboard");
-  for (let n = 1; n <= 3; n++) {
+  await watchToEnd(1);
+  for (let n = 2; n <= 3; n++) {
     get("simulate-next").click();
     await waitFor(() => find(".cup-replay").length === n, "match " + n);
   }
@@ -1693,6 +1711,22 @@ async function checkTournamentFiles() {
   check(action().disabled && !changes().checked, "Changing a link asks for fresh replacement consent");
   get("cancel-cup-file").click();
   check(dashboard() === before && report() === exhibition, "Rejected and cancelled files preserve the current cup and Exhibition");
+  await preview(partial);
+  changes().click();
+  await accept();
+  check(!find("#rosters .home .edit-lineup")[0].disabled && report() === exhibition &&
+        [...find("#frozen-lineups .house-source")].every(label => label.textContent === "Cup only"),
+        "Importing without links releases the previous cup lock and leaves the exhibition report intact");
+  await navigate("teams");
+  check(!find('#directory [data-id="house:gryffindor"] button')[0].disabled,
+        "A matching saved house stays editable while its private copy plays");
+  await navigate("cups");
+  await preview(partial);
+  choice().click();
+  changes().click();
+  await accept();
+  check(dashboard() === before && report() === exhibition && find("#rosters .home .edit-lineup")[0].disabled,
+        "Opting back into a matching shared house restores its lock without replacing Exhibition");
   const changed = structuredClone(snapshot);
   changed.lineups[0].badge = "country:KOR";
   await preview(fileOf(changed));
@@ -1727,9 +1761,16 @@ async function checkTournamentFiles() {
   check(find("#directory li").length === 1 && find('#directory [data-id="house:gryffindor"] button')[0].disabled,
         "Only the explicitly saved house is added and locked");
   await navigate("cups");
-  get("finish-cup").click();
-  get("confirm-finish").click();
-  await waitFor(() => !get("new-cup").hidden, "finished restored cup");
+  await watchToEnd(4);
+  get("simulate-next").click();
+  await waitFor(() => find(".cup-replay").length === 5, "simulating the fifth game after reload");
+  await watchToEnd(6);
+  check(regionLabel() === "House Cup champion" && get("cup-matchup").textContent ===
+        find("#cup-standings tr")[0].cells[1].textContent, "The restored cup announces the highest-ranked house at full time");
+  await navigate("teams");
+  check(!find('#directory [data-id="house:gryffindor"] button')[0].disabled,
+        "The watched final releases the house saved during import");
+  await navigate("cups");
   const full = await save("Final", true);
   const complete = JSON.parse(await full.text());
   check(JSON.stringify(complete.results.slice(0, 3)) === JSON.stringify(snapshot.results),
@@ -1747,12 +1788,38 @@ async function checkTournamentFiles() {
   await navigate("cups");
   find(".cup-replay")[0].click();
   await waitFor(() => !get("cup-viewer").hidden, "the restored opening fixture");
+  check(regionLabel() === "Replay · Match 1 of 6" && focused("cup-game-pause"),
+        "The replay announces the recorded fixture and focuses its controls");
   get("cup-game-skip").click();
   check(get("cup-game-score").textContent === snapshot.schedule[0].score.join(" – ") &&
         find("#cup-game-events .event").length === snapshot.results[0].events.length,
         "The opening fixture replays from the archived result");
   get("back-to-cup").click();
   await waitFor(() => get("cup-viewer").hidden, "return to restored results");
+  check(regionLabel() === "House Cup champion" && app.contentDocument.activeElement === find(".cup-replay")[0],
+        "Leaving the archived replay restores the champion heading and focus");
+  get("new-cup").click();
+  get("confirm-discard").click();
+  await waitFor(() => !get("cup-setup").hidden, "a fully temporary cup");
+  find('#cup-setup [value="temporary"]')[0].click();
+  get("prepare-cup").click();
+  await waitFor(() => !get("cup-review").hidden, "private lineups");
+  get("start-cup").click();
+  await waitFor(() => !get("cup-dashboard").hidden, "private schedule");
+  for (let number = 1; number <= 6; number++) {
+    await watchToEnd(number);
+    if (number === 3) {
+      const midway = dashboard();
+      const temporary = await save("Private cup", true);
+      await preview(temporary);
+      check(!find("#cup-file-houses input").length, "A temporary cup never offers to link or save its private houses");
+      changes().click();
+      await accept();
+      check(dashboard() === midway, "Reopening an all-watched temporary cup preserves the exact fixture and table");
+    }
+  }
+  await navigate("teams");
+  check(!find("#directory li").length, "Finishing the temporary cup leaves My Teams empty");
   app.width = 1280;
 }
 

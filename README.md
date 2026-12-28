@@ -12,6 +12,7 @@ See the [development roadmap](ROADMAP.md) for completed milestones and upcoming 
 - **Random match factors** – Weather, injuries, crowd support, referee bias, and more influence the outcome of matches.
 - **Match simulation** – Play out a single match with detailed highlights and statistics.
 - **Browser playback** – Watch a custom matchup, step through highlights, replay the recording or start a rematch.
+- **House Cup files** – Save a tournament between games, resume it after a reload or reopen the final standings and replay any game.
 - **Tournament formats** – Run a quick 4-team round robin for Hogwarts houses or a World Cup style event with 16/32/64 teams picked from `world_population.csv`.
 
 ## Getting Started
@@ -77,10 +78,12 @@ Choose how to play each fixture.
 - **Finish cup** simulates all remaining matches and reveals the champion
   after you confirm. It appears when at least two fixtures remain.
 
-Each house plays the other three once. A win earns one point and a draw earns half a point.
-Ties in the standings are broken by score difference, then total points
-scored, then the original house order. **View cup lineups** shows the
-original players and badges even after the sixth game unlocks the teams.
+Each house plays the other three once. A win earns one point, a draw
+earns half a point and a loss earns zero. The highest total after six
+games wins the cup. Ties are settled by score difference, then total
+points scored. Houses still tied keep their original order of Gryffindor,
+Slytherin, Hufflepuff and Ravenclaw. **View cup lineups** shows the original
+players and badges even after the sixth game releases the cup locks.
 
 Use **Replay** beside any completed fixture in the schedule, even before
 the cup ends. A replay uses the original players, badges, conditions and
@@ -110,12 +113,24 @@ intact. Reloading the browser clears the session.
    confirm replacement first. Cancel or choose a different file to keep
    the current cup intact.
 
-All imported lineups stay private by default. For previously linked houses
-in an unfinished cup, you can reconnect an identical lineup, save a missing
-one or confirm replacing a different unlocked lineup. Checked houses stay
-locked until the cup ends. The preview warns you if a change will update
-Exhibition and clear its report. Opening a finished cup leaves My Teams
-unchanged.
+**Leave every box unchecked to play with temporary copies.** Even if you
+already have a house with the same name, its saved players and badge stay
+independent. The imported lineups are fixed because the cup has started.
+
+Only houses previously linked to My Teams in an unfinished cup can be
+linked again. The preview shows the available choice for each house.
+
+| What the preview shows | What happens if you check the box |
+| --- | --- |
+| **Link matching saved lineup** | Use the identical players and badge already in My Teams. |
+| **Save to My Teams** | Add the file's lineup and badge to My Teams. |
+| **Replace saved lineup** | Overwrite the saved house with the file's copy after confirmation. |
+
+Checked houses stay locked until the cup ends, is abandoned or is
+replaced. An exhibition still in progress keeps its own locks. The preview asks for
+confirmation if a change will update Exhibition and clear its report.
+Houses created as cup-only teams stay private. Opening a finished cup
+leaves My Teams unchanged.
 
 Import the same file again to restart from that point. A file saved after
 three games resumes at match four. Past games replay exactly, and future
@@ -340,8 +355,10 @@ access to jsDelivr. They don't need to install Python.
 
 ## Run the tests
 
-From the repository root, run the Python suite, including a match played
-from an isolated copy of the extracted ZIP.
+From the repository root, run the Python suite. It runs the packaged
+engine in isolation and checks all 64 ways to watch or simulate six
+House Cup games. Each combination includes a save and restore after
+game three and must match an uninterrupted cup with the same random draws.
 
 ```bash
 python -m unittest discover -v
@@ -363,9 +380,10 @@ and look for **All checks passed**.
   full time and watch the final through to the champion announcement.
   They also finish a partial cup, replay all six fixtures and verify that
   starting over preserves My Teams and Exhibition. The tournament file
-  checks reload the simulator, resume a partial cup and reopen a completed
-  cup with its original replays. They also check invalid files, cancellation
-  and confirmed replacement of a saved house.
+  checks reload the simulator, finish a mixed schedule with a watched final
+  and reopen a completed cup with its original replays. They also check
+  an entirely temporary cup, importing without links, reconnecting saved
+  houses, lock release, invalid files, cancellation and replacement.
   A separate worker checks linked and temporary lineups, shared edits, badges
   and locks. It runs all six fixtures and checks the table, champion and
   recordings. It also saves a three-match checkpoint with a custom badge,
