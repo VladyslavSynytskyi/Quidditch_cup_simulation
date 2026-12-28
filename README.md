@@ -129,17 +129,22 @@ Files are processed locally. Use **Teams** to manage the collection or
 use the shortcuts beside **Starting lineups** and in the full-time
 **Lineups** tab to work with the current matchup.
 
+Both import previews start with every team checked. Uncheck any teams
+you want to skip, or choose **Clear all** and check just the teams you
+want. **Select all** restores the full selection. The count, lineup
+warnings and side choice update as you go.
+
 | Action | What happens |
 | --- | --- |
-| **Teams → Import** | Add a JSON list to My Teams. For saved names, **Keep existing** is the default. Choose **Replace existing** to overwrite them. An imported name matching a temporary side replaces it with the saved team. |
+| **Teams → Import** | Add the selected teams to My Teams. For saved names, **Keep existing** is the default. Choose **Replace existing** to overwrite only checked matches. An imported name matching a temporary side replaces it with the saved team. |
 | **Teams → Export** | All unlocked saved teams start selected. Uncheck any you want to leave out. |
-| **Exhibition → Import** | Save all teams to My Teams, replacing matching names. Choose a side for one team. For a larger list, the first two teams play. |
+| **Exhibition → Import** | Save the selected teams to My Teams, replacing matching names. Choose home or away for a single selection. With two or more selected, the first two in file order play. |
 | **Exhibition → Export** | Save one or both selected teams to a file, including temporary teams. Exporting alone leaves My Teams unchanged. |
 
 Team files can be up to 64 MB. If a large collection of custom images
 exceeds that limit, export smaller groups. Try the repository's `DenSKo.json`
-or a file saved by the CLI. A file containing a locked participant cannot
-be imported until full time. Cancelling or loading an invalid file leaves
+or a file saved by the CLI. In **Teams**, uncheck locked participants to
+import the others during a match. Cancelling or loading an invalid file leaves
 the matchup and collection intact.
 
 When exporting, enter a file name. **Save as…** opens a dialog to choose

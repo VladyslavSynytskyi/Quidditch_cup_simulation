@@ -54,11 +54,13 @@ function createTeamFiles(send) {
   const file = get("team-file");
   const filename = get("export-name");
   const list = get("file-teams");
+  const toggle = get("toggle-file-teams");
   const action = get("confirm-file");
   const error = get("file-error");
   let teams, catalogue, importing, draft, usePicker;
   const conflict = get("file-conflict");
   let collectionOnly, pendingImport;
+  let selected = [];
   let playing = false;
   let busy = false;
 
@@ -73,11 +75,15 @@ function createTeamFiles(send) {
     get("import-teams").disabled = get("export-teams").disabled = value || playing;
     get("import-collection").disabled = value;
     get("export-collection").disabled = value || !catalogue?.some(e => e.players && !e.locked);
-    conflict.disabled = value;
+    conflict.disabled = toggle.disabled = value;
     file.disabled = get("cancel-file").disabled = get("file-side").disabled = value;
     filename.disabled = value;
     for (const check of list.querySelectorAll("input")) check.disabled = value;
-    action.disabled = value || !draft?.length || draft.some(team => team.existing?.locked);
+    updateAction();
+  }
+
+  function updateAction() {
+    action.disabled = busy || !selected.length || selected.some(team => team.existing?.locked);
   }
 
   function showError(text = "Check that team names are distinct and each team has seven players in the correct roles with skills from 1 to 10.") {
@@ -85,13 +91,19 @@ function createTeamFiles(send) {
     error.hidden = false;
   }
 
-  function render() {
-    list.replaceChildren();
+  function updateSelection() {
+    // Read in file order, regardless of the order in which the boxes were checked.
+    selected = Array.from(list.querySelectorAll("input:checked"), check => draft[check.value]);
+    updateAction();
     error.hidden = true;
-    get("file-side-label").hidden = !importing || collectionOnly || draft.length !== 1;
-    const conflicts = draft.filter(team => team.existing?.players);
+    toggle.hidden = !importing || draft.length < 2;
+    toggle.textContent = selected.length === draft.length ? "Clear all" : "Select all";
+    const single = importing && !collectionOnly && selected.length === 1;
+    get("file-side-label").hidden = !single;
+    if (single) get("file-side").value = selected[0].existing?.id === teams[1].catalogueId ? "away" : "home";
+    const conflicts = selected.filter(team => team.existing?.players);
     get("file-conflict-label").hidden = !importing || !collectionOnly || !conflicts.length;
-    const blocked = draft.some(team => team.existing?.locked);
+    if (!conflicts.length) conflict.value = "keep";
     const summary = get("file-summary");
     const note = get("file-note");
     summary.textContent = note.textContent = "";
@@ -100,10 +112,14 @@ function createTeamFiles(send) {
       if (playing) summary.textContent += " Teams in play are excluded until full time.";
       if (!usePicker) note.textContent = "Your browser’s download settings determine where the file is saved.";
     } else if (draft.length) {
-      summary.textContent = draft.length === 1 ? "One team found" : draft.length + " teams found";
-      const active = draft.some(team => teams.some(t => t.catalogueId === team.existing?.id));
-      const extra = !collectionOnly && draft.length > 2 ? "The first two teams will play. " : "";
-      note.textContent = extra + (collectionOnly ? "Import adds teams to My Teams." : "Import saves all teams to My Teams and replaces matching lineups.");
+      summary.textContent = selected.length + " of " + draft.length + " selected";
+      if (!selected.length) {
+        note.textContent = "Select at least one team to import.";
+        return;
+      }
+      const active = selected.some(team => teams.some(t => t.catalogueId === team.existing?.id));
+      const extra = !collectionOnly && selected.length > 2 ? "The first two selected teams will play. " : "";
+      note.textContent = extra + (collectionOnly ? "Import adds the selected teams to My Teams." : "Import saves the selected teams to My Teams and replaces matching lineups.");
       if (conflicts.length) {
         const names = conflicts.slice(0, 3).map(t => t.name).join(", ");
         const more = conflicts.length > 3 ? " and " + (conflicts.length - 3) + " more" : "";
@@ -111,10 +127,14 @@ function createTeamFiles(send) {
       }
       if (active) note.textContent += " Replacing a participant also updates Exhibition.";
       if ((!collectionOnly || active) && !get("replay").hidden) note.textContent += " Changing the matchup clears the replay.";
-      if (blocked) showError("This file includes a team in play. Finish the match before importing it.");
+      if (selected.some(team => team.existing?.locked)) showError("Uncheck teams in play or finish the match before importing them.");
     }
-    draft.forEach(team => {
-      const row = document.createElement(importing ? "div" : "label");
+  }
+
+  function render() {
+    list.replaceChildren();
+    draft.forEach((team, index) => {
+      const row = document.createElement("label");
       const badge = document.createElement("span");
       badge.className = "badge";
       const image = new Image();
@@ -124,18 +144,27 @@ function createTeamFiles(send) {
       badge.append(image);
       const name = document.createElement("strong");
       name.textContent = team.name;
-      row.append(badge, name);
-      if (!importing) {
-        const check = document.createElement("input");
-        check.type = "checkbox";
-        check.checked = true;
-        check.addEventListener("change", () => { action.disabled = !list.querySelector(":checked"); });
-        row.append(check);
+      if (team.existing?.locked) {
+        const status = document.createElement("small");
+        status.textContent = "In play · Locked";
+        name.append(status);
       }
+      const check = document.createElement("input");
+      check.type = "checkbox";
+      check.value = index;
+      check.checked = true;
+      row.append(badge, name, check);
       list.append(row);
     });
-    action.disabled = !draft.length || blocked;
+    updateSelection();
   }
+
+  list.addEventListener("change", updateSelection);
+  toggle.addEventListener("click", () => {
+    const selectAll = selected.length !== draft.length;
+    for (const check of list.querySelectorAll("input")) check.checked = selectAll;
+    updateSelection();
+  });
 
   function open(isImport, collection = false) {
     collectionOnly = collection;
@@ -184,8 +213,6 @@ function createTeamFiles(send) {
         pending.push({ name, players: team.players, badge, existing });
       }
       draft = pending;
-      const sameSide = teams.findIndex(team => team.catalogueId === draft[0].existing?.id);
-      get("file-side").value = sameSide === 1 ? "away" : "home";
       render();
     } catch {
       showError(problem);
@@ -201,7 +228,7 @@ function createTeamFiles(send) {
       return showError("Enter a file name without a folder path or special characters.");
     }
     const name = stem + ".json";
-    const blob = teamFile(draft.filter((_, i) => list.children[i].querySelector("input").checked));
+    const blob = teamFile(selected);
     if (blob.size > maxFileSize) return showError("This file exceeds 64 MB. Select fewer teams and save them in batches.");
     error.hidden = true;
     if (!usePicker) {
@@ -242,11 +269,11 @@ function createTeamFiles(send) {
   action.addEventListener("click", () => {
     if (!importing) return saveExport();
     const side = get("file-side").value;
-    if (!collectionOnly && draft.length === 1 && draft[0].existing?.id === teams[side === "home" ? 1 : 0].catalogueId) {
+    if (!collectionOnly && selected.length === 1 && selected[0].existing?.id === teams[side === "home" ? 1 : 0].catalogueId) {
       return showError("This team is already the opponent. Choose the other side.");
     }
     error.hidden = true;
-    pendingImport = collectionOnly && conflict.value === "keep" ? draft.filter(t => !t.existing?.players) : draft;
+    pendingImport = collectionOnly && conflict.value === "keep" ? selected.filter(t => !t.existing?.players) : selected;
     if (!pendingImport.length) return showError("All these teams are already saved. Choose Replace existing to update them.");
     send({ type: "import-teams", teams: pendingImport.map(({ name, players }) => ({ name, players })), side, collectionOnly });
   });
@@ -269,6 +296,7 @@ function createTeamFiles(send) {
   dialog.addEventListener("close", () => {
     if (dialog.open) return;
     draft = [];
+    selected = [];
     pendingImport = null;
     file.value = "";
     list.replaceChildren();

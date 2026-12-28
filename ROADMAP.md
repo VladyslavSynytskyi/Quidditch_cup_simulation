@@ -52,9 +52,9 @@ so every way to change a team follows the same ownership and lock rules.
   removals. A selected country or house gets a fresh temporary roster. For
   a selected club, choose a replacement. Lock participants through pauses
   and replays and preserve reports when editing unrelated teams.
-- [x] **5. Collection files.** Import with a choice to keep or replace saved
-  names. Export all eligible teams by default or choose a subset. Preserve
-  the two exhibition shortcuts.
+- [x] **5. Collection files.** Select all teams by default on import or
+  export and allow a subset in both views. Apply conflict and match lock
+  checks to selected imports. Use file order for the exhibition matchup.
 - [x] **6. Exhibition selection.** Saved names appear under My Teams and leave
   Countries and Houses. The combined list and random draw use each name once.
   Verify that saving every country and house still permits new custom clubs.

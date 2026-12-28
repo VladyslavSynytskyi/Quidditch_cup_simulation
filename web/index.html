@@ -11,12 +11,12 @@
   <link rel="stylesheet" href="css/match.css">
   <link rel="stylesheet" href="css/picker.css?v=6">
   <link rel="stylesheet" href="css/lineup.css?v=7">
-  <link rel="stylesheet" href="css/team-files.css?v=5">
+  <link rel="stylesheet" href="css/team-files.css?v=8">
   <link rel="stylesheet" href="css/navigation.css?v=5">
   <script defer src="js/playback.js?v=4"></script>
   <!-- Version changed assets so cached visits use the scripts for this page. -->
   <script defer src="js/identity.js?v=6"></script>
-  <script defer src="js/team-files.js?v=6"></script>
+  <script defer src="js/team-files.js?v=8"></script>
   <script defer src="js/match.js?v=5"></script>
   <script defer src="js/picker.js?v=6"></script>
   <script defer src="js/lineup.js?v=7"></script>
@@ -227,7 +227,10 @@
         <p>Choose a JSON file saved by the simulator or the CLI. Your file stays in this browser.</p>
         <input id="team-file" type="file" accept=".json,application/json" aria-label="Team file">
       </div>
-      <p id="file-summary"></p>
+      <div id="file-selection">
+        <p id="file-summary" role="status"></p>
+        <button id="toggle-file-teams" aria-controls="file-teams" hidden>Clear all</button>
+      </div>
       <div id="file-teams"></div>
       <label id="export-name-label" hidden>File name
         <input id="export-name" type="text" maxlength="120" spellcheck="false" autocomplete="off" aria-describedby="file-note">

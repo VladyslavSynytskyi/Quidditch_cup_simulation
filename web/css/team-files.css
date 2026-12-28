@@ -59,6 +59,17 @@ body:has(#team-files[open]) { overflow: hidden; }
   margin-right: .65rem;
   cursor: pointer;
 }
+#file-selection { display: flex; align-items: center; justify-content: space-between; }
+#import-source:not([hidden]) + #file-selection #file-summary { margin-block: .5rem .85rem; font-weight: 600; }
+#team-files #toggle-file-teams {
+  margin: 0 1.25rem .4rem 0;
+  padding: .5rem .75rem;
+  white-space: nowrap;
+  font-size: .86rem;
+  background: #e1efe6;
+  color: #145748;
+}
+#toggle-file-teams:enabled:hover { background: #cbe4d6; }
 #file-teams { max-height: 33dvh; overflow: auto; padding: 0 1.25rem; margin-bottom: 1rem; }
 #file-teams > * {
   display: flex;
@@ -72,6 +83,7 @@ body:has(#team-files[open]) { overflow: hidden; }
 #file-teams > * + * { margin-top: .55rem; }
 #file-teams label { cursor: pointer; }
 #file-teams label:has(:checked) { background: #eff7f0; border-color: #9dbbaa; }
+#file-teams small { display: block; color: #a4263d; font-weight: 500; }
 #file-teams input { width: 1.15rem; height: 1.15rem; margin-left: auto; accent-color: #145748; flex-shrink: 0; }
 #file-teams .badge { width: 37px; flex-shrink: 0; margin: 0; filter: none; }
 #export-name-label {

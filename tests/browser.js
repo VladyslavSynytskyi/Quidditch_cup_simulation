@@ -439,13 +439,29 @@ async function checkTeamFiles() {
         "Rejected imports preserve the match, replay and badges");
   await preview(pair);
   check(!get("confirm-file").disabled && dialog.scrollWidth <= dialog.clientWidth, "Import preview fits a phone screen");
+  const checks = () => find("#file-teams input");
+  check(find("#file-teams input:checked").length === 2 && get("file-summary").textContent === "2 of 2 selected",
+        "Import selects every team in a new file by default");
+  get("toggle-file-teams").click();
+  check(!find("#file-teams input:checked").length && get("confirm-file").disabled &&
+        get("file-side-label").hidden, "Clearing all teams prevents an empty import");
+  checks()[1].click();
+  check(!get("file-side-label").hidden && get("file-side").value === "away" &&
+        !get("confirm-file").disabled, "Selecting only the current away team defaults to the correct side");
+  get("toggle-file-teams").click();
+  check(find("#file-teams input:checked").length === 2 && get("file-side-label").hidden,
+        "Select all restores the pair and hides the single-team side choice");
   await confirmImport();
   await get("home-badge").decode();
   check(get("replay").hidden && get("home-badge").naturalWidth === 192 && get("home").textContent === pair[0].name,
         "Reimporting a pair restores the custom image and clears the old replay");
 
   single[0].name = "Oslo <Owls>";
-  await preview(single);
+  const skipped = { ...pair[1], name: "Skipped club" };
+  await preview([skipped, single[0]]);
+  checks()[0].click();
+  check(get("file-summary").textContent === "1 of 2 selected" && !get("file-side-label").hidden,
+        "The preview follows the checked subset of the file");
   select("file-side", "away");
   await confirmImport();
   check(get("home").textContent === pair[0].name && get("away").textContent === single[0].name &&
@@ -464,8 +480,14 @@ async function checkTeamFiles() {
   home.players.find(p => p.role === "Seeker").name = "Nora";
   away.players.find(p => p.role === "Seeker").name = "Mia <Sky>";
   away.players.reverse();
-  await preview([home, away]);
+  await preview([skipped, home, away]);
+  get("toggle-file-teams").click();
+  checks()[2].click();
+  checks()[1].click();
   await confirmImport();
+  check(get("home").textContent === home.name && get("away").textContent === away.name &&
+        get("away-badge").src.startsWith("data:image/png;"),
+        "Exhibition uses selected teams in file order with the matching badges");
   await checkCustomPlayback(home, away);
   await checkOwnership(preview, confirmImport);
 }
@@ -538,9 +560,15 @@ async function checkOwnership(preview, confirmImport) {
   const players = ["Chaser", "Chaser", "Chaser", "Beater", "Beater", "Keeper", "Seeker"]
     .map((role, i) => ({ role, skill: 7, name: "Player " + i }));
   const replacement = { name: get("away").textContent.toLowerCase(), players };
-  await preview([replacement]);
+  await preview([replacement, { name: "Visiting Flyers", players, badge: "country:CAN" }]);
   check(get("confirm-file").disabled && !get("file-error").hidden, "A locked team cannot be overwritten by import");
-  get("cancel-file").click();
+  find("#file-teams input")[0].click();
+  check(!get("confirm-file").disabled && get("file-error").hidden && get("file-conflict-label").hidden,
+        "Unchecking a locked team clears its warning and matching-name controls");
+  await confirmImport();
+  const visitor = Array.from(find("#directory button")).find(button => button.textContent.includes("Visiting Flyers"));
+  check(visitor?.querySelector("img").src.endsWith("/flags/CAN.svg") && directory(id).disabled,
+        "An unrelated selection imports during playback and leaves the participants locked");
   get("new-team").click();
   await waitFor(() => editor.open, "a new custom team");
   typeTeamName(" " + get("home").textContent.toLowerCase() + " ");
@@ -569,13 +597,19 @@ async function checkOwnership(preview, confirmImport) {
         find("#file-teams input").length > 2, "Collection export selects all saved teams by default");
   get("cancel-file").click();
   get("import-collection").click();
-  await preview([replacement]);
+  await preview([{ name: "Visiting Flyers", players }, replacement, { name: "Excluded Flyers", players }]);
+  find("#file-teams input")[0].click();
+  find("#file-teams input")[2].click();
   check(!get("file-conflict-label").hidden && get("file-conflict").value === "keep",
         "Matching names prompt before replacing an existing shared roster");
   select("file-conflict", "replace");
   await confirmImport();
   check(find(".roster.away")[0].textContent.includes("Player 0") && get("replay").hidden,
         "Confirmed collection replacement updates the same side and clears the obsolete replay");
+  check(!get("directory").textContent.includes("Excluded Flyers") &&
+        Array.from(find("#directory button")).some(button => button.textContent.includes("Visiting Flyers") &&
+          button.querySelector("img").src.endsWith("/flags/CAN.svg")),
+        "Replace existing leaves unchecked saved and new teams untouched");
 
   select("directory-kind", "country");
   const country = find("#directory li")[0].dataset.id;
@@ -605,6 +639,7 @@ async function checkOwnership(preview, confirmImport) {
     label => ({ name: label.firstChild.textContent, players }));
   get("import-collection").click();
   await preview(builtins);
+  check(find("#file-teams input:checked").length === 241, "A full catalogue file starts with every team selected");
   await confirmImport();
   check(builtins.length === 241 && get("directory-kind").value === "mine" &&
         find("#directory li").length === total && !get("new-team").disabled,
@@ -835,7 +870,8 @@ async function checkCustomPlayback(home, away) {
         "Two custom teams can use different badge sources");
   await navigate("teams");
   select("directory-kind", "mine");
-  check(find("#directory li").length === 4 && get("directory").textContent.includes(away.name) &&
+  check(find("#directory li").length === 4 && !get("directory").textContent.includes("Skipped club") &&
+        get("directory").textContent.includes(away.name) &&
         find('#directory img[src^="data:image/png;"]').length === 2 &&
         app.contentDocument.documentElement.scrollWidth <= app.clientWidth,
         "The mobile directory shows imported names and custom badges");
