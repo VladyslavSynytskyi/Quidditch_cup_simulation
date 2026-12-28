@@ -337,7 +337,8 @@ and look for **All checks passed**.
   starting over preserves My Teams and Exhibition.
   A separate worker checks linked and temporary lineups, shared edits, badges
   and locks. It runs all six fixtures and checks the table, champion and
-  recordings.
+  recordings. It also saves a three-match checkpoint with a custom badge,
+  restores it, finishes the remaining games and reopens the completed cup.
 
 Open the [badge gallery](http://127.0.0.1:8000/tests/badges.html) to inspect
 the four house emblems, the custom team shield and every country badge.
@@ -415,6 +416,30 @@ Once the stage is `"complete"`, there is no next fixture and `simulate_next()`
 raises `RuntimeError`. Each round retains its completed matches in `results`.
 Reading them or exporting a JSON-ready snapshot with `cup.to_dict()` does
 not rerun any matches.
+
+### House Cup checkpoints in the browser worker
+
+The worker supports version 1 of the `quidditch-tournament` JSON format.
+The browser file controls are planned for the next milestone. For now,
+the worker tests exercise these commands through `HouseCupSession`.
+
+| Cup action | Behaviour |
+| --- | --- |
+| `export` | Returns a `snapshot` after kickoff, between fixtures or after the final. Finish the current match or leave its replay first. |
+| `preview` | Validates the snapshot and returns the houses, table, schedule, next fixture or champion, and available team links without changing the session. |
+| `restore` | Validates again and opens the saved cup under a new ID. Replacing an open cup requires its current ID and explicit confirmation. |
+
+The file includes the rules, house order, lineup sources, players, badges
+and complete match recordings. The worker checks the event sequence,
+scores and statistics and rebuilds the standings from completed games.
+Loading and replaying leave the random generator untouched. Future games
+use fresh randomness.
+
+The file's lineups stay private by default. For an unfinished cup, the
+optional `links` object maps previously linked house IDs to the choice
+offered in the preview. Use `link` for an identical saved team, `save` for
+a missing one or `replace` to explicitly overwrite a different unlocked
+lineup. Private houses and completed cups need no changes to My Teams.
 
 ## Saving and Loading Teams
 

@@ -21,11 +21,11 @@ function createCupView(send, edit) {
   let draft;
   let cup;
   let focusHouse;
-  let replayButton;
+  let activeReplay;
 
   function request(action, fields = {}) {
     if (get("cups-view").inert) return;
-    if (!viewer.hidden && action !== "finish-watched") return;
+    if (!viewer.hidden && action !== "finish-watched" && action !== "end-replay") return;
     get("cup-error").hidden = true;
     send({ type: "cup", action, cupId: cup?.cupId ?? draft?.cupId, ...fields });
   }
@@ -185,7 +185,7 @@ function createCupView(send, edit) {
     button.append(icon, element("span", "replay-label", "Replay"));
     button.title = "Replay " + game.team1 + " vs " + game.team2;
     button.setAttribute("aria-label", button.title);
-    button.onclick = () => request("recording", { fixtureNumber: game.fixtureNumber });
+    button.onclick = () => request("replay", { fixtureNumber: game.fixtureNumber });
     return button;
   }
 
@@ -261,7 +261,7 @@ function createCupView(send, edit) {
   }
 
   function showMatch({ action, recording, fixtureNumber }) {
-    const replay = action === "recording";
+    const replay = action === "replay";
     viewer.hidden = false;
     get("cup-banner").hidden = get("close-cup").hidden = true;
     watch.disabled = simulate.disabled = finish.disabled = back.disabled = true;
@@ -270,7 +270,7 @@ function createCupView(send, edit) {
     // Hide the recorded score during a replay and restore focus to its row on return.
     dashboard.hidden = replay;
     if (replay) {
-      replayButton = schedule.children[fixtureNumber - 1].querySelector(".cup-replay");
+      activeReplay = { fixtureNumber, button: schedule.children[fixtureNumber - 1].querySelector(".cup-replay") };
     } else {
       schedule.querySelector('[aria-current] .cup-score').textContent = "In play";
     }
@@ -282,7 +282,7 @@ function createCupView(send, edit) {
   }
 
   function finishWatched() {
-    if (replayButton) {
+    if (activeReplay) {
       exitReplay.hidden = true;
       back.disabled = false;
       if (!get("cups-view").hidden) back.focus({ preventScroll: true });
@@ -295,7 +295,7 @@ function createCupView(send, edit) {
   function hideMatch() {
     player.stop();
     viewer.hidden = true;
-    replayButton = null;
+    activeReplay = null;
     exitReplay.hidden = true;
     get("watch-title").textContent = "";
     get("cup-banner").hidden = false;
@@ -319,7 +319,14 @@ function createCupView(send, edit) {
   }
 
   function accept(data, catalogue) {
-    if (data.action === "watch-next" || data.action === "recording") return showMatch(data);
+    if (data.action === "watch-next" || data.action === "replay") return showMatch(data);
+    if (data.action === "end-replay") {
+      const origin = activeReplay.button;
+      hideMatch();
+      dashboard.hidden = false;
+      if (!get("cups-view").hidden) origin.focus();
+      return;
+    }
     if (data.schedule) return showDashboard(data);
     if (data.action === "discard") clearCup();
     else draft = { cupId: data.cupId, mode: data.mode, lineups: data.lineups };
@@ -343,12 +350,13 @@ function createCupView(send, edit) {
     if (cup?.nextFixture) request("watch-next", { fixtureNumber: cup.nextFixture.fixtureNumber });
   };
   back.onclick = exitReplay.onclick = event => {
-    if (event.currentTarget === exitReplay && !replayButton) return;
+    if (activeReplay) {
+      player.pause();
+      return request("end-replay", { fixtureNumber: activeReplay.fixtureNumber });
+    }
+    if (event.currentTarget === exitReplay) return;
     if (!get("cup-error").hidden) return finishWatched();
-    const origin = replayButton;
     hideMatch();
-    dashboard.hidden = false;
-    if (origin) return origin.focus();
     window.scrollTo(0, 0);
     (cup.nextFixture ? watch : get("cup-matchup")).focus({ preventScroll: true });
   };

@@ -1355,6 +1355,7 @@ async function checkCupDashboard() {
   check(get("cup-game-rosters").textContent.includes("Alex") && !get("cup-game-rosters").textContent.includes("After the cup"),
         "Replays keep the original players after a shared team changes");
   get("exit-replay").click();
+  await waitFor(() => get("cup-viewer").hidden, "leaving the archived lineup");
   await close();
   await prepare();
   await start();
@@ -1487,6 +1488,7 @@ async function checkWatchedCup() {
   check(matchReport() === firstReport && game("away-badge").src.endsWith("KOR.svg"),
         "Replay reproduces the watched report and custom badge");
   get("back-to-cup").click();
+  await waitFor(() => get("cup-viewer").hidden, "leaving the mid-cup replay");
   check(progress(1) && table() === firstTable && app.contentDocument.activeElement === replayFirst &&
         !get("cup-dashboard").hidden, "Returning from replay preserves the table and focuses the same fixture");
 
@@ -1564,6 +1566,7 @@ async function checkFinishCup() {
       check(!savedHouse().disabled, "A finished cup replay leaves the shared house unlocked");
       await navigate("cups");
       get("exit-replay").click();
+      await waitFor(() => get("cup-viewer").hidden, "ending a paused replay");
       check(dashboard() === after && get("cup-viewer").hidden && app.contentDocument.activeElement === button,
             "Leaving a paused replay returns to its schedule row without advancing");
       button.click();
@@ -1575,6 +1578,7 @@ async function checkFinishCup() {
           get("cup-game-home").textContent === row.querySelector(".cup-house").textContent &&
           !get("back-to-cup").disabled && get("exit-replay").hidden, "Replay " + (index + 1) + " matches the schedule");
     get("back-to-cup").click();
+    await waitFor(() => get("cup-viewer").hidden, "closing the replay");
   }
   check(dashboard() === after && !get("cup-dashboard").hidden, "All six replays leave the champion and standings unchanged");
   await navigate("exhibition");
@@ -1661,6 +1665,32 @@ async function checkHouseCupWorker() {
     check(!independent.lockedIds.length && unchanged.teams[0].players[0].name === "Saved captain" &&
           temporary.lineups.every(slot => slot.source === "private" && !slot.badge),
           "Temporary cup edits stay separate from saved and selected houses");
+    const file = async fields => (await send({ ...fields, action: "export" })).snapshot;
+    await send({ ...local, action: "discard", confirmed: true });
+    const linkedDraft = await send({ type: "cup", action: "setup", mode: "mine", linkedIds: [linked.id] });
+    const live = { type: "cup", cupId: linkedDraft.cupId };
+    await send({ ...live, action: "start" });
+    for (let fixtureNumber = 1; fixtureNumber <= 3; fixtureNumber++) {
+      await send({ ...live, action: "simulate-next", fixtureNumber });
+    }
+    const snapshot = JSON.parse(JSON.stringify(await file(live)));
+    check(snapshot.version === 1 && snapshot.results.length === 3 && snapshot.lineups[0].badge === badge,
+          "The worker exports the embedded badge and exactly three complete recordings");
+    await send({ ...live, action: "discard", confirmed: true });
+    const { preview } = await send({ type: "cup", action: "preview", snapshot });
+    check(preview.nextFixture.fixtureNumber === 4 && preview.linkOptions[linked.id] === "link",
+          "A tournament preview recognises the matching saved lineup and next game");
+    const restored = await send({ type: "cup", action: "restore", snapshot, links: { [linked.id]: "link" } });
+    const resumed = { type: "cup", cupId: restored.cupId };
+    check(restored.lockedIds[0] === linked.id && JSON.stringify(await file(resumed)) === JSON.stringify(snapshot),
+          "Reconnecting a saved house restores the checkpoint and locks the shared team");
+    await send({ ...resumed, action: "finish-cup", fixtureNumber: 4, confirmed: true });
+    const full = await file(resumed);
+    const archive = await send({ ...resumed, action: "restore", confirmed: true, snapshot: full });
+    const first = await send({ type: "cup", action: "recording", cupId: archive.cupId, fixtureNumber: 1 });
+    check(!archive.lockedIds.length && !archive.nextFixture && archive.champion === full.champion &&
+          full.results.length === 6 && JSON.stringify(first.recording) === JSON.stringify(snapshot.results[0]),
+          "A restored final table keeps the first game from the partial file and all six replays");
   } finally {
     worker.terminate();
   }
