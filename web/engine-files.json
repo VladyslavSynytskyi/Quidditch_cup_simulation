@@ -8,6 +8,7 @@
   "results.py",
   "world_population.csv",
   "web/python/bridge.py",
+  "web/python/cup_lineups.py",
   "web/python/house_cup.py",
   "web/python/world_cup.py",
   "web/python/tournament_file.py"

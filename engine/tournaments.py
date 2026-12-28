@@ -91,6 +91,15 @@ def pick_random_teams_by_continent(n_teams, filename=COUNTRY_DATA):
     return chosen_countries
 
 
+def draw_world_cup(num_teams):
+    """Draw the field in group order before choosing the teams' lineups."""
+    if num_teams not in (16, 32, 64):
+        raise ValueError("A World Cup requires 16, 32 or 64 teams.")
+    names = pick_random_teams_by_continent(num_teams)
+    random.shuffle(names)
+    return names
+
+
 def ranked_names(table):
     """Keep draw order for teams tied on every ranking criterion."""
     def key(name):
@@ -218,10 +227,7 @@ class Tournament:
 
     @classmethod
     def world_cup(cls, num_teams, fifa_style=True):
-        if num_teams not in (16, 32, 64):
-            raise ValueError("A World Cup requires 16, 32 or 64 teams.")
-        names = pick_random_teams_by_continent(num_teams)
-        random.shuffle(names)
+        names = draw_world_cup(num_teams)
         return cls({name: create_random_team(name) for name in names}, fifa_style)
 
     @property

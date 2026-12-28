@@ -390,7 +390,8 @@ and look for **All checks passed**.
   recordings. It also saves a three-match checkpoint with a custom badge,
   restores it, finishes the remaining games and reopens the completed cup.
   The same worker runs all six World Cup formats, retrieves each final
-  and verifies that the archived House Cup stays intact. The two 64-country
+  and verifies that the archived House Cup stays intact. It also checks
+  redraws, linked country edits, imported badges and lineup locks. The two 64-country
   runs report elapsed time from draw to final and the final summary size.
 
 Open the [badge gallery](http://127.0.0.1:8000/tests/badges.html) to inspect
@@ -472,11 +473,30 @@ not rerun any matches.
 
 ### World Cup commands in the browser worker
 
-The Cups screen currently offers the House Cup. The worker can also run
-a World Cup with temporary lineups. Send `type: "world-cup"` and
-`action: "start"` with a `size` of 16, 32 or 64 and `rules` set to
-`"fifa"` or `"cannon"`. Normal play uses fresh randomness for the
-population-weighted draw, player skills and games.
+The Cups screen currently offers the House Cup. The worker also supports
+World Cup drafts. Send `type: "world-cup"`, `action: "setup"`, a `size` of
+16, 32 or 64, `rules` set to `"fifa"` or `"cannon"` and a lineup `mode`.
+The response lists groups of four country IDs and lineups in draw order.
+Normal play uses fresh randomness for the weighted draw, skills and games.
+
+Both modes start with private teams. In `"temporary"` mode, edits stay
+within this cup. In `"mine"` mode, choose saved teams individually after
+the draw or save a generated lineup. Linked edits immediately update My
+Teams and any matching Exhibition side. Cancelling or redrawing drops
+private edits and keeps changes already saved to My Teams.
+
+| Draft action | Behaviour |
+| --- | --- |
+| `status` | Refresh linked players and badges. A deleted or renamed link needs a new choice before kickoff. |
+| `choose` | Send a drawn country's `id` and `source`. Use `"linked"` for its saved team or `"private"` for a fresh lineup. |
+| `edit` | Send `id`, seven `players` and a `badge` (bundled ID, PNG or null). Use `save: true` to save a private team. Replacing an existing lineup requires its ID as `replaceId`. |
+| `redraw` | Send `confirmed: true` to draw new groups under the same settings. Use the new `cupId` from the response. |
+| `start` | Freeze this draft and lock its linked teams until the final or abandonment. |
+| `discard` | Close the draft. House Cup and Exhibition locks stay in effect. |
+
+Include the returned `cupId` on draft commands. To skip the draft entirely,
+send `start` with `size` and `rules` and omit `cupId`. This quick simulation
+uses temporary teams with the CLI's numbered player labels.
 
 Use the returned `cupId` for subsequent requests. To advance, also send
 the current `nextFixture.fixtureNumber`. Fixture numbers start at 1 and
@@ -489,7 +509,7 @@ continue across groups and knockout rounds.
 | `simulate-round` | Finish the current group or knockout round. |
 | `simulate-groups` | Finish the group stage and stop before the first knockout game. |
 | `finish-cup` | Play through the final with `confirmed: true`. |
-| `lineups` | Read the drawn teams, catalogue IDs and players. |
+| `lineups` | Read the original players, badges, catalogue IDs and lineup sources frozen at kickoff. |
 | `recording` | Fetch a completed game's full report by `fixtureNumber` without playing it again. |
 | `discard` | Close the World Cup. An unfinished cup requires `confirmed: true`. |
 

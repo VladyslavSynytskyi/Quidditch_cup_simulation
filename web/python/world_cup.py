@@ -2,11 +2,17 @@
 
 import json
 
-from engine.tournaments import SCHEDULE_INDICES, Tournament, knockout_winner, ranked_names
+from engine.tournaments import SCHEDULE_INDICES, draw_world_cup, knockout_winner, ranked_names
+from models import create_random_team
+from web.python.bridge import random_roster
+from web.python.cup_lineups import CupLineups
 
 
 class WorldCupSession:
     def __init__(self, fixture):
+        self.fixture = fixture
+        self.lineups = self.frozen = None
+        self.rules = None
         self.country_ids = {entry.name: entry.id for entry in fixture.catalogue.values()
                             if entry.kind == "country"}
         self.cup = None
@@ -18,34 +24,71 @@ class WorldCupSession:
             raise ValueError("Expected a World Cup command.")
         return json.dumps(self._command(request))
 
+    def _setup(self, size, rules, mode, *, roster_factory=random_roster):
+        if type(size) is not int or rules not in ("fifa", "cannon") or mode not in ("mine", "temporary"):
+            raise ValueError("Choose a World Cup size, ruleset and lineup mode.")
+        names = {self.country_ids[name]: name for name in draw_world_cup(size)}
+        if self.lineups:
+            self.lineups.release()
+        self.lineups = CupLineups(self.fixture, names)
+        self.lineups.setup(mode, roster_factory=roster_factory)
+        self.rules = rules
+        self.cup_id += 1
+
+    def _draft(self):
+        slots = self.lineups.draft()
+        ids = list(self.lineups.names)
+        return {
+            "cupId": self.cup_id, "stage": "draft", "mode": self.lineups.mode,
+            "size": len(ids), "rules": self.rules, "lineups": slots,
+            "groups": [ids[i:i + 4] for i in range(0, len(ids), 4)],
+        }
+
+    def _start(self):
+        self.cup, self.frozen = self.lineups.start(fifa_style=self.rules == "fifa")
+        return self._summary()
+
     def _command(self, request):
         action = request.get("action")
-        if action == "start":
-            if self.cup is not None:
+        if action == "setup" or (action == "start" and "cupId" not in request):
+            if self.lineups:
                 raise ValueError("Close the current World Cup first.")
-            size, rules = request.get("size"), request.get("rules")
-            if type(size) is not int or rules not in ("fifa", "cannon"):
-                raise ValueError("Choose a World Cup size and ruleset.")
-            self.cup = Tournament.world_cup(size, fifa_style=rules == "fifa")
-            self.cup_id += 1
-            return self._summary()
-        if self.cup is None:
-            raise ValueError("Start a World Cup first.")
+            if request.get("linkedIds", []) != []:
+                raise ValueError("Choose saved teams after the draw.")
+            if action == "start":
+                # Direct simulations retain the CLI's numbered player labels.
+                self._setup(request.get("size"), request.get("rules"), "temporary",
+                            roster_factory=create_random_team)
+                return self._start()
+            self._setup(request.get("size"), request.get("rules"), request.get("mode"))
+            return self._draft()
+        if self.lineups is None:
+            raise ValueError("Set up a World Cup first.")
         if action == "status":
-            return self._summary()
+            return self._summary() if self.cup else self._draft()
         cup_id = request.get("cupId")
         if type(cup_id) is not int or cup_id != self.cup_id:
             raise ValueError("This request belongs to a different World Cup.")
         if action == "discard":
-            if self.cup.next_fixture and request.get("confirmed") is not True:
+            if self.cup and self.cup.next_fixture and request.get("confirmed") is not True:
                 raise ValueError("Confirm before abandoning a live World Cup.")
-            self.cup = None
-            return {"cupId": cup_id}
+            self.lineups.release()
+            self.lineups = self.frozen = self.cup = self.rules = None
+            return {"cupId": cup_id, "lockedIds": []}
+        if not self.cup:
+            if action == "start":
+                return self._start()
+            if action == "redraw":
+                if request.get("confirmed") is not True:
+                    raise ValueError("Confirm before replacing the draw.")
+                self._setup(len(self.lineups.names), self.rules, self.lineups.mode)
+                return self._draft()
+            if action in ("choose", "edit"):
+                change = self.lineups.change(request)
+                return {**self._draft(), **change}
+            raise ValueError("Start the World Cup before playing a fixture.")
         if action == "lineups":
-            return {"cupId": cup_id, "lineups": [
-                {"id": self.country_ids[name], **team.to_dict()}
-                for name, team in self.cup.teams.items()
-            ]}
+            return {"cupId": cup_id, "mode": self.lineups.mode, "lineups": self.frozen}
 
         number = request.get("fixtureNumber")
         if type(number) is not int or number < 1:
@@ -73,6 +116,8 @@ class WorldCupSession:
             self.cup.simulate_remaining()
         else:
             raise ValueError("Invalid action for this World Cup stage.")
+        if not self.cup.next_fixture:
+            self.lineups.unlock()
         return self._summary()
 
     def _played(self):
@@ -108,7 +153,7 @@ class WorldCupSession:
 
         return {
             "cupId": self.cup_id, "size": len(cup.teams),
-            "rules": "fifa" if cup.fifa_style else "cannon",
+            "rules": self.rules, "lockedIds": self.lineups.locked_ids,
             "groupTimeLimit": cup.group_time_limit, "qualifiersPerGroup": places,
             "stage": cup.stage, "currentRound": current, "rounds": rounds,
             "played": self._played(), "totalFixtures": groups * (len(SCHEDULE_INDICES) + places) - 1,

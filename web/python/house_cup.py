@@ -2,9 +2,7 @@
 
 import json
 
-from engine.tournaments import Tournament
-from models import Team
-from web.python.bridge import checked_roster, random_roster
+from web.python.cup_lineups import CupLineups
 from web.python.tournament_file import HOUSES, progress, restore, snapshot
 
 
@@ -14,8 +12,7 @@ class HouseCupSession:
     def __init__(self, fixture):
         self.fixture = fixture
         self.cup_id = 0
-        self.mode = None
-        self.private = {}
+        self.lineups = CupLineups(fixture, HOUSES)
         self.frozen = None
         self.cup = None
         self.pending = None
@@ -39,7 +36,7 @@ class HouseCupSession:
             return self._setup(request)
         if action in ("preview", "restore"):
             return self._load_file(request)
-        if self.mode is None:
+        if self.lineups.mode is None:
             raise ValueError("Set up a House Cup first.")
         if action == "status":
             return self._summary() if self.cup else self._draft()
@@ -53,21 +50,21 @@ class HouseCupSession:
         if action == "discard":
             if self.cup and self.cup.next_fixture and request.get("confirmed") is not True:
                 raise ValueError("Confirm before abandoning a live cup.")
-            self.fixture.cup_locked = False
-            self.fixture.cup_links.clear()
-            self.private.clear()
-            self.cup = self.frozen = self.mode = None
+            self.lineups.release()
+            self.cup = self.frozen = None
             return {"cupId": cup_id, "lockedIds": []}
         if not self.cup:
             if action == "start":
-                return self._start()
+                self.cup, self.frozen = self.lineups.start()
+                return self._summary()
             if action in ("choose", "edit"):
-                return self._change_house(request)
+                change = self.lineups.change(request)
+                return {**self._draft(), **change}
             raise ValueError("Start the cup before playing a fixture.")
         if action == "lineups":
-            return {"cupId": cup_id, "mode": self.mode, "lineups": self.frozen}
+            return {"cupId": cup_id, "mode": self.lineups.mode, "lineups": self.frozen}
         if action == "export":
-            return {"snapshot": snapshot(self.cup, self.mode, self.frozen)}
+            return {"snapshot": snapshot(self.cup, self.lineups.mode, self.frozen)}
         if action not in ("simulate-next", "watch-next", "finish-watched", "finish-cup",
                           "recording", "replay", "end-replay"):
             raise ValueError("Lineups are fixed after kickoff.")
@@ -104,8 +101,7 @@ class HouseCupSession:
         else:
             self.cup.simulate_next()
         if not self.cup.next_fixture:
-            self.fixture.cup_locked = False
-            self.fixture.cup_links.clear()
+            self.lineups.unlock()
         return self._summary()
 
     def _link_options(self, lineups):
@@ -120,9 +116,9 @@ class HouseCupSession:
             elif saved is None:
                 options[key] = "save"
             elif (saved.to_dict()["players"] == slot["players"]
-                  and self.fixture.house_badges.get(key) == slot["badge"]):
+                  and self.fixture.badges.get(key) == slot["badge"]):
                 options[key] = "link"
-            elif self.fixture.cup_locked and key in self.fixture.cup_links:
+            elif key in self.fixture.cup_locks:
                 options[key] = "locked"
             else:
                 options[key] = "replace"
@@ -138,7 +134,7 @@ class HouseCupSession:
         if request["action"] == "preview":
             return {"preview": {**progress(candidate), "mode": data["mode"],
                                 "lineups": lineups, "linkOptions": options}}
-        if self.mode is not None:
+        if self.lineups.mode is not None:
             if (request.get("confirmed") is not True or type(request.get("cupId")) is not int
                     or request["cupId"] != self.cup_id):
                 raise ValueError("Confirm replacement of the current cup.")
@@ -159,109 +155,27 @@ class HouseCupSession:
             changes = json.loads(self.fixture.import_teams_json(json.dumps(
                 {"collectionOnly": True, "teams": writes})))
             for entry in changes["entries"]:
-                entry["badge"] = self.fixture.house_badges[entry["id"]]
+                entry["badge"] = self.fixture.badges[entry["id"]]
         self.cup_id += 1
         self.cup = candidate
-        self.mode = data["mode"]
         self.frozen = lineups
-        self.private.clear()
-        self.fixture.cup_locked = bool(candidate.next_fixture)
         # Importing final results can save teams but must never lock them.
-        self.fixture.cup_links = set(links) if self.fixture.cup_locked else set()
-        return {**self._summary(), "mode": self.mode, "lineups": lineups,
+        self.lineups.restore(data["mode"], links if candidate.next_fixture else ())
+        return {**self._summary(), "mode": self.lineups.mode, "lineups": lineups,
                 "selectedIds": sorted(links), **changes}
 
     def _setup(self, request):
-        if self.mode is not None:
+        if self.lineups.mode is not None:
             raise ValueError("Discard the current cup before creating another.")
-        mode = request.get("mode")
         links = request.get("linkedIds", [])
-        if mode not in ("mine", "temporary") or not isinstance(links, list):
-            raise ValueError("Choose a setup mode and a list of houses.")
-        if mode == "temporary" and links:
-            raise ValueError("Temporary teams cannot use My Teams.")
-        for key in links:
-            self._check_link(key)
-        if len(links) != len(set(links)):
-            raise ValueError("Choose each house once.")
-        self.private = {key: (random_roster(name), None) for key, name in HOUSES.items() if key not in links}
-        self.fixture.cup_links.update(links)
-        self.mode = mode
+        if not isinstance(links, list):
+            raise ValueError("Choose a list of houses.")
+        self.lineups.setup(request.get("mode"), links)
         self.cup_id += 1
         return self._draft()
 
-    def _check_link(self, key):
-        if not isinstance(key, str) or key not in HOUSES or key not in self.fixture.rosters:
-            raise ValueError("Choose a saved house.")
-        self.fixture._check_unlocked(key)
-
     def _draft(self):
-        # Resolve links on every read so imports and edits in other views are visible.
-        lineups = []
-        for key, name in HOUSES.items():
-            if key in self.fixture.cup_links:
-                team, badge = self.fixture.rosters[key], self.fixture.house_badges.get(key)
-                source = "linked"
-            elif key in self.private:
-                team, badge = self.private[key]
-                source = "private"
-            else:
-                team, badge = None, None
-                source = "missing"
-            lineups.append({"id": key, "name": name, "source": source, "badge": badge,
-                            "players": team.to_dict()["players"] if team else None})
-        return {"cupId": self.cup_id, "mode": self.mode, "lineups": lineups}
-
-    def _change_house(self, request):
-        key = request.get("id")
-        if not isinstance(key, str) or key not in HOUSES:
-            raise ValueError("Choose one of the four houses.")
-        if request["action"] == "choose":
-            if request.get("source") == "private":
-                self.private[key] = (random_roster(HOUSES[key]), None)
-                self.fixture.cup_links.discard(key)
-            elif request.get("source") == "linked" and self.mode == "mine":
-                self._check_link(key)
-                self.fixture.cup_links.add(key)
-                self.private.pop(key, None)
-            else:
-                raise ValueError("Choose an available lineup source.")
-            return self._draft()
-
-        linked = key in self.fixture.cup_links
-        if not linked and key not in self.private:
-            raise ValueError("Choose a lineup for this house first.")
-        save = request.get("save", False)
-        if type(save) is not bool or (save and self.mode != "mine"):
-            raise ValueError("Temporary teams cannot be saved to My Teams.")
-        badge = self.fixture.checked_badge(request.get("badge"))
-        players = request.get("players")
-        if linked or save:
-            # Saving a generated house uses the same replacement and lock checks
-            # as creating a team with an existing name in My Teams.
-            change = self.fixture.save_lineup({
-                "id": key if linked else None, "name": HOUSES[key], "save": True,
-                "players": players, "badge": badge, "replaceId": request.get("replaceId"),
-            })
-            change["entry"]["badge"] = badge
-            self.fixture.cup_links.add(key)
-            self.private.pop(key, None)
-            return {**self._draft(), **change}
-        team = checked_roster(HOUSES[key], players)
-        self.private[key] = (team, badge)
-        return self._draft()
-
-    def _start(self):
-        for key in self.fixture.cup_links:
-            self._check_link(key)
-        lineups = self._draft()["lineups"]
-        if any(slot["source"] == "missing" for slot in lineups):
-            raise ValueError("Replace the missing house before kickoff.")
-        self.cup = Tournament({slot["name"]: Team.from_dict(slot) for slot in lineups})
-        self.frozen = lineups
-        self.private.clear()
-        self.fixture.cup_locked = True
-        return self._summary()
+        return {"cupId": self.cup_id, "mode": self.lineups.mode, "lineups": self.lineups.draft()}
 
     def _summary(self):
-        return {"cupId": self.cup_id, "lockedIds": sorted(self.fixture.cup_links), **progress(self.cup)}
+        return {"cupId": self.cup_id, "lockedIds": self.lineups.locked_ids, **progress(self.cup)}

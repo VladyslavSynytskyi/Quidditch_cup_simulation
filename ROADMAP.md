@@ -13,7 +13,7 @@ match first, so the development phase numbers differ from the original ones.
 | 2. Browser integration | Complete | Keep the static package and Pyodide worker in sync. |
 | 3. Visual foundation | In place | Keep Exhibition, Teams and Cups usable across screen sizes. |
 | 4. Match simulator | Exhibition and House Cup playback, including restored replays | Support timed World Cup games and knockouts. |
-| 5. Team manager | Every imported house can be kept private or selected for My Teams | Apply the same ownership rules to World Cup teams. |
+| 5. Team manager | House Cup and World Cup drafts share lineup rules and lock linked teams independently | Expose country lineup choices in World Cup setup and file imports. |
 | 6. Tournament interface | House Cup complete, World Cup engine connected to the worker | Add World Cup setup, group tables, knockouts, playback and files. |
 | 7. Visual polish | Partial | The pitch, shields and theme exist. Add tournament presentation and final accessibility polish. |
 | 8. Testing and release | Partial | Python tests, browser checks and a static ZIP exist. Verify the hosted build and publish when approved. |
@@ -216,7 +216,7 @@ no clock limit. The Snitch catcher advances on a tied score.
   the browser worker. Return compact schedules, tables, qualifiers and
   winners. Fetch recordings on demand. Check draw and result parity with
   native Python and measure a full 64-country cup.
-- [ ] **2. Manage country lineups.** Prepare the draw before kickoff.
+- [x] **2. Manage country lineups.** Prepare the draw before kickoff.
   Support temporary squads and optional My Teams links, editing, badges,
   replacement confirmation and shared locks. Preserve the exhibition and
   House Cup when a draft is cancelled.
@@ -260,6 +260,15 @@ startup and screen rendering. Sizes measure the final JSON summary in UTF-8.
 | Chrome | 235 ms, 21,404 bytes | 126 ms, 22,501 bytes |
 | Edge | 313 ms, 21,666 bytes | 115 ms, 22,266 bytes |
 | Firefox | 445 ms, 21,469 bytes | 182 ms, 22,218 bytes |
+
+#### Commit 2 verification
+
+All 96 Python tests passed. Drafts kept their groups and player skills
+through kickoff for all six formats. Closing one cup left the other cup's
+locks intact. The packaged ZIP passed 427 integration checks, 25 playback
+checks and 242 badge loads in each of Chrome, Edge and Firefox. Worker tests
+covered a redraw, imported PNG, shared edits, lock release and frozen badges.
+The World Cup setup screen follows in commit 3.
 
 Done when all sizes and both rulesets complete in the browser, including
 timed group games, tie-breaks and replays, with the same results as Python

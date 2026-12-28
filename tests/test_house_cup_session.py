@@ -321,7 +321,7 @@ class HouseCupSessionTests(unittest.TestCase):
         self.assertIsNone(finished["nextFixture"])
         self.assertEqual(finished["champion"], finished["standings"][0]["name"])
         self.assertEqual(finished["lockedIds"], [])
-        self.assertFalse(self.fixture.cup_locked)
+        self.assertFalse(self.fixture.cup_locks)
         self.assertNotIn("events", json.dumps(finished))
         final_state = random.getstate()
         self.assertEqual(self.command("recording", **first), report)

@@ -1854,6 +1854,46 @@ async function checkTournamentFiles() {
   app.width = 1280;
 }
 
+async function checkWorldCupDraft(send, badge) {
+  const type = "world-cup";
+  const initial = await send({ type, action: "setup", mode: "mine", size: 16, rules: "cannon" });
+  const draft = await send({ type, action: "redraw", cupId: initial.cupId, confirmed: true });
+  const request = { type, cupId: draft.cupId };
+  const [first, second, third] = draft.lineups;
+  check(initial.cupId !== draft.cupId && draft.stage === "draft" &&
+        draft.groups.flat().join() === draft.lineups.map(slot => slot.id).join() &&
+        draft.lineups.every(slot => slot.source === "private"),
+        "A World Cup redraw returns a fresh draft with private teams in group order");
+  const selection = { type: "select", ids: [first.id, second.id] };
+  await send(selection);
+  first.players[0].name = "Saved captain";
+  await send({ type: "import-teams", teams: [{ ...first, badge }], collectionOnly: true });
+  const chosen = await send({ ...request, action: "choose", id: first.id, source: "linked" });
+  check(chosen.lineups[0].badge === badge && chosen.lineups[0].players[0].name === "Saved captain",
+        "Choosing a saved country brings its imported PNG and players into the draw");
+  first.players[0].name = "Cup captain";
+  const change = await send({ ...request, action: "edit", id: first.id, players: first.players, badge });
+  check(change.entry.players[0].name === "Cup captain" && change.teams[0].players[0].name === "Cup captain",
+        "A linked World Cup edit updates My Teams and Exhibition");
+  first.players[0].name = "Exhibition captain";
+  const lineup = { id: first.id, players: first.players, badge: "house:ravenclaw" };
+  await send({ type: "save-lineup", lineup });
+  const refreshed = await send({ ...request, action: "status" });
+  check(refreshed.lineups[0].badge === lineup.badge && refreshed.lineups[0].players[0].name === "Exhibition captain",
+        "An exhibition edit refreshes the linked country's players and emblem");
+  const saved = await send({ ...request, action: "edit", id: third.id, players: third.players, save: true, badge });
+  const cup = await send({ ...request, action: "start" });
+  check(cup.lockedIds.join() === [first.id, third.id].sort().join() && saved.lineups[2].source === "linked" &&
+        cup.rounds.every((group, i) => group.standings.every((row, j) => row.name === draft.lineups[4*i+j].name)),
+        "Kickoff preserves the World Cup groups and locks only linked countries");
+  const final = await send({ ...request, action: "finish-cup", confirmed: true, fixtureNumber: 1 });
+  await send({ type: "save-lineup", lineup: { ...lineup, badge } });
+  const frozen = await send({ ...request, action: "lineups" });
+  check(!final.lockedIds.length && JSON.stringify(frozen.lineups) === JSON.stringify(saved.lineups),
+        "The World Cup final releases the countries and keeps their original lineups and badges");
+  await send({ ...request, action: "discard" });
+}
+
 async function checkWorldCupWorker(send) {
   for (const size of [16, 32, 64]) {
     for (const rules of ["fifa", "cannon"]) {
@@ -2003,6 +2043,7 @@ async function checkTournamentWorker() {
     check(!archive.lockedIds.length && !archive.nextFixture && archive.champion === full.champion &&
           full.results.length === 6 && JSON.stringify(first.recording) === JSON.stringify(snapshot.results[0]),
           "A restored final table keeps the first game from the partial file and all six replays");
+    await checkWorldCupDraft(send, badge);
     await checkWorldCupWorker(send);
     check(JSON.stringify(await file({ type: "cup", cupId: archive.cupId })) === JSON.stringify(full),
           "World Cups leave the archived House Cup intact");

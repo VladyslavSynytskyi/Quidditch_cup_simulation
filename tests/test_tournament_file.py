@@ -159,12 +159,12 @@ class TournamentFileTests(unittest.TestCase):
         self.assertEqual(local["lockedIds"], [])
         self.assertEqual(local["selectedIds"], [])
         self.assertEqual(fixture.setup_json(), before)
-        self.assertEqual(fixture.house_badges[IDS[1]], IDS[3])
+        self.assertEqual(fixture.badges[IDS[1]], IDS[3])
         restored = command(self.target, "restore", snapshot=data, links=links,
                            cupId=local["cupId"], confirmed=True)
         self.assertEqual(restored["lockedIds"], sorted(links))
         self.assertEqual(len(restored["entries"]), 2)
-        self.assertEqual(fixture.house_badges[IDS[1]], "country:KOR")
+        self.assertEqual(fixture.badges[IDS[1]], "country:KOR")
         self.assertEqual(restored["teams"][1]["players"], data["lineups"][1]["players"])
         with self.assertRaises(ValueError):
             fixture.remove_team_json(json.dumps({"id": IDS[2]}))
@@ -175,7 +175,7 @@ class TournamentFileTests(unittest.TestCase):
         state = fixture.setup_json()
         archive = command(self.target, "restore", snapshot=complete, cupId=restored["cupId"], confirmed=True)
         self.assertEqual(archive["lockedIds"], [])
-        self.assertFalse(fixture.cup_locked)
+        self.assertFalse(fixture.cup_locks)
         self.assertEqual(fixture.setup_json(), state)
 
     def test_import_of_temporary_houses_can_save_replace_or_link_at_any_stage(self):
@@ -198,7 +198,7 @@ class TournamentFileTests(unittest.TestCase):
                 local = command(session, "restore", snapshot=data)
                 self.assertEqual(fixture.setup_json(), before)
                 self.assertEqual(local["lockedIds"], [])
-                self.assertEqual(fixture.house_badges[IDS[1]], "country:KOR")
+                self.assertEqual(fixture.badges[IDS[1]], "country:KOR")
 
                 choices = {k: options[k] for k in IDS[:3]}
                 restored = command(session, "restore", snapshot=data, links=choices,
@@ -207,7 +207,7 @@ class TournamentFileTests(unittest.TestCase):
                 self.assertEqual(restored["lockedIds"], sorted(choices) if data["nextFixture"] else [])
                 self.assertEqual(fixture.cup_links, set(restored["lockedIds"]))
                 self.assertEqual(set(fixture.rosters), set(choices))
-                self.assertIsNone(fixture.house_badges[IDS[1]])
+                self.assertIsNone(fixture.badges[IDS[1]])
                 for slot in data["lineups"][:3]:
                     self.assertEqual(fixture.rosters[slot["id"]].to_dict()["players"], slot["players"])
                 self.assertEqual(command(session, "export", cupId=restored["cupId"])["snapshot"], data)
@@ -261,5 +261,5 @@ class TournamentFileTests(unittest.TestCase):
         self.assertEqual(command(self.target, "export", cupId=active), before)
         self.assertEqual(self.target.fixture.setup_json(), fixture)
         self.assertEqual(self.target.fixture.cup_links, {IDS[0]})
-        self.assertTrue(self.target.fixture.cup_locked)
+        self.assertEqual(self.target.fixture.cup_locks, {IDS[0]})
         self.assertEqual(random.getstate(), state)

@@ -48,9 +48,9 @@ class MatchSetup:
         self._custom_ids = count(1)
         self.rosters = {}
         self.locked = False
-        self.house_badges = {}
+        self.badges = {}
         self.cup_links = set()
-        self.cup_locked = False
+        self.cup_locks = set()
         countries = [entry.id for entry in self.catalogue.values() if entry.kind == "country"]
         self.ids = random.sample(countries, 2)
         self.teams = tuple(random_roster(self.catalogue[key].name) for key in self.ids)
@@ -101,8 +101,8 @@ class MatchSetup:
         return known[key]
 
     def _check_unlocked(self, key):
-        if self.cup_locked and key in self.cup_links:
-            raise ValueError("This house is playing in the House Cup.")
+        if key in self.cup_locks:
+            raise ValueError("This team is playing in a tournament.")
         if self.locked and key in self.ids:
             raise ValueError("This team is playing. Finish the match first.")
 
@@ -130,7 +130,7 @@ class MatchSetup:
 
     def _release(self, key):
         del self.rosters[key]
-        self.house_badges.pop(key, None)
+        self.badges.pop(key, None)
         # A later team with the same name must be explicitly linked again.
         self.cup_links.discard(key)
         if self.catalogue[key].kind == "custom":
@@ -184,7 +184,7 @@ class MatchSetup:
                 raise ValueError("Duplicate team name.")
             entries[entry.id] = entry
             rosters[entry.id] = checked_roster(entry.name, item.get("players"))
-            if entry.kind == "house":
+            if entry.kind in ("house", "country"):
                 badges[entry.id] = self.checked_badge(item.get("badge"))
 
         ids = self.ids.copy() if collection else list(entries)[:2]
@@ -197,7 +197,7 @@ class MatchSetup:
                 raise ValueError("Choose two different teams.")
         self.catalogue.update(entries)
         self.rosters.update(rosters)
-        self.house_badges.update(badges)
+        self.badges.update(badges)
         changed = not collection or bool(entries.keys() & set(ids))
         if changed:
             self._select(ids)
@@ -241,8 +241,8 @@ class MatchSetup:
             raise ValueError("Keep each position in its original slot.")
         released = key if entry.id != key else None
         if save or key in self.rosters:
-            if entry.kind == "house":
-                self.house_badges[entry.id] = self.checked_badge(data.get("badge"))
+            if entry.kind in ("house", "country"):
+                self.badges[entry.id] = self.checked_badge(data.get("badge"))
             if released:
                 self._release(key)
             self.catalogue[entry.id] = entry

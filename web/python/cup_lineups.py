@@ -1,0 +1,119 @@
+"""Private and shared lineups for a single tournament's fixed draw."""
+
+from engine.tournaments import Tournament
+from models import Team
+from web.python.bridge import checked_roster, random_roster
+
+
+class CupLineups:
+    def __init__(self, fixture, names):
+        self.fixture = fixture
+        self.names = names  # Catalogue ID -> name, in draw order.
+        self.private = {}
+        self.mode = None
+
+    @property
+    def locked_ids(self):
+        return sorted(self.fixture.cup_locks.intersection(self.names))
+
+    def unlock(self):
+        # The House Cup and World Cup have disjoint fields but share My Teams.
+        self.fixture.cup_locks.difference_update(self.names)
+        self.fixture.cup_links.difference_update(self.names)
+
+    def release(self):
+        self.unlock()
+        self.private.clear()
+        self.mode = None
+
+    def restore(self, mode, links):
+        self.release()
+        self.mode = mode
+        self.fixture.cup_links.update(links)
+        self.fixture.cup_locks.update(links)
+
+    def setup(self, mode, links=(), *, roster_factory=random_roster):
+        if mode not in ("mine", "temporary"):
+            raise ValueError("Choose a lineup mode.")
+        if mode == "temporary" and links:
+            raise ValueError("Temporary teams cannot use My Teams.")
+        for key in links:
+            self._check_link(key)
+        if len(links) != len(set(links)):
+            raise ValueError("Choose each team once.")
+        self.private = {key: (roster_factory(name), None) for key, name in self.names.items()
+                        if key not in links}
+        self.fixture.cup_links.update(links)
+        self.mode = mode
+
+    def _check_link(self, key):
+        if not isinstance(key, str) or key not in self.names or key not in self.fixture.rosters:
+            raise ValueError("Choose a saved team in this draw.")
+        self.fixture._check_unlocked(key)
+
+    def draft(self):
+        # Resolve links on every read so imports and edits in other views are visible.
+        slots = []
+        for key, name in self.names.items():
+            if key in self.fixture.cup_links:
+                team, badge = self.fixture.rosters[key], self.fixture.badges.get(key)
+                source = "linked"
+            elif key in self.private:
+                team, badge = self.private[key]
+                source = "private"
+            else:
+                team, badge = None, None
+                source = "missing"
+            slots.append({"id": key, "name": name, "source": source, "badge": badge,
+                          "players": team.to_dict()["players"] if team else None})
+        return slots
+
+    def change(self, request):
+        key = request.get("id")
+        if not isinstance(key, str) or key not in self.names:
+            raise ValueError("Choose a team in this draw.")
+        if request["action"] == "choose":
+            if request.get("source") == "private":
+                self.private[key] = (random_roster(self.names[key]), None)
+                self.fixture.cup_links.discard(key)
+            elif request.get("source") == "linked" and self.mode == "mine":
+                self._check_link(key)
+                self.fixture.cup_links.add(key)
+                self.private.pop(key, None)
+            else:
+                raise ValueError("Choose an available lineup source.")
+            return {}
+
+        linked = key in self.fixture.cup_links
+        if not linked and key not in self.private:
+            raise ValueError("Choose a lineup for this team first.")
+        save = request.get("save", False)
+        if type(save) is not bool or (save and self.mode != "mine"):
+            raise ValueError("Temporary teams cannot be saved to My Teams.")
+        badge = self.fixture.checked_badge(request.get("badge"))
+        players = request.get("players")
+        if linked or save:
+            # Treat a private team's first save as a creation so same-name
+            # replacements require the same confirmation as in My Teams.
+            change = self.fixture.save_lineup({
+                "id": key if linked else None, "name": self.names[key], "save": True,
+                "players": players, "badge": badge, "replaceId": request.get("replaceId"),
+            })
+            change["entry"]["badge"] = badge
+            self.fixture.cup_links.add(key)
+            self.private.pop(key, None)
+            return change
+        self.private[key] = (checked_roster(self.names[key], players), badge)
+        return {}
+
+    def start(self, fifa_style=True):
+        links = self.fixture.cup_links.intersection(self.names)
+        for key in links:
+            self._check_link(key)
+        slots = self.draft()
+        if any(slot["source"] == "missing" for slot in slots):
+            raise ValueError("Replace the missing team before kickoff.")
+        cup = Tournament({slot["name"]: Team.from_dict(slot) for slot in slots}, fifa_style)
+        self.fixture.cup_locks.update(links)
+        self.private.clear()
+        return cup, slots
