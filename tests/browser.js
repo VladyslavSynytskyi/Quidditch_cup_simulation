@@ -1854,12 +1854,55 @@ async function checkTournamentFiles() {
   app.width = 1280;
 }
 
-async function checkHouseCupWorker() {
+async function checkWorldCupWorker(send) {
+  for (const size of [16, 32, 64]) {
+    for (const rules of ["fifa", "cannon"]) {
+      const label = size + "-country " + rules + " World Cup";
+      const groups = size / 4;
+      const places = rules === "fifa" ? 2 : 1;
+      const total = groups * (6 + places) - 1;
+      const start = performance.now();
+      const draw = await send({ type: "world-cup", action: "start", size, rules });
+      const request = { type: "world-cup", cupId: draw.cupId };
+      const cup = await send({ ...request, action: "finish-cup", fixtureNumber: 1, confirmed: true });
+      const elapsed = Math.round(performance.now() - start);
+      if (size === 64) {
+        const bytes = new TextEncoder().encode(JSON.stringify(cup)).length;
+        results.textContent += "\nBENCH " + label + " draw through final " + elapsed + " ms, summary " + bytes + " bytes";
+      }
+      const countries = new Set(draw.rounds.flatMap(group => group.standings.map(row => row.name)));
+      check(draw.type === request.type && draw.rules === rules && draw.size === size &&
+            draw.rounds.length === groups && countries.size === size && draw.nextFixture.fixtureNumber === 1 &&
+            draw.rounds.every(group => !group.qualifiers.length && group.fixtures.length === 6 &&
+              group.fixtures.every(game => game.score === null)), label + " draws distinct countries into groups of four");
+      const { lineups } = await send({ ...request, action: "lineups" });
+      check(lineups.length === size && lineups.every(team => countries.has(team.name) &&
+            team.id.startsWith("country:") && team.players.length === 7), label + " has complete country lineups");
+      const qualified = cup.rounds.slice(0, groups).flatMap(group => group.qualifiers);
+      const bracket = cup.rounds[groups].fixtures;
+      check(qualified.length === groups * places && bracket.length * 2 === qualified.length &&
+            bracket.every(game => qualified.includes(game.team1) && qualified.includes(game.team2)),
+            label + " advances the qualifiers into the bracket");
+      const games = cup.rounds.flatMap(round => round.fixtures);
+      const final = games.at(-1);
+      check(cup.stage === "complete" && !cup.nextFixture && cup.played === total && cup.totalFixtures === total &&
+            games.length === total && games.every((game, i) => game.fixtureNumber === i + 1 && game.score) &&
+            final.winner === cup.champion && !JSON.stringify(cup).includes('"events"'),
+            label + " finishes every fixture and returns a summary without recordings");
+      const { recording } = await send({ ...request, action: "recording", fixtureNumber: total });
+      check(recording.team1 === final.team1 && recording.team2 === final.team2 &&
+            recording.events.at(-1).score.join() === final.score.join(), label + " returns the final on demand");
+      await send({ ...request, action: "discard" });
+    }
+  }
+}
+
+async function checkTournamentWorker() {
   // Exercise the complete tournament independently of the setup screen.
-  const worker = new Worker("../web/js/worker.js?v=10", { type: "module" });
+  const worker = new Worker("../web/js/worker.js?v=11", { type: "module" });
   function send(message) {
     return new Promise((resolve, reject) => {
-      const timer = setTimeout(() => reject(new Error("House Cup worker timed out")), 95000);
+      const timer = setTimeout(() => reject(new Error("Tournament worker timed out")), 95000);
       worker.onerror = event => {
         clearTimeout(timer);
         reject(new Error(event.message));
@@ -1960,6 +2003,9 @@ async function checkHouseCupWorker() {
     check(!archive.lockedIds.length && !archive.nextFixture && archive.champion === full.champion &&
           full.results.length === 6 && JSON.stringify(first.recording) === JSON.stringify(snapshot.results[0]),
           "A restored final table keeps the first game from the partial file and all six replays");
+    await checkWorldCupWorker(send);
+    check(JSON.stringify(await file({ type: "cup", cupId: archive.cupId })) === JSON.stringify(full),
+          "World Cups leave the archived House Cup intact");
   } finally {
     worker.terminate();
   }
@@ -2064,7 +2110,7 @@ async function run() {
   await checkWatchedCup();
   await checkFinishCup();
   await checkTournamentFiles();
-  await checkHouseCupWorker();
+  await checkTournamentWorker();
   results.textContent += "\nAll checks passed.";
   results.dataset.state = "passed";
 }

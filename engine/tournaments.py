@@ -81,11 +81,12 @@ def pick_random_teams_by_continent(n_teams, filename=COUNTRY_DATA):
         pops = populations_by_continent[continent]
         if count > len(countries):
             count = len(countries)
-        # Use random.choices for population weighting, but avoid duplicates
-        selected = set()
-        while len(selected) < count and len(selected) < len(countries):
+        # Keep the first draw of each country in order before the shuffle.
+        # Iterating a set here made identical random states differ across processes.
+        selected = {}
+        while len(selected) < count:
             pick = random.choices(countries, weights=pops, k=1)[0]
-            selected.add(pick)
+            selected[pick] = None
         chosen_countries.extend(selected)
     return chosen_countries
 
@@ -237,6 +238,10 @@ class Tournament:
     def next_fixture(self):
         return self.current_round.next_fixture if self.current_round else None
 
+    @property
+    def group_time_limit(self):
+        return None if self.fifa_style else 240
+
     def simulate_next(self) -> MatchResult:
         """Play exactly one fixture, scheduling the next round when necessary."""
         result = self.generate_next_result()
@@ -249,7 +254,7 @@ class Tournament:
         if current is None:
             raise RuntimeError("Tournament is already complete.")
         a, b = current.next_fixture
-        limit = 240 if self.stage == "groups" and not self.fifa_style else None
+        limit = self.group_time_limit if self.stage == "groups" else None
         return simulate_match_detailed(self.teams[a], self.teams[b], limit)
 
     def record_result(self, result: MatchResult):

@@ -1,6 +1,6 @@
 # Browser simulator roadmap
 
-**Phase 5 is complete. Phase 6 brings the World Cup to the browser.** Update the
+**Phase 6, the World Cup, is in progress.** Update the
 checklist in the same commit as each completed milestone.
 The original plan grouped work by feature. We built a playable exhibition
 match first, so the development phase numbers differ from the original ones.
@@ -14,7 +14,7 @@ match first, so the development phase numbers differ from the original ones.
 | 3. Visual foundation | In place | Keep Exhibition, Teams and Cups usable across screen sizes. |
 | 4. Match simulator | Exhibition and House Cup playback, including restored replays | Support timed World Cup games and knockouts. |
 | 5. Team manager | Every imported house can be kept private or selected for My Teams | Apply the same ownership rules to World Cup teams. |
-| 6. Tournament interface | House Cup complete in the browser | Add the World Cup. |
+| 6. Tournament interface | House Cup complete, World Cup engine connected to the worker | Add World Cup setup, group tables, knockouts, playback and files. |
 | 7. Visual polish | Partial | The pitch, shields and theme exist. Add tournament presentation and final accessibility polish. |
 | 8. Testing and release | Partial | Python tests, browser checks and a static ZIP exist. Verify the hosted build and publish when approved. |
 
@@ -187,15 +187,79 @@ static ZIP passed playback, browser integration and badge checks in Chrome,
 Edge and Firefox. The browser checks covered private and linked imports,
 a watched final after reload, lock release and replaying archived results.
 
-### 6. World Cup · 8–14 hours
+### 6. World Cup · In progress
 
-- Add 16, 32 and 64 teams, the existing weighted country draw and the two
-  scoring systems. Show the qualification rules before kickoff.
-- Build group tables, qualification indicators, a mobile-friendly knockout
-  bracket and a champion view. Support advancing a fixture, group, stage
-  or entire cup using the existing Python tournament methods.
-- Send summaries to the page and request individual recordings on demand.
-  Measure a full 64-team cup before deciding whether more optimization is needed.
+Use the existing weighted country draw and Python tournament rules.
+Each group of four plays six games. Tell visitors how many teams advance
+and how ties are settled before they start.
+
+| Rules | Group matches | Qualification | First knockout round |
+| --- | --- | --- | --- |
+| FIFA | Play until the Snitch is caught. A win earns 1 point and a draw earns ½. | Top two per group | Winners play runners-up from the neighbouring group. |
+| Cannon | Group games have a 240-minute limit. A win earns 2 points plus a margin bonus. A draw earns 1. | Group winners only | Rank winners across groups and pair high seeds with low seeds. |
+
+Cannon awards an extra 1, 3 or 5 points for a winning margin strictly
+above 50, 100 or 150 respectively. After points, Cannon ranks teams by
+most catches, then least total catching time. Both formats then use score
+difference, points scored and original draw order. Knockout games have
+no clock limit. The Snitch catcher advances on a tied score.
+
+| Countries | Groups | FIFA fixtures | Cannon fixtures |
+| --- | --- | --- | --- |
+| 16 | 4 | 31 | 27 |
+| 32 | 8 | 63 | 55 |
+| 64 | 16 | 127 | 111 |
+
+#### Planned commits
+
+- [x] **1. Connect the World Cup engine.** Run each size and ruleset in
+  the browser worker. Return compact schedules, tables, qualifiers and
+  winners. Fetch recordings on demand. Check draw and result parity with
+  native Python and measure a full 64-country cup.
+- [ ] **2. Manage country lineups.** Prepare the draw before kickoff.
+  Support temporary squads and optional My Teams links, editing, badges,
+  replacement confirmation and shared locks. Preserve the exhibition and
+  House Cup when a draft is cancelled.
+- [ ] **3. Build World Cup setup.** Add a format choice under Cups. Explain
+  the two rulesets, preview the weighted draw, allow a redraw and make all
+  groups and lineups easy to review on a phone.
+- [ ] **4. Play the group stage.** Show the next fixture, group selector,
+  standings, tie-break statistics and qualification places. Distinguish
+  provisional positions from confirmed qualifiers. Advance one fixture,
+  one group or the entire group stage.
+- [ ] **5. Play the knockouts.** Connect the bracket to the engine's actual
+  pairings and winners. Support round-by-round progress, finishing the cup,
+  the champion view and starting over with confirmation.
+- [ ] **6. Watch and replay fixtures.** Reuse the match viewer. Keep results
+  hidden until full time, handle timed endings and tied knockouts, and
+  restore focus to the right group or bracket after replay.
+- [ ] **7. Save and validate World Cup files.** Preserve the draw, rules,
+  lineups and recordings. Rebuild qualifiers and the bracket from results.
+  Reject inconsistent files and keep House Cup files compatible.
+- [ ] **8. Add browser file controls.** Preview, export and resume either
+  format. Start all team choices unchecked, allow explicit saves and
+  replacements, and protect active games and unsaved progress.
+- [ ] **9. Verify and document.** Exercise all six configurations, including
+  a reload during knockouts, archived replays, mobile layouts and keyboard
+  navigation. Check the packaged ZIP in Chrome, Edge and Firefox and
+  compare 64-country performance with the first measurement.
+
+#### Commit 1 measurements
+
+The packaged site passed 421 integration checks, 25 playback checks and
+242 badge loads in each browser. All 91 Python tests passed. The draw now
+keeps countries in selection order before shuffling, so separate Python
+processes agree when tests supply the same random state.
+
+Each timing covers one 64-country draw through the final in an already
+running worker. The three headless browsers ran concurrently. Times exclude
+startup and screen rendering. Sizes measure the final JSON summary in UTF-8.
+
+| Browser | FIFA (127 fixtures) | Cannon (111 fixtures) |
+| --- | --- | --- |
+| Chrome | 235 ms, 21,404 bytes | 126 ms, 22,501 bytes |
+| Edge | 313 ms, 21,666 bytes | 115 ms, 22,266 bytes |
+| Firefox | 445 ms, 21,469 bytes | 182 ms, 22,218 bytes |
 
 Done when all sizes and both rulesets complete in the browser, including
 timed group games, tie-breaks and replays, with the same results as Python

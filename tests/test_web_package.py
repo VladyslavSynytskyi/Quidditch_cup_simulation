@@ -80,6 +80,34 @@ class WebPackageTests(unittest.TestCase):
             self.assertEqual((result["team1"], result["team2"]), ("Japan", "Ravenclaw"))
             self.assertEqual(result["events"][-1]["score"], [result["team1_score"], result["team2_score"]])
 
+    def test_packaged_world_cup_draw_and_results_match_across_processes(self):
+        with tempfile.TemporaryDirectory() as folder:
+            site = Path(folder) / "project"
+            with ZipFile(build(Path(folder) / "preview.zip")) as archive:
+                archive.extractall(site)
+            code = """
+import json, random, sys
+sys.path.insert(0, ".")
+from web.python.world_cup import WorldCupSession
+from web.python.bridge import MatchSetup
+
+session = WorldCupSession(MatchSetup())
+random.seed(123)
+cup = json.loads(session.command_json('{"action": "start", "size": 16, "rules": "cannon"}'))
+print(session.command_json(json.dumps(dict(action="finish-cup", cupId=cup["cupId"],
+                                          fixtureNumber=1, confirmed=True))))
+"""
+            cup = json.loads(subprocess.check_output([sys.executable, "-I", "-B", "-c", code], cwd=site))
+
+        self.addCleanup(random.setstate, random.getstate())
+        random.seed(123)
+        reference = Tournament.world_cup(16, fifa_style=False)
+        self.assertEqual(cup["champion"], reference.simulate_remaining())
+        self.assertEqual(
+            [(g["team1"], g["team2"], *g["score"]) for r in cup["rounds"] for g in r["fixtures"]],
+            [(g.team1, g.team2, g.team1_score, g.team2_score) for r in reference.rounds for g in r.results],
+        )
+
     def test_packaged_house_cup_matches_native_tournament(self):
         with tempfile.TemporaryDirectory() as folder:
             site = Path(folder) / "project"

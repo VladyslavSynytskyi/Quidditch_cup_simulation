@@ -25,8 +25,10 @@ sys.path.insert(0, "/simulator")
 import json
 from web.python.bridge import MatchSetup, random_roster, simulate_match_json
 from web.python.house_cup import HouseCupSession
+from web.python.world_cup import WorldCupSession
 fixture = MatchSetup()
 house_cup = HouseCupSession(fixture)
+world_cup = WorldCupSession(fixture)
 fixture.setup_json()
 `);
   return {
@@ -34,7 +36,10 @@ fixture.setup_json()
     cup(request) {
       runtime.globals.set("cup_request", JSON.stringify(request));
       try {
-        return JSON.parse(runtime.runPython("house_cup.command_json(cup_request, report_file_errors=True)"));
+        const command = request.type === "world-cup"
+          ? "world_cup.command_json(cup_request)"
+          : "house_cup.command_json(cup_request, report_file_errors=True)";
+        return JSON.parse(runtime.runPython(command));
       } finally {
         runtime.globals.delete("cup_request");
       }

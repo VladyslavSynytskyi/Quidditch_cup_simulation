@@ -1,16 +1,16 @@
-import { loadEngine } from "./engine.js?v=10";
+import { loadEngine } from "./engine.js?v=11";
 
 const runtimeURL = "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/";
 let engine;
 let initializing = false;
 
 self.onmessage = async ({ data }) => {
-  if (data.type === "cup" && engine) {
+  if ((data.type === "cup" || data.type === "world-cup") && engine) {
     try {
-      self.postMessage({ type: "cup", action: data.action, ...engine.cup(data) });
+      self.postMessage({ type: data.type, action: data.action, ...engine.cup(data) });
     } catch (error) {
-      console.error("House Cup command failed", error);
-      self.postMessage({ type: "error", phase: "cup", action: data.action });
+      console.error("Tournament command failed", error);
+      self.postMessage({ type: "error", phase: data.type, action: data.action });
     }
     return;
   }

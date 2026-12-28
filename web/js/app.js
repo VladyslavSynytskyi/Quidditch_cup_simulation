@@ -94,7 +94,7 @@ function start() {
   browser.dataset.state = "done";
   workerCheck.dataset.state = "loading";
   try {
-    worker = new Worker("js/worker.js?v=10", { type: "module" });
+    worker = new Worker("js/worker.js?v=11", { type: "module" });
   } catch {
     fail(workerCheck, "The browser could not start the worker. Check your site permissions.");
     return;

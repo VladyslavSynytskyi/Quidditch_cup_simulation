@@ -357,6 +357,9 @@ From the repository root, run the Python suite. It runs the packaged
 engine in isolation and checks all 64 ways to watch or simulate six
 House Cup games. Each combination includes a save and restore after
 game three and must match an uninterrupted cup with the same random draws.
+For World Cups, the suite compares all three sizes under both rulesets
+against native Python. An isolated process also checks that the packaged
+engine reproduces the same draw and scores from a known test seed.
 
 ```bash
 python -m unittest discover -v
@@ -386,6 +389,9 @@ and look for **All checks passed**.
   and locks. It runs all six fixtures and checks the table, champion and
   recordings. It also saves a three-match checkpoint with a custom badge,
   restores it, finishes the remaining games and reopens the completed cup.
+  The same worker runs all six World Cup formats, retrieves each final
+  and verifies that the archived House Cup stays intact. The two 64-country
+  runs report elapsed time from draw to final and the final summary size.
 
 Open the [badge gallery](http://127.0.0.1:8000/tests/badges.html) to inspect
 the four house emblems, the custom team shield and every country badge.
@@ -463,6 +469,29 @@ Once the stage is `"complete"`, there is no next fixture and `simulate_next()`
 raises `RuntimeError`. Each round retains its completed matches in `results`.
 Reading them or exporting a JSON-ready snapshot with `cup.to_dict()` does
 not rerun any matches.
+
+### World Cup commands in the browser worker
+
+The Cups screen currently offers the House Cup. The worker can also run
+a World Cup with temporary lineups. Send `type: "world-cup"` and
+`action: "start"` with a `size` of 16, 32 or 64 and `rules` set to
+`"fifa"` or `"cannon"`. Normal play uses fresh randomness for the
+population-weighted draw, player skills and games.
+
+Use the returned `cupId` for subsequent requests. To advance, also send
+the current `nextFixture.fixtureNumber`. Fixture numbers start at 1 and
+continue across groups and knockout rounds.
+
+| Action | Behaviour |
+| --- | --- |
+| `status` | Read the schedule, scores, ranked tables, confirmed qualifiers, knockout winners and current progress. |
+| `simulate-next` | Play one match. |
+| `simulate-round` | Finish the current group or knockout round. |
+| `simulate-groups` | Finish the group stage and stop before the first knockout game. |
+| `finish-cup` | Play through the final with `confirmed: true`. |
+| `lineups` | Read the drawn teams, catalogue IDs and players. |
+| `recording` | Fetch a completed game's full report by `fixtureNumber` without playing it again. |
+| `discard` | Close the World Cup. An unfinished cup requires `confirmed: true`. |
 
 ### House Cup checkpoints in the browser worker
 
