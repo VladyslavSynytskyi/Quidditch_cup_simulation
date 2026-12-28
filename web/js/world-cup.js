@@ -7,8 +7,11 @@ function createWorldCupView(send, edit) {
   const progress = get("world-progress");
   const groups = get("world-groups");
   const filter = get("world-filter");
+  const groupSelect = get("world-group");
+  const ties = get("world-ties");
   const confirmation = get("world-confirm");
   let draft, cup, pending, focusId;
+  let rounds = [];
   let countries = new Map();
   let frozen = new Map();
 
@@ -158,22 +161,137 @@ function createWorldCupView(send, edit) {
     return label;
   }
 
-  function renderProgress() {
+  function renderTable(group) {
+    const canon = cup.rules === "canon";
+    const showTies = ties.getAttribute("aria-pressed") === "true";
+    const columns = [["#", "Rank"], ["Country", "Country"]];
+    if (showTies) {
+      if (canon) columns.push(["SC", "Snitches caught"], ["Min", "Total catching time in minutes"]);
+      columns.push(["+/-", "Score difference"], ["For", "Points scored"], ["Ag", "Points conceded"]);
+    } else {
+      columns.push(["P", "Played"], ["W", "Won"], ["D", "Drawn"], ["L", "Lost"], ["+/-", "Score difference"]);
+    }
+    columns.push(["Pts", "Group points"]);
+    get("world-head").replaceChildren(...columns.map(([label, title]) => {
+      const th = element("th", "", label);
+      th.scope = "col";
+      th.title = title;
+      th.setAttribute("aria-label", title);
+      return th;
+    }));
+
+    const played = group.fixtures.filter(game => game.score);
+    const rows = group.standings.map((stats, index) => {
+      const tr = document.createElement("tr");
+      const name = element("th");
+      name.scope = "row";
+      name.append(participant(stats.name));
+      if (group.qualifiers.includes(stats.name)) {
+        tr.className = "qualified";
+        name.append(element("small", "", "Qualified"));
+      } else if (played.length && !group.qualifiers.length && index < cup.qualifiersPerGroup) {
+        tr.className = "provisional";
+        name.append(element("small", "", "Provisional"));
+      }
+      tr.append(element("td", "", index + 1), name);
+      const diff = stats.diff > 0 ? "+" + stats.diff : stats.diff;
+      const cells = [];
+      if (showTies) {
+        if (canon) cells.push(stats["snitches caught"], stats["total snitch catching time"]);
+        cells.push(diff, stats.scored, stats.conceded);
+      } else {
+        const games = played.filter(game => game.team1 === stats.name || game.team2 === stats.name);
+        const draws = games.filter(game => game.score[0] === game.score[1]).length;
+        const wins = games.filter(game => {
+          const side = game.team1 === stats.name ? 0 : 1;
+          return game.score[side] > game.score[1 - side];
+        }).length;
+        cells.push(games.length, wins, draws, games.length - wins - draws, diff);
+      }
+      for (const value of [...cells, stats.points]) tr.append(element("td", "", value));
+      return tr;
+    });
+    get("world-standings").replaceChildren(...rows);
+    const places = canon ? "The group winner advances." : "The top two advance.";
+    const scoring = canon ? "Win 2 + margin bonus · Draw 1" : "Win 1 · Draw ½";
+    const ranking = canon ? "most Snitches caught (SC), fewest total catching minutes (Min), " : "";
+    get("world-ranking").textContent = showTies
+      ? "Ties on points use " + ranking + "score difference, points scored (For), then draw order. Ag means points conceded."
+      : scoring + " · Loss 0. " + places;
+  }
+
+  function renderGroup() {
+    const group = rounds[groupSelect.selectedIndex];
+    get("world-prev-group").disabled = groupSelect.selectedIndex === 0;
+    get("world-next-group").disabled = groupSelect.selectedIndex === rounds.length - 1;
+    get("world-current").hidden = cup.stage !== "groups" || cup.currentRound === group.roundNumber;
+    get("world-current").textContent = "Go to Group " + cup.currentRound;
+    get("world-group-count").textContent = group.fixtures.filter(game => game.score).length +
+      " of " + group.fixtures.length + " played";
+    renderTable(group);
+    const fixtures = group.fixtures.map(game => {
+      const row = element("li");
+      const next = game.fixtureNumber === cup.nextFixture?.fixtureNumber;
+      if (next) row.setAttribute("aria-current", "step");
+      const score = game.score ? game.score.join(" – ") : next ? "Next" : "vs";
+      row.append(participant(game.team1), element("strong", "", score), participant(game.team2));
+      if (game.score && !game.catcher) row.append(element("small", "", "Time limit · " + game.duration + " min"));
+      return row;
+    });
+    get("world-schedule").replaceChildren(...fixtures);
+  }
+
+  function viewGroup(index) {
+    groupSelect.selectedIndex = index;
+    renderGroup();
+  }
+  groupSelect.onchange = renderGroup;
+  get("world-prev-group").onclick = () => viewGroup(groupSelect.selectedIndex - 1);
+  get("world-next-group").onclick = () => viewGroup(groupSelect.selectedIndex + 1);
+  get("world-current").onclick = () => {
+    viewGroup(cup.currentRound - 1);
+    groupSelect.focus();
+  };
+  for (const button of [ties, get("world-record")]) {
+    button.onclick = () => {
+      ties.setAttribute("aria-pressed", String(button === ties));
+      get("world-record").setAttribute("aria-pressed", String(button !== ties));
+      renderTable(rounds[groupSelect.selectedIndex]);
+    };
+  }
+
+  function renderProgress(viewed) {
     const next = cup.nextFixture;
     const round = cup.rounds[cup.currentRound - 1];
-    get("world-stage").textContent = next ? round.title : "World Cup champion";
+    const inGroups = cup.stage === "groups";
+    rounds = cup.rounds.filter(r => r.standings);
+    groupSelect.replaceChildren(...rounds.map(r => {
+      const status = r.qualifiers.length ? "Complete" : r === round ? "Current" : "Upcoming";
+      return new Option(r.title + " · " + status, r.roundNumber);
+    }));
+    viewGroup(viewed);
+    get("world-stage").textContent = inGroups
+      ? round.title + " · Match " + (round.fixtures.findIndex(g => !g.score) + 1) + " of " + round.fixtures.length
+      : next ? round.title : "World Cup champion";
     get("world-count").textContent = cup.played + " of " + cup.totalFixtures + " played";
     const matchup = get("world-matchup");
     if (next) matchup.replaceChildren(participant(next.team1), element("span", "cup-vs", "vs"), participant(next.team2));
     else matchup.replaceChildren(participant(cup.champion));
     get("world-next").hidden = !next;
+    get("world-round").hidden = !inGroups;
+    if (inGroups) get("world-round").textContent = "Finish group " + cup.currentRound;
+    get("world-groups-finish").hidden = !inGroups || cup.currentRound === rounds.length;
     get("world-finish").hidden = cup.totalFixtures - cup.played <= 1;
     get("close-world").textContent = next ? "Abandon cup" : "New cup";
+    get("world-lock-note").textContent = cup.lockedIds.length ? "Linked countries are locked until the cup ends."
+      : next ? "Lineups are fixed for this cup." : "All matches are complete.";
     const last = cup.rounds.flatMap(r => r.fixtures).filter(game => game.score).at(-1);
+    get("world-last").hidden = !last;
     get("world-last").textContent = last ? "Full time · " + last.team1 + " " + last.score.join(" – ") + " " + last.team2
-      : cup.lockedIds.length ? "Linked countries are locked until the cup ends." : "Your teams are ready for kickoff.";
+      : "";
     const results = [];
     for (const r of cup.rounds) {
+      if (r.standings) continue;
       const played = r.fixtures.filter(game => game.score);
       if (!played.length) continue;
       const block = element("details", "card");
@@ -193,6 +311,14 @@ function createWorldCupView(send, edit) {
 
   function reset() {
     draft = cup = focusId = null;
+    rounds = [];
+    groupSelect.replaceChildren();
+    get("world-standings").replaceChildren();
+    get("world-schedule").replaceChildren();
+    ties.setAttribute("aria-pressed", "false");
+    get("world-record").setAttribute("aria-pressed", "true");
+    get("world-live").hidden = true;
+    get("world-format").hidden = false;
     frozen.clear();
     groups.replaceChildren();
     get("world-results").replaceChildren();
@@ -231,6 +357,9 @@ function createWorldCupView(send, edit) {
       }
       return;
     }
+    // Keep a newly finished group in view until the next fixture is played.
+    // Knockout results leave the visitor's group selection alone.
+    const viewed = cup?.stage === "groups" ? cup.currentRound - 1 : Math.max(0, groupSelect.selectedIndex);
     cup = data;
     if (draft) {
       frozen = new Map(draft.lineups.map(slot => [slot.name, structuredClone(slot)]));
@@ -239,11 +368,15 @@ function createWorldCupView(send, edit) {
       setTeams(catalogue);
       review.hidden = true;
       progress.hidden = false;
+      get("world-live").hidden = false;
+      get("world-format").hidden = true;
     }
-    renderProgress();
+    renderProgress(viewed);
     if (visible && (data.action === "start" || !cup.nextFixture)) {
       window.scrollTo(0, 0);
       get("world-stage").focus({ preventScroll: true });
+    } else if (visible && cup.action.startsWith("simulate-")) {
+      get("world-next").focus({ preventScroll: true });
     }
   }
 
@@ -253,6 +386,20 @@ function createWorldCupView(send, edit) {
   get("start-world").onclick = () => request("start");
   get("world-next").onclick = event => {
     if (event.detail <= 1 && cup?.nextFixture) request("simulate-next", { fixtureNumber: cup.nextFixture.fixtureNumber });
+  };
+  get("world-round").onclick = () => {
+    const group = rounds[cup.currentRound - 1];
+    const count = group.fixtures.filter(game => !game.score).length;
+    const stop = group === rounds.at(-1) ? "the knockouts" : "Group " + (cup.currentRound + 1);
+    confirmAction("Finish " + group.title + "?", "Simulate " + count + (count === 1 ? " match" : " matches") +
+      " in " + group.title + " and stop before " + stop + "?", "Finish group", "simulate-round",
+      { fixtureNumber: cup.nextFixture.fixtureNumber });
+  };
+  get("world-groups-finish").onclick = () => {
+    const count = rounds.flatMap(group => group.fixtures).filter(game => !game.score).length;
+    confirmAction("Finish the group stage?", "Simulate all " + count +
+      " remaining group matches and stop before the first knockout match?", "Finish group stage",
+      "simulate-groups", { fixtureNumber: cup.nextFixture.fixtureNumber });
   };
   get("world-finish").onclick = () => confirmAction("Finish the World Cup?",
     "Simulate the remaining " + (cup.totalFixtures - cup.played) + " matches and reveal the champion?",

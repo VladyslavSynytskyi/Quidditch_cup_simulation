@@ -14,7 +14,7 @@ match first, so the development phase numbers differ from the original ones.
 | 3. Visual foundation | In place | Keep Exhibition, Teams and Cups usable across screen sizes. |
 | 4. Match simulator | Exhibition and House Cup playback, including restored replays | Support timed World Cup games and knockouts. |
 | 5. Team manager | Both cup setup screens support private and linked lineups with independent locks | Offer the same choices during World Cup file imports. |
-| 6. Tournament interface | House Cup complete, World Cup setup and basic simulation available | Add group tables, a knockout bracket, playback and World Cup files. |
+| 6. Tournament interface | House Cup complete, World Cup setup, group standings and simulation available | Add a knockout bracket, playback and World Cup files. |
 | 7. Visual polish | Partial | The pitch, shields and theme exist. Add tournament presentation and final accessibility polish. |
 | 8. Testing and release | Partial | Python tests, browser checks and a static ZIP exist. Verify the hosted build and publish when approved. |
 
@@ -223,7 +223,7 @@ no clock limit. The Snitch catcher advances on a tied score.
 - [x] **3. Build World Cup setup.** Add a format choice under Cups. Explain
   the two rulesets, preview the weighted draw, allow a redraw and make all
   groups and lineups easy to review on a phone.
-- [ ] **4. Play the group stage.** Show the next fixture, group selector,
+- [x] **4. Play the group stage.** Show the next fixture, group selector,
   standings, tie-break statistics and qualification places. Distinguish
   provisional positions from confirmed qualifiers. Advance one fixture,
   one group or the entire group stage.
@@ -282,6 +282,20 @@ integration checks and 25 playback checks and loaded all 242 badges from
 the packaged site. Tests covered all six fixture counts, 64 countries at
 320, 768 and 1280 pixels, shared edits, simultaneous locks and completing a
 27-match Canon cup while the House Cup remained active.
+
+#### Commit 4 verification
+
+The group selector keeps the playing order fixed. The table shows provisional
+places during play and confirmed qualifiers after each group's sixth match.
+The last completed group remains visible while the banner moves to the next
+fixture. Final tables remain available through the knockouts.
+
+All 97 Python tests passed. Chrome, Edge and Firefox each passed 476
+integration checks and 25 playback checks and loaded all 242 packaged badges.
+Browser tests compared records with fixture scores across all groups in
+a 16-country Canon cup and a 64-country FIFA cup. They also checked
+qualification counts, cancellation, stopping before the first knockout
+match and the tie-break view at 320, 768 and 1280 pixels.
 
 Done when all sizes and both rulesets complete in the browser, including
 timed group games, tie-breaks and replays, with the same results as Python

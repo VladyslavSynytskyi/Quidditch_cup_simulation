@@ -1854,6 +1854,43 @@ async function checkTournamentFiles() {
   app.width = 1280;
 }
 
+function checkFinalGroups(count, places) {
+  const teams = new Set();
+  const qualified = new Set();
+  for (let group = 1; group <= count; group++) {
+    select("world-group", String(group));
+    const games = [...find("#world-schedule li")];
+    const rows = [...find("#world-standings tr")];
+    if (games.length !== 6 || rows.length !== 4 || find("#world-standings .qualified").length !== places ||
+        find("#world-standings .provisional").length) throw new Error("Missing results in Group " + group);
+    const records = new Map();
+    for (const game of games) {
+      const score = game.querySelector("strong").textContent.split(" – ").map(Number);
+      if (score.length !== 2 || !score.every(Number.isFinite)) throw new Error("Incomplete score in Group " + group);
+      game.querySelectorAll(".cup-house").forEach((team, side) => {
+        const name = team.textContent;
+        const record = records.get(name) || { wins: 0, draws: 0, losses: 0, diff: 0 };
+        const margin = score[side] - score[1 - side];
+        record[margin > 0 ? "wins" : margin < 0 ? "losses" : "draws"]++;
+        record.diff += margin;
+        records.set(name, record);
+      });
+    }
+    rows.forEach((row, i) => {
+      const name = row.querySelector(".cup-house").textContent;
+      const stats = records.get(name);
+      const actual = [...row.cells].slice(2, 7).map(cell => Number(cell.textContent));
+      if (!stats || actual.join() !== [3, stats.wins, stats.draws, stats.losses, stats.diff].join() ||
+          row.classList.contains("qualified") !== (i < places)) throw new Error("Incorrect final table for " + name);
+      teams.add(name);
+      if (i < places) qualified.add(name);
+    });
+  }
+  check(teams.size === count * 4 && qualified.size === count * places,
+        "All " + count + " group records agree with their fixtures and confirm " + qualified.size + " qualifiers");
+  return qualified;
+}
+
 async function checkWorldCupSetup() {
   const button = id => get(id).click();
   const option = (name, value) => find('#world-setup [name="' + name + '"][value="' + value + '"]')[0].click();
@@ -1965,16 +2002,55 @@ async function checkWorldCupSetup() {
   await navigate("cups");
   check(country().textContent.includes("Shared captain"), "A shared change reaches the pending draw");
   await send("start-world");
+  const table = () => [...find("#world-standings tr")];
+  const next = () => find("#world-schedule [aria-current=step]")[0];
+  const totals = column => table().reduce((sum, row) => sum + Number(row.cells[column].textContent), 0);
+  check(table().length === 4 && totals(2) === 0 && !find("#world-standings small").length &&
+        find("#world-schedule li").length === 6 && next() === get("world-schedule").firstChild,
+        "The opening table has four unranked records, six fixtures and no premature qualifiers");
+  const opener = get("world-matchup").textContent;
+  button("world-next-group");
+  check(get("world-group").value === "2" && !next() && !get("world-current").hidden &&
+        get("world-matchup").textContent === opener, "Browsing a future group keeps the next match unchanged");
   await send("world-next");
-  check(get("world-count").textContent === "1 of 27 played" && find(".world-result").length === 1,
-        "The Canon draw advances one fixture from kickoff");
+  check(get("world-count").textContent === "1 of 27 played" && get("world-group").value === "1" &&
+        next() === get("world-schedule").children[1] && totals(2) === 2 && totals(6) === 0 &&
+        find("#world-standings .provisional").length === 1 && !find("#world-standings .qualified").length,
+        "One Canon fixture updates two records and marks one provisional leader");
+  button("world-ties");
+  check(get("world-head").textContent.includes("SCMin") && totals(4) === 0 && totals(5) === totals(6) &&
+        totals(2) === (find("#world-schedule small").length ? 0 : 1),
+        "Canon tie-breaks show catches, minutes, score difference and balanced points for and against");
+  await fit(320);
+  await fit(768);
+  await fit(1280);
+  button("world-round");
+  check(get("world-confirm-note").textContent.includes("5 matches"), "Finish group counts only remaining matches");
+  find('#world-confirm [value="cancel"]')[0].click();
+  check(get("world-count").textContent === "1 of 27 played", "Cancelling group simulation leaves progress unchanged");
+  await confirm("world-round");
+  check(get("world-count").textContent === "6 of 27 played" && get("world-group").value === "1" &&
+        get("world-stage").textContent.includes("Group 2") && find("#world-standings .qualified").length === 1 &&
+        !next() && get("world-ties").getAttribute("aria-pressed") === "true",
+        "Finishing a group leaves its confirmed winner visible and stops before the next group");
+  button("world-current");
+  button("world-record");
+  check(get("world-group").value === "2" && totals(2) === 0 && next() &&
+        get("world-current").hidden, "Return to the current group shows its unplayed schedule");
   await navigate("teams");
   check(saved().disabled && saved().textContent.includes("World Cup") && house().disabled && house().textContent.includes("House Cup"),
         "Both cups lock their own saved teams simultaneously");
   await navigate("cups");
+  await confirm("world-groups-finish");
+  const winners = checkFinalGroups(4, 1);
+  check(get("world-count").textContent === "24 of 27 played" && get("world-stage").textContent === "Semifinals" &&
+        get("world-round").hidden && get("world-groups-finish").hidden &&
+        [...find("#world-matchup .cup-house")].every(team => winners.has(team.textContent)),
+        "The Canon group stage stops at a semifinal between group winners");
   await confirm("world-finish");
-  check(get("world-stage").textContent.includes("champion") && find(".world-result").length === 27 &&
-        get("world-next").hidden, "Finishing a World Cup shows its champion and all scores");
+  check(get("world-stage").textContent.includes("champion") && find(".world-result").length === 3 &&
+        get("world-next").hidden, "Finishing a World Cup shows its champion and all three knockout scores");
+  checkFinalGroups(4, 1);
   for (const round of find("#world-results details")) round.open = true;
   await fit(320);
   await fit(1280);
@@ -1982,6 +2058,31 @@ async function checkWorldCupSetup() {
   await navigate("teams");
   check(!saved().disabled && house().disabled, "Closing the World Cup keeps the House Cup lock");
   await navigate("cups");
+  option("size", 64);
+  option("rules", "fifa");
+  option("mode", "temporary");
+  await send("draw-world");
+  await send("start-world");
+  await send("world-next");
+  check(totals(7) === 1 && find("#world-standings .provisional").length === 2 &&
+        find("#world-group option").length === 16, "FIFA allocates one point and two provisional places per group");
+  button("world-ties");
+  check(!get("world-head").textContent.includes("SC") && totals(3) === totals(4),
+        "FIFA tie-breaks show scoring totals without Canon catch statistics");
+  button("world-record");
+  button("world-groups-finish");
+  find('#world-confirm [value="cancel"]')[0].click();
+  check(get("world-count").textContent === "1 of 127 played", "Cancelling Finish group stage preserves the first fixture");
+  await confirm("world-groups-finish");
+  const qualifiers = checkFinalGroups(16, 2);
+  check(get("world-count").textContent === "96 of 127 played" && get("world-stage").textContent === "Round of 32" &&
+        [...find("#world-matchup .cup-house")].every(team => qualifiers.has(team.textContent)) &&
+        get("world-next-group").disabled, "FIFA keeps every group available at the start of the round of 32");
+  button("world-prev-group");
+  await send("world-next");
+  check(get("world-group").value === "15" && find("#world-standings .qualified").length === 2,
+        "Playing a knockout fixture preserves the selected final table");
+  await confirm("close-world");
   button("show-house");
   button("close-cup");
   await send("confirm-discard");

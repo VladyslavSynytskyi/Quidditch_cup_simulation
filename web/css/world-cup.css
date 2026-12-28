@@ -60,7 +60,7 @@
 #world-confirm button[value=cancel] { background: transparent; }
 #world-view .section-title, .world-actions, .world-filter { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem; }
 .world-filter { justify-content: space-between; margin-bottom: 1rem; }
-#world-filter {
+#world-filter, #world-group {
   color: var(--ink);
   background: #fffef9;
   border: 1px solid #bec9bb;
@@ -121,21 +121,83 @@
 .world-country .world-actions, .world-country p { padding: .6rem .85rem .85rem; }
 #world-view .world-country button { flex: 1 0 auto; padding: .55rem .65rem; font-size: .84rem; }
 #world-view .world-choose { border: 1px solid #bdd4c5; background: transparent; }
-#world-progress, .world-match { text-align: center; }
-.world-match { padding: 1.5rem 1rem; }
+#world-view:has(#world-live:not([hidden])) #world-title {
+  color: #f6d794;
+  font: 650 .8rem system-ui, sans-serif;
+  text-transform: uppercase;
+  letter-spacing: .18em;
+}
+#world-stage { margin-top: .3rem; font: 500 .95rem system-ui, sans-serif; }
 .world-match .world-actions { justify-content: center; }
-#world-matchup { display: flex; justify-content: center; align-items: center; gap: 1.4rem; margin-top: 1rem; }
-#world-matchup:not(:last-child) + .world-actions:has(button:not([hidden])) { margin-top: 1rem; }
+#world-live button {
+  background: #092c2baf;
+  border: 1px solid #efcc8685;
+  color: #fff7df;
+  padding: .72rem 1rem;
+}
+#world-live #world-next {
+  background: linear-gradient(#ffe1a0, #e6b961);
+  color: #082823;
+  border-color: #fbe2a3;
+  font-weight: 700;
+}
+#world-live button:hover:enabled { background: #16483f; filter: brightness(1.1); }
+#world-matchup { display: flex; justify-content: center; align-items: center; gap: 1.4rem; margin: 1rem 0; }
 #world-matchup .cup-house { font: clamp(1.3rem, 3vw, 2rem) Georgia, serif; overflow-wrap: anywhere; }
 #world-matchup .cup-house:first-child:not(:only-child), .world-result .cup-house:first-child { flex-direction: row-reverse; text-align: right; }
 #world-matchup .badge { width: 54px; }
-#world-progress #world-last { margin: 1rem 0; }
+#world-live #world-last { margin-top: .8rem; color: #fff3d4; }
+.world-group-nav, .world-group-nav div, #world-stats { display: flex; align-items: center; gap: .45rem; }
+.world-group-nav { flex-wrap: wrap; margin-bottom: 1rem; }
+#world-count, #world-group-count { font-size: .88rem; color: var(--muted); }
+#world-count { margin-left: auto; }
+#world-view .world-group-nav div button { width: 2.5rem; height: 2.5rem; padding: 0; font: 1.85rem/1 Georgia, serif; }
+#world-group { font-weight: 600; height: 2.5rem; }
+.world-columns { display: grid; grid-template-columns: 1.24fr 1fr; gap: 1.15rem; }
+.world-columns .card-heading { padding: .75rem 1.05rem; min-height: 4.1rem; }
+#world-view #world-stats button { font-size: .82rem; padding: .48rem .7rem; }
+#world-view #world-stats [aria-pressed=true] { color: white; background: #145748; }
+#world-table { width: 100%; border-collapse: collapse; text-align: center; font-size: .92rem; }
+#world-table th { font-weight: 600; }
+#world-table thead { background: #f8f8f1; font-size: .8rem; color: var(--muted); }
+#world-table :is(th,td) { padding: .45rem .28rem; white-space: nowrap; }
+#world-table :is(th,td):first-child { color: var(--muted); padding-left: .9rem; }
+#world-table :is(th,td):last-child { padding-right: .9rem; font-weight: 700; }
+#world-table th:nth-child(2) { white-space: normal; text-align: left; width: 40%; overflow-wrap: anywhere; }
+#world-table tbody tr { border-top: 1px solid #ebeae1; height: 3.65rem; }
+#world-table tbody td:last-child { color: #145748; font-size: 1.08em; }
+#world-table small { display: block; font-size: .75rem; margin-left: calc(25px + .55rem); }
+#world-table .qualified { background: #e4f4e8; box-shadow: inset 4px 0 #257561; }
+#world-table .qualified small { color: #145748; }
+#world-table .provisional { background: #fdf2d5; box-shadow: inset 4px 0 #d9aa53; }
+#world-table .provisional small { color: #815115; }
+#world-view #world-ranking { padding: .8rem; border-top: 1px solid var(--rule); text-align: center; font-size: .85rem; }
+#world-schedule { margin: 0; padding: 0; list-style: none; }
+#world-schedule li {
+  display: grid;
+  grid-template-columns: 1fr 5.6rem 1fr;
+  align-items: center;
+  padding: .55rem .85rem;
+  min-height: 3.35rem;
+  font-size: .88rem;
+  overflow-wrap: anywhere;
+}
+#world-schedule li + li { border-top: 1px solid #ebeae1; }
+#world-schedule .cup-house:first-child { flex-direction: row-reverse; text-align: right; }
+#world-schedule strong { text-align: center; white-space: nowrap; }
+#world-schedule small { grid-column: 1 / -1; text-align: center; color: var(--muted); }
+#world-schedule [aria-current] { background: #fbf0ce; box-shadow: inset 4px 0 #d9aa53; }
+#world-schedule [aria-current] strong { color: #815115; }
+#world-results:not(:empty) { margin-top: 1rem; }
 #world-results { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 25rem), 1fr)); gap: .65rem; align-items: start; }
 #world-results summary { padding: .85rem; text-align: left; }
 #match #world-results summary:focus-visible { outline-offset: -3px; }
 .world-result { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: .7rem; gap: .75rem; font-size: .88rem; text-align: left; overflow-wrap: anywhere; }
 .world-result small { grid-column: 1 / -1; text-align: center; }
 
+@media (max-width: 1000px) {
+  .world-columns { grid-template-columns: 1fr; }
+}
 @media (max-width: 780px) {
   #world-setup legend { font-size: 1.35rem; }
   #world-setup label { padding: .75rem; font-size: .86rem; gap: .6rem; }
@@ -147,6 +209,8 @@
   #world-matchup { gap: .55rem; }
   #world-matchup .cup-house, #world-matchup .cup-house:first-child:not(:only-child) { flex-direction: column; text-align: center; width: 41%; }
   #world-matchup .cup-house:only-child { width: 100%; }
+  #world-live .world-actions { gap: .45rem; }
+  #world-live button { flex: 1 1 43%; padding: .7rem .35rem; font-size: .85rem; }
 }
 @media (max-width: 540px) {
   #world-setup .world-sizes label { display: grid; gap: .3rem; text-align: center; justify-items: center; padding: .6rem .25rem; font-size: .76rem; }
@@ -159,5 +223,24 @@
   .world-result { font-size: .8rem; gap: .4rem; padding: .6rem .35rem; }
   .world-result .badge { width: 19px; }
   .world-result .cup-house { gap: .3rem; }
-  #world-progress .world-actions { flex-direction: column; align-items: stretch; }
+  .world-group-nav div { width: 100%; }
+  #world-group { flex: 1; }
+  #world-view #world-current { font-size: .8rem; padding: .5rem; }
+  #world-count { font-size: .8rem; }
+  .world-columns .card-heading { padding: .65rem; min-height: 3.5rem; }
+  .world-columns h3 { font-size: 1.2rem; }
+  #world-view #world-stats button { font-size: .77rem; padding: .5rem .4rem; }
+  #world-table, #world-table thead, #world-schedule li { font-size: .8rem; }
+  #world-table :is(th,td) { padding-inline: .14rem; }
+  #world-table :is(th,td):first-child { padding-left: .48rem; }
+  #world-table :is(th,td):last-child { padding-right: .35rem; }
+  .world-columns .badge { width: 18px; }
+  .world-columns .cup-house { gap: .3rem; }
+  #world-table small { font-size: .7rem; margin-left: 0; }
+  #world-schedule li { padding-inline: .48rem; grid-template-columns: 1fr 5rem 1fr; }
+  #world-view #world-ranking { font-size: .8rem; }
+}
+@media (max-width: 380px) {
+  #world-table .badge { display: none; }
+  #world-table th:nth-child(2) { width: auto; }
 }

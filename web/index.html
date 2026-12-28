@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="css/team-files.css?v=9">
   <link rel="stylesheet" href="css/navigation.css?v=10">
   <link rel="stylesheet" href="css/cups.css?v=6">
-  <link rel="stylesheet" href="css/world-cup.css">
+  <link rel="stylesheet" href="css/world-cup.css?v=2">
   <script defer src="js/playback.js?v=4"></script>
   <!-- Version changed assets so cached visits use the scripts for this page. -->
   <script defer src="js/identity.js?v=7"></script>
@@ -25,7 +25,7 @@
   <script defer src="js/navigation.js?v=13"></script>
   <script defer src="js/cup-files.js?v=2"></script>
   <script defer src="js/cups.js?v=9"></script>
-  <script defer src="js/world-cup.js?v=2"></script>
+  <script defer src="js/world-cup.js?v=3"></script>
   <script defer src="js/app.js?v=17"></script>
 </head>
 <body>
@@ -213,6 +213,17 @@
         <div class="pitch cup-banner">
           <p class="eyebrow" id="world-format"></p>
           <h2 id="world-title">World Cup</h2>
+          <div class="wrap world-match" id="world-live" hidden>
+            <h3 id="world-stage" tabindex="-1"></h3>
+            <div id="world-matchup" role="status"></div>
+            <div class="world-actions">
+              <button id="world-next">Simulate next</button>
+              <button id="world-round" aria-haspopup="dialog">Finish group</button>
+              <button id="world-groups-finish" aria-haspopup="dialog">Finish group stage</button>
+              <button id="world-finish" aria-haspopup="dialog">Finish cup</button>
+            </div>
+            <p id="world-last" role="status"></p>
+          </div>
         </div>
         <div class="wrap content">
           <p id="world-error" role="alert" hidden></p>
@@ -277,20 +288,43 @@
             </div>
           </div>
           <div id="world-progress" hidden>
-            <div class="section-title">
-              <h2 id="world-stage" tabindex="-1"></h2>
+            <div class="world-group-nav">
+              <div role="group" aria-label="Browse groups">
+                <button id="world-prev-group" aria-label="Previous group">‹</button>
+                <select id="world-group" aria-label="View group"></select>
+                <button id="world-next-group" aria-label="Next group">›</button>
+              </div>
+              <button id="world-current" hidden></button>
+              <span id="world-count"></span>
+            </div>
+            <div class="world-columns">
+              <section class="card" aria-labelledby="world-standings-title">
+                <div class="card-heading">
+                  <h3 id="world-standings-title">Standings</h3>
+                  <div id="world-stats" role="group" aria-label="Table statistics">
+                    <button id="world-record" aria-pressed="true">Record</button>
+                    <button id="world-ties" aria-pressed="false">Tie-breaks</button>
+                  </div>
+                </div>
+                <table id="world-table" aria-labelledby="world-standings-title" aria-describedby="world-ranking">
+                  <thead><tr id="world-head"></tr></thead>
+                  <tbody id="world-standings"></tbody>
+                </table>
+                <p id="world-ranking"></p>
+              </section>
+              <section class="card" aria-labelledby="world-schedule-title">
+                <div class="card-heading">
+                  <h3 id="world-schedule-title">Fixtures</h3>
+                  <span id="world-group-count"></span>
+                </div>
+                <ol id="world-schedule"></ol>
+              </section>
+            </div>
+            <div id="world-results"></div>
+            <div class="cup-actions">
+              <p id="world-lock-note"></p>
               <button id="close-world" aria-haspopup="dialog">Abandon cup</button>
             </div>
-            <div class="card world-match">
-              <p id="world-count"></p>
-              <div id="world-matchup" role="status"></div>
-              <div class="world-actions">
-                <button id="world-next" class="world-primary">Simulate next</button>
-                <button id="world-finish" aria-haspopup="dialog">Finish cup</button>
-              </div>
-            </div>
-            <p id="world-last" role="status"></p>
-            <div id="world-results"></div>
           </div>
         </div>
       </div>

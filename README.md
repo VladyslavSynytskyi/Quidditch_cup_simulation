@@ -63,13 +63,34 @@ highlight filter and directory search in the current session.
    in the editor to share a new one. Linked edits apply everywhere.
    **Redraw groups** replaces the draw and cup-only edits. Saved changes stay.
 5. **Start cup** fixes the lineups and locks each linked country until the
-   cup finishes or you abandon it. **Simulate next** plays one fixture.
-   **Finish cup** plays through the final after confirmation. Expand a
-   completed group or round to read the scores.
+   cup finishes or you abandon it.
 
-World Cup progress lasts for the current browser session. Standings,
-bracket views, match playback and World Cup files are planned in
-[Phase 6](ROADMAP.md).
+### Play the group stage
+
+The banner shows the next match. Use the group menu or arrows to browse
+standings and all six fixtures in each group. Browsing keeps the playing
+order unchanged. **Go to Group** returns to the current group.
+
+| Control | Where play stops |
+| --- | --- |
+| **Simulate next** | After the match in the banner. |
+| **Finish group** | After the numbered group's sixth match. Its final table stays visible. |
+| **Finish group stage** | Before the first knockout match. In the last group, **Finish group** does the same job. |
+| **Finish cup** | After the final. Expand a knockout round to see its scores. |
+
+**Record** shows matches played, wins, draws, losses, score difference
+and group points. **Tie-breaks** shows points scored and conceded. Canon
+also ranks tied teams by most Snitches caught, then fewest total minutes
+spent catching them. Both formats use score difference, points scored
+and finally draw order to settle remaining ties.
+
+Gold **Provisional** rows show who would advance at the current scores.
+After six games, green **Qualified** rows confirm the top two under FIFA
+or the group winner under Canon. You can revisit each group's final table
+throughout the knockouts and after the final.
+
+World Cup progress lasts for the current browser session. Bracket views,
+match playback and World Cup files are planned in [Phase 6](ROADMAP.md).
 
 ### Play a House Cup
 
