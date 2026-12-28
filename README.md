@@ -278,10 +278,12 @@ and look for **All checks passed**.
 - [Browser integration tests](http://127.0.0.1:8000/tests/browser.html) use
   the real worker and engine to check team management, playback, keyboard
   focus and layouts from a 320-pixel phone to a 1280-pixel desktop. The
-  final checks create clubs, rename and remove teams, play, export and
+  team file checks create clubs, rename and remove teams, play, export and
   reload the embedded simulator. They import the unchanged file and play
   again. The test page simulates file dialogs and holds the export in memory.
-  It leaves your own simulator tab and Downloads folder untouched.
+  It leaves your own simulator tab and Downloads folder untouched. A separate
+  worker runs all six House Cup fixtures and checks the table, champion,
+  recordings and independence from Exhibition.
 
 Open the [badge gallery](http://127.0.0.1:8000/tests/badges.html) to inspect
 the four house emblems, the custom team shield and every country badge.

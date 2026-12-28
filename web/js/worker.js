@@ -1,10 +1,19 @@
-import { loadEngine } from "./engine.js?v=7";
+import { loadEngine } from "./engine.js?v=8";
 
 const runtimeURL = "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/";
 let engine;
 let initializing = false;
 
 self.onmessage = async ({ data }) => {
+  if (data.type === "cup" && engine) {
+    try {
+      self.postMessage({ type: "cup", action: data.action, ...engine.cup(data) });
+    } catch (error) {
+      console.error("House Cup command failed", error);
+      self.postMessage({ type: "error", phase: "cup", action: data.action });
+    }
+    return;
+  }
   if (data.type === "lock" && engine) {
     engine.lock(data.value);
     return;

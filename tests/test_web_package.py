@@ -1,4 +1,5 @@
 import json
+import random
 import subprocess
 import sys
 import tempfile
@@ -7,8 +8,10 @@ from pathlib import Path
 from zipfile import ZipFile
 from xml.etree import ElementTree
 
-from engine.catalogue import load_catalogue
+from engine.catalogue import HOUSE_NAMES, load_catalogue
+from engine.tournaments import Tournament, ranked_names
 from tools.build_web import build
+from web.python.bridge import random_roster
 
 
 class WebPackageTests(unittest.TestCase):
@@ -74,3 +77,38 @@ class WebPackageTests(unittest.TestCase):
             result = json.loads(subprocess.check_output([sys.executable, "-I", "-B", "-c", code], cwd=site))
             self.assertEqual((result["team1"], result["team2"]), ("Japan", "Ravenclaw"))
             self.assertEqual(result["events"][-1]["score"], [result["team1_score"], result["team2_score"]])
+
+    def test_packaged_house_cup_matches_native_tournament(self):
+        with tempfile.TemporaryDirectory() as folder:
+            site = Path(folder) / "project"
+            with ZipFile(build(Path(folder) / "preview.zip")) as archive:
+                archive.extractall(site)
+            code = """
+import json, random, sys
+sys.path.insert(0, ".")
+from web.python.house_cup import HouseCupSession
+
+random.seed(123)
+session = HouseCupSession()
+cup = json.loads(session.command_json('{"action": "start"}'))
+while cup["nextFixture"]:
+    request = {"cupId": cup["cupId"], "fixtureNumber": cup["nextFixture"]["fixtureNumber"]}
+    cup = json.loads(session.command_json(json.dumps(dict(request, action="simulate-next"))))
+    report = json.loads(session.command_json(json.dumps(dict(request, action="recording"))))
+    print(json.dumps([cup, report["recording"]]))
+"""
+            output = subprocess.check_output([sys.executable, "-I", "-B", "-c", code], cwd=site)
+
+        self.addCleanup(random.setstate, random.getstate())
+        random.seed(123)
+        reference = Tournament({name: random_roster(name) for name in HOUSE_NAMES})
+        group = reference.current_round
+        self.assertEqual(len(output.splitlines()), 6)
+        for line in output.splitlines():
+            cup, report = json.loads(line)
+            expected = reference.simulate_next()
+            self.assertEqual(report, json.loads(json.dumps(expected.to_dict())))
+            self.assertEqual(cup["standings"], [
+                dict(name=name, **group.standings[name]) for name in ranked_names(group.standings)
+            ])
+            self.assertEqual(cup["champion"], reference.champion)

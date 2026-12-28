@@ -24,11 +24,17 @@ import sys
 sys.path.insert(0, "/simulator")
 import json
 from web.python.bridge import MatchSetup, random_roster, simulate_match_json
+from web.python.house_cup import HouseCupSession
 fixture = MatchSetup()
+house_cup = HouseCupSession()
 fixture.setup_json()
 `);
   return {
     setup: JSON.parse(setup),
+    cup(request) {
+      runtime.globals.set("cup_request", JSON.stringify(request));
+      return JSON.parse(runtime.runPython("house_cup.command_json(cup_request)"));
+    },
     importTeams(teams, side, collectionOnly) {
       runtime.globals.set("team_file", JSON.stringify({ teams, side, collectionOnly }));
       return JSON.parse(runtime.runPython("fixture.import_teams_json(team_file)"));

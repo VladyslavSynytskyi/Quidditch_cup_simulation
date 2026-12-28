@@ -1,6 +1,6 @@
 # Browser simulator roadmap
 
-**Phase 4 is complete. Phase 5, the House Cup, is next.** Update the
+**Phase 5, the House Cup, is in progress.** Update the
 checklist in the same commit as each completed milestone.
 The original plan grouped work by feature. We built a playable exhibition
 match first, so the development phase numbers differ from the original ones.
@@ -10,11 +10,11 @@ match first, so the development phase numbers differ from the original ones.
 | Original objective | Progress | Remaining work |
 | --- | --- | --- |
 | 1. Engine refactoring | Complete | Keep the CLI and browser on the same Python rules. |
-| 2. Browser integration | Complete | Extend the existing Pyodide worker for cups. |
+| 2. Browser integration | Complete | Keep the static package and Pyodide worker in sync. |
 | 3. Visual foundation | In place | Exhibition and Teams share responsive navigation. Add Cups when playable. |
 | 4. Match simulator | Complete for exhibitions | Reuse playback for tournament fixtures. |
 | 5. Team manager | Complete for exhibitions | Reuse saved teams and badges in cup setup. |
-| 6. Tournament interface | Engine ready | Connect tournament progression to the worker and build the browser screens. |
+| 6. Tournament interface | House Cup worker ready | Connect team setup and build the browser screens. |
 | 7. Visual polish | Partial | The pitch, shields and theme exist. Add tournament presentation and final accessibility polish. |
 | 8. Testing and release | Partial | Python tests, browser checks and a static ZIP exist. Verify the hosted build and publish when approved. |
 
@@ -69,23 +69,117 @@ Verified against the static ZIP in Chrome, Edge and Firefox. The browser
 tests import the original export after a reload and play another match
 without editing JSON or opening the CLI.
 
-### 5. House Cup · 5–8 hours
+### 5. House Cup · In progress · 8–12 hours
 
-Use the four houses and six scheduled matches to prove tournament playback
-and standings before adding knockout rounds.
+Run a four-house round robin in the existing browser worker. Each house
+plays the other three once. Keep the CLI rules of one point for a win,
+half a point for a draw and zero for a loss. The engine breaks ties by
+score difference, then total points scored, then the original house order.
 
-- Include `engine/tournaments.py` in `web/engine-files.json`. Expose the
-  tournament through the existing worker. Start with a snapshot of the
-  chosen house lineups and badges so later edits cannot change a cup.
-- Show fixtures, standings and the next match. Offer **Watch next**,
-  **Simulate next** and **Finish cup**. Use the existing player for
-  recorded matches, with a way back to the cup.
-- Count each result once. While watching, reveal updated standings only
-  after full time or skipping to the end. Replaying a fixture never advances
-  the schedule. Keep **Rematch** exclusive to exhibitions.
+#### Choose how the cup uses teams
+
+Both modes offer the same lineup editor before **Start cup**. Review all
+four houses, edit player names and skills, roll new skills and change badges.
+Show the source of each lineup. Never pull in a temporary Exhibition lineup
+automatically.
+
+| Setup mode | Before kickoff | During the cup |
+| --- | --- | --- |
+| **Use My Teams** | Choose any saved houses to reuse, including none. Generate the remaining lineups. Offer **Save to My Teams** for each generated house. | Lock every linked house across Cups, Teams and Exhibition for the entire tournament. |
+| **Temporary teams** | Generate four fresh lineups just for this cup. All edits stay in Cups. Offer no link or save action to My Teams. | Keep the cup lineups fixed. Identically named teams elsewhere remain independent. |
+
+- In **Use My Teams**, editing a linked house in any view updates it in
+  every view that uses it. Warn before shared changes and respect existing
+  match locks. If a linked house is renamed away or removed during setup,
+  flag the empty slot for review before kickoff.
+- Generating a lineup never overwrites a saved house. A generated house
+  becomes shared when explicitly saved. Confirm replacement if its name
+  already has a lineup. Until then, label it as cup-only. This lets a
+  visitor reuse two houses and try two fresh lineups without losing work.
+- **Start cup** freezes all four lineups and badges. Enforce shared locks
+  in the worker and UI, including between fixtures and during pauses.
+  Block edits, renames, removal and replacement imports for linked houses.
+  Unrelated teams remain manageable.
+- Release cup locks at full time of the last fixture or on confirmed
+  abandonment. Keep recordings and their original lineups available for
+  review while the finished cup is open. Replays never write back to My
+  Teams. Discard private cup data when the cup is discarded or replaced.
+  A tournament file keeps its own copy of those lineups.
+
+#### Save and restore a tournament
+
+- Offer **Export tournament** between fixtures and after the cup finishes.
+  Disable it during simulation, live playback and replay, including pauses.
+  A watched result becomes eligible only at full time or **Skip to end**.
+  Enforce the same boundary in the worker so a save cannot reveal the result
+  of a match still on screen.
+- Use a separate, versioned tournament JSON file. Include the format, rules,
+  house order, lineup sources, all players, skills and badges, fixture order,
+  completed scores, statistics, conditions and ordered events. Preserve the
+  table, next fixture and champion when applicable. The file must work in
+  a fresh tab without a separate team import.
+- Offer **New tournament → Import tournament**. Preview the houses, progress
+  and next fixture or champion. Continuing after three completed fixtures
+  opens match four as the next fixture. A completed cup opens the final
+  standings with all six replays available. Importing the same file again
+  lets the visitor start again from that saved point. Never resimulate past
+  matches. Future fixtures use fresh randomness.
+- Keep imported private teams private. For a resumable cup, offer to
+  reconnect previously linked houses to identical saved lineups. If a
+  lineup is missing or different, keep the file's copy for this cup unless
+  the visitor explicitly restores it to My Teams. Respect existing locks,
+  confirm replacements and lock reconnected houses until the cup ends.
+  Opening a completed cup needs no changes to My Teams.
+- Validate before replacing anything. Check file type and version, four
+  distinct houses, legal rosters and images, the six scheduled pairings
+  and a continuous sequence of completed results. Check event order, scores
+  and statistics. Rebuild the table, next fixture and champion from the
+  results using Python's tournament rules and reject inconsistencies.
+  Explain errors and leave the current cup, teams, locks and Exhibition
+  untouched on failure or cancellation. Confirm before replacing a live cup.
+
+Planned commits
+
+- [x] **1. Connect the tournament engine.** Package `engine/tournaments.py`.
+  Give the worker a separate cup session with a schedule, standings,
+  next fixture and recordings available by fixture number. Test all six
+  pairings, reject duplicate advances and compare the packaged results
+  with Python using controlled randomness in tests only.
+- [ ] **2. Manage linked and temporary lineups.** Implement the two setup
+  modes, explicit saving, shared updates and tournament locks. Test no
+  saved houses, partial reuse, full reuse and independent same-name teams.
+- [ ] **3. Build the setup screen.** Show the mode choice and house
+  selection, then preview four badges, lineups and average skills. Reuse
+  the lineup editor, with clear save and replacement warnings. Verify
+  that cancelling a draft leaves saved rosters unchanged.
+- [ ] **4. Make the cup playable.** Add **Cups** beside Exhibition and Teams.
+  Connect setup to the six fixtures, next matchup and ranked table. **Simulate
+  next** advances one fixture. Verify that navigation preserves the cup,
+  exhibition lineup and report independently.
+- [ ] **5. Watch the next match.** Reuse the match viewer and playback
+  controls. Keep the pre-match table visible until full time or **Skip to
+  end**. Pause on navigation and offer **Resume** on return. Test that
+  neither repeated clicks nor navigation can advance the cup twice or
+  reveal a score early. Keep **Rematch** exclusive to exhibitions.
+- [ ] **6. Finish and revisit the cup.** Add **Finish cup**, the champion
+  view, replay for every completed fixture and a confirmed **New cup**
+  action. Check that replays consume no randomness, leave standings unchanged
+  and return to the cup. Starting over keeps My Teams and Exhibition intact.
+- [ ] **7. Save and restore tournament state.** Add a versioned file format
+  and validated Python restoration. Test each fixture boundary, completed
+  cups, invalid files, exact replays and continuing without double counting.
+- [ ] **8. Add tournament file controls.** Connect export and import to the
+  dashboard and new tournament flow. Include file naming, preview, link
+  choices, replacement confirmation and mid-game restrictions.
+- [ ] **9. Verify and document.** Exercise both modes and watched, simulated
+  and mixed schedules, including a watched final match. Export, reload,
+  import and finish a partial cup. Reopen a completed cup and replay it.
+  Check lock release, keyboard focus, mobile layouts and the static ZIP
+  in Chrome, Edge and Firefox. Document scoring, team links and cup files.
 
 Done when all six games can be watched or simulated in any combination,
-each result can be replayed, and the champion agrees with the engine.
+each result can be replayed, a saved cup can be resumed or reviewed in a
+fresh tab, and the champion agrees with the engine.
 
 ### 6. World Cup · 8–14 hours
 
@@ -117,10 +211,8 @@ A preview deployment can happen earlier if sharing a link becomes a priority.
 
 ## Scope decisions to revisit
 
-- JSON files remain the way to keep teams across reloads. Automatic local
-  saves and resuming a tournament after closing the browser are separate
-  features. A tournament snapshot currently supports display and replay,
-  and restoring a live tournament would need additional engine work.
+- Use explicit JSON exports to keep teams and tournaments across reloads.
+  Automatic local saves remain a separate feature.
 - Start with the existing cup formats. A custom tournament builder can
   follow once the House Cup and World Cup are reliable.
 - Keep fresh randomness for new matches and reuse recorded events for

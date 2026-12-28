@@ -1110,6 +1110,56 @@ async function checkSessionRoundTrip() {
         "The restored clubs can play another complete match");
 }
 
+async function checkHouseCupWorker() {
+  // Exercise the worker protocol directly until the Cups screen is available.
+  const worker = new Worker("../web/js/worker.js?v=8", { type: "module" });
+  function send(message) {
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error("House Cup worker timed out")), 95000);
+      worker.onerror = event => {
+        clearTimeout(timer);
+        reject(new Error(event.message));
+      };
+      worker.onmessage = ({ data }) => {
+        if (data.type === "connected" || data.type === "python") return;
+        clearTimeout(timer);
+        if (data.type === "error") reject(new Error("Worker failed during " + data.phase));
+        else resolve(data);
+      };
+      worker.postMessage(message);
+    });
+  }
+  try {
+    await send({ type: "init" });
+    const selection = { type: "select", ids: ["house:gryffindor", "house:slytherin"] };
+    const exhibition = await send(selection);
+    let cup = await send({ type: "cup", action: "start" });
+    check(cup.schedule.length === 6 && cup.standings.length === 4 &&
+          cup.schedule.every(game => game.score === null), "House Cup opens with six unplayed fixtures");
+    for (let fixtureNumber = 1; fixtureNumber <= 6; fixtureNumber++) {
+      const request = { type: "cup", cupId: cup.cupId, fixtureNumber };
+      cup = await send({ ...request, action: "simulate-next" });
+      const game = cup.schedule[fixtureNumber - 1];
+      const { recording } = await send({ ...request, action: "recording" });
+      check(game.team1 === recording.team1 && game.team2 === recording.team2 &&
+            game.score.join() === recording.events.at(-1).score.join() &&
+            cup.standings.reduce((sum, row) => sum + row.points, 0) === fixtureNumber,
+            "House Cup fixture " + fixtureNumber + " agrees with its recording and table");
+    }
+    check(cup.nextFixture === null && cup.champion === cup.standings[0].name,
+          "House Cup ends with the top-ranked house as champion");
+    const after = await send(selection);
+    check(JSON.stringify(exhibition.teams) === JSON.stringify(after.teams),
+          "Cup games leave the same houses in Exhibition untouched");
+    await send({ type: "simulate" });
+    const status = await send({ type: "cup", action: "status" });
+    check(status.champion === cup.champion && JSON.stringify(status.schedule) === JSON.stringify(cup.schedule),
+          "Playing an exhibition preserves the finished cup");
+  } finally {
+    worker.terminate();
+  }
+}
+
 async function run() {
   await waitFor(() => !get("match").hidden, "the engine");
   check(find(".player").length === 14 && get("home").textContent !== get("away").textContent, "Worker starts with two distinct temporary teams");
@@ -1204,6 +1254,7 @@ async function run() {
   await checkLineups();
   await checkTeamFiles();
   await checkSessionRoundTrip();
+  await checkHouseCupWorker();
   results.textContent += "\nAll checks passed.";
   results.dataset.state = "passed";
 }
