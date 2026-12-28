@@ -12,7 +12,7 @@ See the [development roadmap](ROADMAP.md) for completed milestones and upcoming 
 - **Random match factors** – Weather, injuries, crowd support, referee bias, and more influence the outcome of matches.
 - **Match simulation** – Play out a single match with detailed highlights and statistics.
 - **Browser playback** – Watch a custom matchup, step through highlights, replay the recording or start a rematch.
-- **House Cup files** – Save a tournament between games, resume it after a reload or reopen the final standings and replay any game.
+- **Tournament files** – Save a House Cup or World Cup between games, resume it after a reload or reopen the final standings and replay any game.
 - **Tournament formats** – Run a quick 4-team round robin for Hogwarts houses or a World Cup style event with 16/32/64 teams picked from `world_population.csv`.
 
 ## Getting Started
@@ -126,9 +126,9 @@ Replays use the original players, badges, events and statistics, even
 after a linked team changes. **Back to cup** returns to the same fixture
 at any point during a replay. Replaying a game leaves the cup unchanged.
 
-The World Cup screen keeps progress for the current browser session.
-The worker can save and restore checkpoints. The file buttons are coming
-in [Phase 6, commit 8](ROADMAP.md).
+Before reloading the browser, choose **Export tournament** to keep your
+progress. You can [resume a saved cup](#save-or-resume-a-tournament)
+from World Cup setup or the cup overview.
 
 ### Play a House Cup
 
@@ -180,7 +180,7 @@ kickoff and **Abandon cup** between matches, this asks for confirmation
 before discarding the cup and its replays. My Teams and Exhibition stay
 intact. Reloading the browser clears the session.
 
-### Save or resume a House Cup
+### Save or resume a tournament
 
 1. Select **Export tournament** on the cup dashboard before the first
    fixture, between games or after the final. During a match, finish it
@@ -188,28 +188,33 @@ intact. Reloading the browser clears the session.
    **Back to cup** whenever you like.
 2. Name the JSON file. **Save as…** opens the browser's file picker where
    supported. With **Download JSON**, the browser's download settings
-   determine the destination. The file includes the four lineups and badges,
-   standings, schedule, conditions, statistics and every completed replay.
-3. Open **Cups** in a fresh session or on an existing cup dashboard and
-   select **Import tournament**. Choose the tournament file and check the
-   four houses, standings, match count and next fixture or champion.
-4. Choose **Continue cup** or **Open results**. If another cup is open,
-   confirm replacement first. Cancel or choose a different file to keep
-   the current cup intact.
+   determine the destination. The file includes lineups, badges, standings,
+   schedule, conditions, statistics and every completed replay. A World Cup
+   also keeps its rules, draw and knockout bracket.
+3. Open **Cups**, choose **House Cup** or **World Cup** to match your file,
+   then select **Import tournament**. Review the teams, standings, match
+   count and next fixture or champion.
+4. Choose **Continue cup** or **Open results**. If a tournament of that
+   format is already open, confirm replacement first. Cancelling leaves
+   both tournaments intact.
 
-**All four house boxes start unchecked on every import.** Unchecked
-lineups stay private to the cup, even when My Teams has a house with the
-same name. You can select any combination of available houses, including
-teams originally created as temporary. This also works for finished cups.
+**Every team starts unchecked on import.** Unchecked lineups stay private
+to the cup, even when My Teams has a team with the same name. You can save
+teams originally created as temporary, including from a completed cup.
+
+The World Cup preview lists countries by group, in standings order.
+Search for a country to narrow the list. **Select shown** and **Clear shown**
+affect only the visible countries. Clear the search to review all selections
+or use **Select all** to choose every available country.
 
 | What the preview shows | What happens if you check the box |
 | --- | --- |
 | **Save to My Teams** | Add the file's lineup and badge to My Teams. |
-| **Replace saved lineup** | Overwrite the saved house with the file's copy after confirmation. |
+| **Replace saved lineup** | Overwrite the saved team with the file's copy after confirmation. |
 | **Link matching saved lineup** or **Use matching saved lineup** | Reuse the identical saved players and badge. |
 | **In play · Locked** | The box is disabled. The cup uses its own copy. |
 
-An unfinished cup locks checked houses until it ends, is abandoned or
+An unfinished cup locks checked teams until it ends, is abandoned or
 is replaced. A completed cup adds no locks. Its recordings keep the
 original lineups even if you later edit a saved team. The preview asks
 for confirmation if a change will update Exhibition and clear its report.
@@ -485,7 +490,9 @@ and look for **All checks passed**.
   restores the valid checkpoint and replays that semifinal. The
   browser watches group and knockout fixtures, compares replay reports
   and checks that leaving a replay restores the original group or bracket
-  page. The two 64-country runs report elapsed time from draw to final
+  page. The file controls also save and reload a 64-country Canon cup
+  during knockouts and reopen the completed results. The two 64-country
+  runs report elapsed time from draw to final
   and the final summary size.
 
 Open the [badge gallery](http://127.0.0.1:8000/tests/badges.html) to inspect

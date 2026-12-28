@@ -25,8 +25,9 @@ function requestUpdate(request, label) {
 }
 const teamFiles = createTeamFiles(request => requestUpdate(request, "Import"));
 const editor = createLineupEditor(request => requestUpdate(request, "Lineup update"));
-const worldView = createWorldCupView(request => requestUpdate(request, "World Cup"), editor.openCup);
-const cupView = createCupView(request => requestUpdate(request, "House Cup"), editor.openCup, () => fixture, worldView.pause);
+const cupFiles = createCupFiles(() => fixture);
+const worldView = createWorldCupView(request => requestUpdate(request, "World Cup"), editor.openCup, cupFiles);
+const cupView = createCupView(request => requestUpdate(request, "House Cup"), editor.openCup, cupFiles, worldView.pause);
 const navigationView = createNavigation(matchView.pause, () => {
   cupView.pause();
   worldView.pause();
@@ -62,6 +63,7 @@ function setBusy(busy) {
   teamFiles.setBusy(busy, playing);
   navigationView.setBusy(busy);
   cupView.setBusy(busy);
+  worldView.updateTools();
 }
 
 function fail(check, explanation, canRetry = true) {
@@ -164,7 +166,7 @@ function start() {
         const showSaved = data.type === "imported" || (data.entry?.players &&
           (!previous?.players || previous.name !== data.entry.name));
         if (data.type === "imported") teamFiles.accept(data.entries);
-        if (data.type === "cup" && data.action === "restore" && data.entries) {
+        if (data.action === "restore" && data.entries) {
           for (const entry of data.entries) Object.assign(catalogue.find(e => e.id === entry.id), entry);
         }
         if (data.entry || data.releasedId) editor.accept(data.entry, data.releasedId);

@@ -9,7 +9,7 @@ function cupCrest(slot) {
   return badge;
 }
 
-function createCupView(send, edit, getFixture, pauseWorld) {
+function createCupView(send, edit, files, pauseWorld) {
   const get = id => document.getElementById(id);
   const setup = get("cup-setup");
   const review = get("cup-review");
@@ -33,7 +33,7 @@ function createCupView(send, edit, getFixture, pauseWorld) {
   let cup;
   let focusHouse;
   let activeReplay;
-  const files = createCupFiles(request, () => cup, getFixture, cupCrest);
+  const updateTools = files.connect("cup", request, () => cup, () => !!draft || !viewer.hidden);
 
   function showFormat(world) {
     if (world) player.pause();
@@ -47,15 +47,6 @@ function createCupView(send, edit, getFixture, pauseWorld) {
   }
   get("show-house").onclick = () => showFormat(false);
   get("show-world").onclick = () => showFormat(true);
-
-  function updateTools() {
-    const hidden = !!draft || !viewer.hidden;
-    get("cup-tools").hidden = hidden;
-    get("cup-tools-title").textContent = cup ? "Cup overview" : "Choose your teams";
-    get("export-cup").hidden = !cup;
-    get("import-cup").disabled = hidden || get("cups-view").inert;
-    get("export-cup").disabled = !cup || get("import-cup").disabled;
-  }
 
   function request(action, fields = {}) {
     if (get("cups-view").inert) return;

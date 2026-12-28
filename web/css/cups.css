@@ -17,7 +17,58 @@
 #cup-file-summary span { font-size: .86rem; }
 #cup-import-source:not([hidden]) + #cup-file-summary { margin-top: 0; }
 #cup-file-houses { padding: 0 1.25rem; }
-.cup-file-house {
+#cup-files[open]:has(#cup-file-countries:not([hidden])) {
+  display: flex;
+  flex-direction: column;
+}
+#cup-files:has(#cup-file-countries:not([hidden])) > :not(#cup-file-countries) { flex-shrink: 0; }
+#cup-files:has(#cup-file-countries:not([hidden])) #cup-file-help { display: none; }
+#cup-files:has(#cup-file-countries:not([hidden])) #cup-file { margin-block: .7rem; }
+#cup-country-tools {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .45rem;
+  margin: 0 1.25rem .6rem;
+}
+#cup-country-tools label { grid-column: 1 / -1; font-weight: 600; font-size: .88rem; }
+#cup-country-search {
+  min-width: 0;
+  width: 100%;
+  border: 1px solid #bdcfc2;
+  background: white;
+  padding: .5rem .65rem;
+  color: var(--ink);
+  font: inherit;
+  font-size: .9rem;
+  border-radius: .45rem;
+}
+#cup-country-toggle { background: #e1efe6; color: #145748; padding: .55rem .7rem; font-size: .85rem; }
+#cup-country-toggle:hover:enabled { background: #cbe4d6; }
+#cup-country-toggle:disabled { cursor: default; }
+#cup-file-countries {
+  min-height: 7.5rem;
+  max-height: 23rem;
+  margin: 0 1.25rem;
+  overflow-y: auto;
+  border: 1px solid var(--rule);
+  border-radius: .5rem;
+  scroll-padding-top: 2rem;
+}
+#cup-file-countries h3 {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #e7ece3;
+  color: #23564b;
+  padding: .35rem .65rem;
+  font: 600 .8rem system-ui, sans-serif;
+}
+#cup-file-countries .cup-file-team { padding: .45rem .65rem; }
+#cup-file-countries .cup-file-team:last-child { border-bottom: none; }
+#cup-file-countries:not([hidden]) ~ #cup-file-warning { margin-top: 0; }
+#cup-file-changes { overflow-wrap: anywhere; }
+.cup-file-team {
   display: flex;
   align-items: center;
   gap: .75rem;
@@ -25,13 +76,13 @@
   border-bottom: 1px solid var(--rule);
   font-size: .92rem;
 }
-.cup-file-house .badge { width: 34px; margin: 0; flex-shrink: 0; filter: none; }
-.cup-file-house strong { margin-right: auto; }
-.cup-file-house small { display: block; font-size: .8rem; color: var(--muted); font-weight: 500; }
-.cup-file-house span:not(.badge) { font-size: .83rem; color: var(--muted); white-space: nowrap; flex-shrink: 0; }
-.cup-file-house, #cup-file-warning { cursor: pointer; }
-.cup-file-house:has(:disabled) { cursor: default; }
-.cup-file-house:has(:enabled):hover, .cup-file-house:has(:checked) { background: #eff7f0; }
+.cup-file-team .badge { width: 34px; margin: 0; flex-shrink: 0; filter: none; }
+.cup-file-team strong { margin-right: auto; overflow-wrap: anywhere; }
+.cup-file-team small { display: block; font-size: .8rem; color: var(--muted); font-weight: 500; }
+.cup-file-team span:not(.badge) { font-size: .83rem; color: var(--muted); white-space: nowrap; flex-shrink: 0; }
+.cup-file-team, #cup-file-warning { cursor: pointer; }
+.cup-file-team:has(:disabled) { cursor: default; }
+.cup-file-team:has(:enabled):hover, .cup-file-team:has(:checked) { background: #eff7f0; }
 #cup-files input[type=checkbox] { width: 1.1rem; height: 1.1rem; margin: 0; accent-color: #145748; flex-shrink: 0; }
 #cup-file-warning {
   display: flex;
@@ -45,11 +96,11 @@
   color: #744413;
 }
 @media (max-height: 820px), (max-width: 420px) {
-  #cup-files:has(.cup-file-house) #cup-file-help { display: none; }
-  #cup-files:has(.cup-file-house) #cup-file { margin-block: .7rem; }
+  #cup-files:has(.cup-file-team) #cup-file-help { display: none; }
+  #cup-files:has(.cup-file-team) #cup-file { margin-block: .7rem; }
   #cup-file-summary:not(:empty), #cup-file-warning { padding: .6rem .75rem; margin-inline: .85rem; margin-bottom: .6rem; }
   #cup-file-warning, #cup-files #cup-file-note { margin: .6rem .85rem; font-size: .82rem; }
-  .cup-file-house { padding-block: .4rem; }
+  .cup-file-team { padding-block: .4rem; }
   #cup-files .editor-footer, #cup-files-title { padding-block: .7rem; }
 }
 @media (max-width: 640px) {
@@ -58,9 +109,12 @@
 }
 @media (max-width: 420px) {
   #cup-file-houses { padding-inline: .8rem; }
-  .cup-file-house { gap: .5rem; font-size: .86rem; }
-  .cup-file-house small { font-size: .78rem; }
-  .cup-file-house .badge { width: 28px; }
+  #cup-country-tools, #cup-file-countries { margin-inline: .85rem; }
+  #cup-file-countries .cup-file-team { padding: .45rem; gap: .4rem; }
+  #cup-file-countries .cup-file-team > span:first-child { display: none; }
+  .cup-file-team { gap: .5rem; font-size: .86rem; }
+  .cup-file-team small { font-size: .78rem; }
+  .cup-file-team .badge { width: 28px; }
   #cup-files .editor-footer { padding-inline: .65rem; }
   #cup-tools button { padding-inline: .42rem; }
 }

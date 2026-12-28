@@ -1,6 +1,6 @@
 "use strict";
 
-function createWorldCupView(send, edit) {
+function createWorldCupView(send, edit, files) {
   const get = id => document.getElementById(id);
   const setup = get("world-setup");
   const review = get("world-review");
@@ -23,6 +23,7 @@ function createWorldCupView(send, edit) {
   let rounds = [];
   let countries = new Map();
   let frozen = new Map();
+  const updateTools = files.connect("world", request, () => cup, () => !!draft || !viewer.hidden);
 
   function request(action, fields = {}) {
     if (get("cups-view").inert) return;
@@ -345,6 +346,7 @@ function createWorldCupView(send, edit) {
     title.textContent = (replaying ? "Replay" : "World Cup") + " · " + stage + " · Match " + fixtureNumber;
     get("world-banner").hidden = progress.hidden = true;
     viewer.hidden = false;
+    updateTools();
     exitReplay.hidden = !replaying;
     back.disabled = true;
     back.textContent = "Back to cup";
@@ -371,6 +373,7 @@ function createWorldCupView(send, edit) {
   function hideMatch() {
     player.stop();
     viewer.hidden = exitReplay.hidden = true;
+    updateTools();
     get("world-banner").hidden = progress.hidden = false;
     get("world-watch-title").textContent = "";
     if (!get("world-view").hidden) get("cups-view").setAttribute("aria-labelledby", "world-title");
@@ -389,8 +392,8 @@ function createWorldCupView(send, edit) {
   };
 
   function reset() {
-    hideMatch();
     draft = cup = focusId = null;
+    hideMatch();
     rounds = [];
     groupSelect.replaceChildren();
     get("world-standings").replaceChildren();
@@ -411,6 +414,15 @@ function createWorldCupView(send, edit) {
 
   function accept(data, catalogue) {
     const visible = !get("cups-view").hidden && !get("world-view").hidden;
+    if (["export", "preview", "restore"].includes(data.action)) {
+      files.accept(data);
+      if (data.action !== "restore" || data.fileError) return;
+      // Clear any previous bracket and group selection only after successful validation.
+      reset();
+      setup.elements.size.value = data.size;
+      setup.elements.rules.value = data.rules;
+      setup.elements.mode.value = data.mode;
+    }
     if (data.action === "watch-next" || data.action === "replay") return showMatch(data, visible);
     if (data.action === "end-replay") {
       const { button, fixtureNumber } = replayOrigin;
@@ -426,6 +438,7 @@ function createWorldCupView(send, edit) {
     }
     if (data.stage === "draft") {
       draft = data;
+      updateTools();
       setup.hidden = true;
       review.hidden = false;
       const fresh = data.action === "setup" || data.action === "redraw";
@@ -447,11 +460,17 @@ function createWorldCupView(send, edit) {
     }
     // Keep a newly finished group in view until the next fixture is played.
     // Knockout results leave the visitor's group selection alone.
-    const viewed = cup?.stage === "groups" ? cup.currentRound - 1 : Math.max(0, groupSelect.selectedIndex);
+    const starting = data.action === "start" || data.action === "restore";
+    const viewed = starting ? (data.stage === "groups" ? data.currentRound - 1 : 0)
+      : cup?.stage === "groups" ? cup.currentRound - 1 : Math.max(0, groupSelect.selectedIndex);
     cup = data;
-    if (draft) {
-      frozen = new Map(draft.lineups.map(slot => [slot.name, structuredClone(slot)]));
+    if (starting) {
+      const lineups = data.lineups || draft.lineups;
+      frozen = new Map(lineups.map(slot => [slot.name, structuredClone(slot)]));
       draft = null;
+      setup.hidden = true;
+      updateFormat();
+      updateTools();
       groups.replaceChildren();
       setTeams(catalogue);
       review.hidden = true;
@@ -461,7 +480,7 @@ function createWorldCupView(send, edit) {
     }
     renderProgress(viewed);
     if (data.action === "finish-watched") return allowReturn();
-    if (visible && (data.action === "start" || !cup.nextFixture)) {
+    if (visible && (starting || !cup.nextFixture)) {
       window.scrollTo(0, 0);
       get("world-stage").focus({ preventScroll: true });
     } else if (visible && cup.action.startsWith("simulate-")) {
@@ -509,8 +528,9 @@ function createWorldCupView(send, edit) {
     cup.nextFixture ? "Abandon cup" : "New cup", "discard");
 
   return {
-    reset, setTeams, accept, pause: player.pause, stop: player.stop,
+    reset, setTeams, accept, updateTools, pause: player.pause, stop: player.stop,
     showError(action) {
+      if (["export", "preview", "restore"].includes(action)) return files.fail();
       const error = get("world-error");
       error.hidden = false;
       if (action === "replay") replayOrigin = null;

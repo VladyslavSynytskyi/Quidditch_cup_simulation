@@ -1,12 +1,16 @@
 "use strict";
 
-function createCupFiles(request, getCup, getFixture, crest) {
+function createCupFiles(getFixture) {
   const get = id => document.getElementById(id);
   const dialog = get("cup-files");
   const source = get("cup-file");
   const filename = get("cup-filename");
   const summary = get("cup-file-summary");
   const houses = get("cup-file-houses");
+  const countries = get("cup-file-countries");
+  const tools = get("cup-country-tools");
+  const search = get("cup-country-search");
+  const toggle = get("cup-country-toggle");
   const note = get("cup-file-note");
   const warning = get("cup-file-warning");
   const consent = get("confirm-cup-replace");
@@ -15,11 +19,39 @@ function createCupFiles(request, getCup, getFixture, crest) {
   const action = get("confirm-cup-file");
   const sizeLimit = 64 * 1024 * 1024;
   let importing, busy, usePicker, snapshot, blob, preview;
+  let world, request, getCup;
+
+  function connect(format, send, currentCup, unavailable) {
+    if (format === "world") {
+      const buttons = get("cup-tools").querySelector(".cup-file-actions").cloneNode(true);
+      for (const button of buttons.children) button.id = button.id.replace("-cup", "-world");
+      get("world-tools").append(buttons);
+    }
+    function launch(isImport) {
+      world = format === "world";
+      request = send;
+      getCup = currentCup;
+      open(isImport);
+    }
+    const importButton = get("import-" + format);
+    const exportButton = get("export-" + format);
+    importButton.onclick = () => launch(true);
+    exportButton.onclick = () => launch(false);
+    return function updateTools() {
+      const hidden = unavailable();
+      const title = format === "world" ? "Tournament size" : "Choose your teams";
+      get(format + "-tools").hidden = hidden;
+      get(format + "-tools-title").textContent = currentCup() ? "Cup overview" : title;
+      exportButton.hidden = !currentCup();
+      importButton.disabled = hidden || get("cups-view").inert;
+      exportButton.disabled = exportButton.hidden || importButton.disabled;
+    };
+  }
 
   function setBusy(value) {
     busy = value;
     source.disabled = filename.disabled = cancel.disabled = consent.disabled = value;
-    houses.inert = value;
+    houses.inert = countries.inert = tools.inert = value;
     action.disabled = value || (importing ? !preview || (!warning.hidden && !consent.checked) : !blob);
   }
 
@@ -30,36 +62,50 @@ function createCupFiles(request, getCup, getFixture, crest) {
     error.scrollIntoView({ block: "nearest" });
   }
 
-  function reset() {
+  function clearPreview() {
     snapshot = blob = preview = null;
-    source.value = "";
     summary.replaceChildren();
     houses.replaceChildren();
+    countries.replaceChildren();
+    countries.hidden = tools.hidden = true;
+    search.value = "";
     note.textContent = "";
     error.hidden = warning.hidden = true;
     consent.checked = false;
     setBusy(false);
   }
 
+  function reset() {
+    source.value = "";
+    clearPreview();
+  }
+
   function describe(cup) {
-    const count = cup.schedule.filter(game => game.score).length;
     const next = cup.nextFixture;
-    summary.replaceChildren(element("strong", "", "House Cup · " + count + " of " + cup.schedule.length + " played"),
-      element("span", "", next ? "Up next · " + next.team1 + " vs " + next.team2 : "Champion · " + cup.champion));
+    const count = world ? cup.played : cup.schedule.filter(game => game.score).length;
+    const total = world ? cup.totalFixtures : cup.schedule.length;
+    const name = world ? "World Cup · " + (cup.rules === "fifa" ? "FIFA" : "Canon") + " · " + cup.size + " countries" : "House Cup";
+    summary.replaceChildren(element("strong", "", name + " · " + count + " of " + total + " played"));
+    const round = world && next ? cup.rounds[cup.currentRound - 1] : null;
+    const stage = round ? (round.fixtures.length === 1 ? "Final" : round.title) + " · " : "";
+    summary.append(element("span", "", next ? stage + "Up next · " + next.team1 + " vs " + next.team2 : "Champion · " + cup.champion));
   }
 
   function open(isImport) {
     importing = isImport;
     reset();
     usePicker = typeof window.showSaveFilePicker === "function";
-    get("cup-files-title").textContent = importing ? "Import tournament" : "Export tournament";
+    const name = world ? "World Cup" : "House Cup";
+    get("cup-files-title").textContent = (importing ? "Import " : "Export ") + name;
+    get("cup-file-help").textContent = "Choose a " + name + " JSON file to review before importing.";
     get("cup-import-source").hidden = !importing;
     get("cup-name-label").hidden = importing;
     action.textContent = importing ? "Import tournament" : usePicker ? "Save as…" : "Download JSON";
     if (!importing) {
       describe(getCup());
-      filename.value = "house-cup.json";
-      note.textContent = "Includes all four lineups, badges, standings and match replays.";
+      filename.value = world ? "world-cup.json" : "house-cup.json";
+      note.textContent = world ? "Includes the draw, lineups, badges, standings, bracket and all completed match replays."
+        : "Includes all four lineups, badges, standings and match replays.";
       if (!usePicker) note.textContent += " Your browser’s download settings determine where the file is saved.";
       setBusy(true);
     }
@@ -70,14 +116,15 @@ function createCupFiles(request, getCup, getFixture, crest) {
   }
 
   function links() {
-    return Object.fromEntries([...houses.querySelectorAll("input:enabled:checked")].map(check =>
+    const list = world ? countries : houses;
+    return Object.fromEntries([...list.querySelectorAll("input:enabled:checked")].map(check =>
       [check.value, preview.linkOptions[check.value]]));
   }
 
   function reviewChanges() {
     const choices = links();
     const changes = [];
-    if (getCup()) changes.push("Replace the open cup and its replays.");
+    if (getCup()) changes.push("Replace the open " + (world ? "World Cup" : "House Cup") + " and its replays.");
     const replace = preview.lineups.filter(slot => choices[slot.id] === "replace");
     if (replace.length) changes.push("Replace " + replace.map(slot => slot.name).join(", ") + " in My Teams.");
     if (getFixture().some(team => ["replace", "save"].includes(choices[team.catalogueId]))) {
@@ -89,10 +136,39 @@ function createCupFiles(request, getCup, getFixture, crest) {
     const count = Object.keys(choices).length;
     note.textContent = count
       ? count + " of " + preview.lineups.length + " selected for My Teams. " +
-        (preview.nextFixture ? "Selected houses stay locked until the cup ends." : "This completed cup adds no locks.")
-      : "Unchecked houses stay private to this cup. My Teams stays unchanged.";
+        (preview.nextFixture ? "Selected teams stay locked until the cup ends." : "This completed cup adds no locks.")
+      : "Unchecked teams stay private to this cup. My Teams stays unchanged.";
+    if (world) updateToggle();
     setBusy(false);
   }
+
+  function visibleChoices() {
+    return [...countries.querySelectorAll("label:not([hidden]) input:enabled")];
+  }
+
+  function updateToggle() {
+    const visible = visibleChoices();
+    const all = visible.every(box => box.checked);
+    toggle.disabled = !visible.length;
+    toggle.textContent = (all && visible.length ? "Clear " : "Select ") + (search.value.trim() ? "shown" : "all");
+  }
+
+  function filterCountries() {
+    const term = search.value.trim().toLowerCase();
+    for (const row of countries.querySelectorAll("label")) row.hidden = !row.dataset.name.includes(term);
+    for (const group of countries.querySelectorAll("section")) group.hidden = !group.querySelector("label:not([hidden])");
+    countries.querySelector("p").hidden = !!countries.querySelector("section:not([hidden])");
+    countries.scrollTop = 0;
+    updateToggle();
+  }
+
+  search.oninput = filterCountries;
+  toggle.onclick = () => {
+    const visible = visibleChoices();
+    const select = visible.some(box => !box.checked);
+    for (const box of visible) box.checked = select;
+    reviewChanges();
+  };
 
   function showPreview(data) {
     preview = data;
@@ -103,10 +179,12 @@ function createCupFiles(request, getCup, getFixture, crest) {
       replace: "Replace saved lineup",
       locked: "In play · Locked",
     };
-    for (const [index, row] of preview.standings.entries()) {
-      const slot = preview.lineups.find(item => item.name === row.name);
+    const slots = new Map(preview.lineups.map(slot => [slot.name, slot]));
+    function teamRow(row, index) {
+      const slot = slots.get(row.name);
       const choice = preview.linkOptions[slot.id];
-      const card = element("label", "cup-file-house");
+      const card = element("label", "cup-file-team" + (world ? "" : " cup-file-house"));
+      card.dataset.name = slot.name.toLowerCase();
       const name = element("strong", "", slot.name);
       name.append(element("small", "", labels[choice]));
       const points = row.points + (row.points === 1 ? " pt" : " pts");
@@ -115,36 +193,50 @@ function createCupFiles(request, getCup, getFixture, crest) {
       check.value = slot.id;
       check.checked = false;
       check.disabled = choice === "locked";
-      card.append(element("span", "", index + 1), crest(slot), name, element("span", "", points), check);
-      houses.append(card);
+      card.append(element("span", "", index + 1), cupCrest(slot), name, element("span", "", points), check);
+      return card;
+    }
+    if (world) {
+      countries.hidden = tools.hidden = false;
+      for (const round of preview.rounds) {
+        if (!round.standings) continue;
+        const group = element("section");
+        group.append(element("h3", "", round.title), ...round.standings.map(teamRow));
+        countries.append(group);
+      }
+      countries.append(element("p", "", "No matching countries."));
+      filterCountries();
+    } else {
+      houses.append(...preview.standings.map(teamRow));
     }
     action.textContent = preview.nextFixture ? "Continue cup" : "Open results";
     reviewChanges();
-    (houses.querySelector("input:enabled") || (warning.hidden ? action : consent)).focus({ preventScroll: true });
-    dialog.scrollTop = Math.min(summary.offsetTop, dialog.scrollHeight - dialog.clientHeight);
+    const first = world ? search : houses.querySelector("input:enabled");
+    (first || (warning.hidden ? action : consent)).focus({ preventScroll: true });
+    dialog.scrollTop = world ? 0 : Math.min(summary.offsetTop, dialog.scrollHeight - dialog.clientHeight);
   }
 
   source.addEventListener("change", async () => {
     const file = source.files[0];
-    snapshot = preview = null;
-    error.hidden = warning.hidden = true;
-    note.textContent = "";
-    summary.replaceChildren();
-    houses.replaceChildren();
+    clearPreview();
     action.textContent = "Import tournament";
-    setBusy(false);
     if (!file) return;
     if (file.size > sizeLimit) return fail("Choose a tournament file up to 64 MB.");
     setBusy(true);
     summary.textContent = "Checking tournament…";
-    let problem = "Choose a valid House Cup JSON file.";
+    let problem = "Choose a valid " + (world ? "World Cup" : "House Cup") + " JSON file.";
     try {
       const data = JSON.parse(await file.text());
-      if (data?.type !== "quidditch-tournament" || !Array.isArray(data.lineups) || data.lineups.length !== 4) {
+      if (data?.type !== "quidditch-tournament" || !Array.isArray(data.lineups)) throw new Error();
+      if (data.format !== (world ? "world-cup" : "house-cup")) {
+        if (data.format === (world ? "house-cup" : "world-cup")) {
+          problem = "Open " + (world ? "House Cup" : "World Cup") + " to import this tournament.";
+        }
         throw new Error();
       }
+      if (world ? ![16, 32, 64].includes(data.lineups.length) : data.lineups.length !== 4) throw new Error();
       // Check browser decoding without re-encoding the saved PNG or changing link comparisons.
-      problem = "A house badge could not be decoded. Choose a file with valid PNG badges.";
+      problem = "A team badge could not be decoded. Choose a file with valid PNG badges.";
       for (const slot of data.lineups) {
         if (typeof slot?.badge === "string" && slot.badge.startsWith("data:")) await embeddedBadge(slot.badge);
       }
@@ -200,7 +292,7 @@ function createCupFiles(request, getCup, getFixture, crest) {
     showError(text);
   }
 
-  houses.onchange = reviewChanges;
+  houses.onchange = countries.onchange = reviewChanges;
   consent.onchange = () => setBusy(false);
   filename.onkeydown = event => {
     if (event.key === "Enter" && !event.isComposing) action.click();
@@ -208,7 +300,5 @@ function createCupFiles(request, getCup, getFixture, crest) {
   cancel.onclick = () => dialog.close();
   dialog.oncancel = event => { if (busy) event.preventDefault(); };
   dialog.onclose = () => { if (!dialog.open) reset(); };
-  get("import-cup").onclick = () => open(true);
-  get("export-cup").onclick = () => open(false);
-  return { accept, fail };
+  return { connect, accept, fail };
 }

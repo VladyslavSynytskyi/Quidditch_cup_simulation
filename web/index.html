@@ -13,8 +13,8 @@
   <link rel="stylesheet" href="css/lineup.css?v=9">
   <link rel="stylesheet" href="css/team-files.css?v=9">
   <link rel="stylesheet" href="css/navigation.css?v=10">
-  <link rel="stylesheet" href="css/cups.css?v=7">
-  <link rel="stylesheet" href="css/world-cup.css?v=4">
+  <link rel="stylesheet" href="css/cups.css?v=8">
+  <link rel="stylesheet" href="css/world-cup.css?v=5">
   <link rel="stylesheet" href="css/bracket.css?v=2">
   <script defer src="js/playback.js?v=4"></script>
   <!-- Version changed assets so cached visits use the scripts for this page. -->
@@ -24,11 +24,11 @@
   <script defer src="js/picker.js?v=11"></script>
   <script defer src="js/lineup.js?v=13"></script>
   <script defer src="js/navigation.js?v=13"></script>
-  <script defer src="js/cup-files.js?v=2"></script>
-  <script defer src="js/cups.js?v=10"></script>
+  <script defer src="js/cup-files.js?v=3"></script>
+  <script defer src="js/cups.js?v=11"></script>
   <script defer src="js/bracket.js?v=2"></script>
-  <script defer src="js/world-cup.js?v=5"></script>
-  <script defer src="js/app.js?v=19"></script>
+  <script defer src="js/world-cup.js?v=6"></script>
+  <script defer src="js/app.js?v=20"></script>
 </head>
 <body>
   <div id="startup">
@@ -235,9 +235,11 @@
         </div>
         <div class="wrap content">
           <p id="world-error" role="alert" hidden></p>
+          <div id="world-tools" class="section-title">
+            <h2 id="world-tools-title">Tournament size</h2>
+          </div>
           <form id="world-setup" autocomplete="off">
-            <fieldset>
-              <legend>Tournament size</legend>
+            <fieldset aria-labelledby="world-tools-title">
               <div class="cup-modes world-sizes">
                 <label class="card"><input type="radio" name="size" value="16" checked><span><strong>16 countries</strong>4 groups</span></label>
                 <label class="card"><input type="radio" name="size" value="32"><span><strong>32 countries</strong>8 groups</span></label>
@@ -373,8 +375,14 @@
       <label id="cup-name-label" hidden>File name
         <input id="cup-filename" type="text" maxlength="120" spellcheck="false" autocomplete="off">
       </label>
+      <div id="cup-country-tools" hidden>
+        <label for="cup-country-search">My Teams · optional</label>
+        <input id="cup-country-search" type="search" aria-label="Find a country" placeholder="Find a country" autocomplete="off">
+        <button id="cup-country-toggle">Select all</button>
+      </div>
       <div id="cup-file-houses"></div>
-      <p id="cup-file-note"></p>
+      <div id="cup-file-countries" hidden></div>
+      <p id="cup-file-note" role="status"></p>
       <label id="cup-file-warning" hidden>
         <input id="confirm-cup-replace" type="checkbox">
         <span id="cup-file-changes"></span>

@@ -24,7 +24,8 @@
 #world-view > :where(.content, .cup-banner) p { color: var(--muted); font-size: .92rem; margin: 0; }
 #world-banner .eyebrow { color: #f6d794; font-size: .74rem; margin-bottom: .45rem; }
 #world-setup fieldset { border: 0; padding: 0; margin: 0 0 1.15rem; }
-#world-setup legend { padding: 0; margin-bottom: .6rem; font: 1.55rem Georgia, serif; letter-spacing: -.025em; }
+#world-setup legend, #world-tools-title { padding: 0; font: 1.55rem Georgia, serif; letter-spacing: -.025em; }
+#world-setup legend { margin-bottom: .6rem; }
 #world-setup input { width: 1.08rem; height: 1.08rem; margin: .24rem 0 0; flex: none; accent-color: #145748; }
 #world-setup label { padding: .9rem 1.1rem; }
 .world-sizes { grid-template-columns: repeat(3, 1fr); }
@@ -39,7 +40,7 @@
 }
 #world-rules p { margin: .65rem 0; max-width: 90ch; }
 #world-view .cup-actions { border-top: 1px solid var(--rule); padding-top: 1.1rem; margin-top: 1.2rem; }
-#world-view > :where(.content, .cup-banner) button, #world-confirm-action {
+#world-view > :where(.content, .cup-banner) button:where(:not(#world-tools *)), #world-confirm-action {
   background: #e1efe6;
   color: #145748;
   padding: .65rem .95rem;
@@ -195,7 +196,7 @@
   .world-columns { grid-template-columns: 1fr; }
 }
 @media (max-width: 780px) {
-  #world-setup legend { font-size: 1.35rem; }
+  #world-setup legend, #world-tools-title { font-size: 1.35rem; }
   #world-setup label { padding: .75rem; font-size: .86rem; gap: .6rem; }
   .world-sizes { gap: .5rem; }
   .world-sizes span { display: block; }
@@ -209,6 +210,8 @@
   #world-live button { flex: 1 1 43%; padding: .7rem .35rem; font-size: .85rem; }
 }
 @media (max-width: 540px) {
+  #world-tools .cup-file-actions { width: 100%; }
+  #world-tools button { flex: 1; justify-content: center; padding-inline: .25rem; }
   #world-setup .world-sizes label { display: grid; gap: .3rem; text-align: center; justify-items: center; padding: .6rem .25rem; font-size: .76rem; }
   .world-sizes strong { font-size: .88rem; line-height: 1.3; }
   #world-setup input { margin-top: .1rem; }

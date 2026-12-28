@@ -1587,33 +1587,12 @@ async function checkFinishCup() {
   check(report() === exhibition && get("rosters").textContent === rosters, "New cup and Finish cup preserve Exhibition");
 }
 
-async function checkTournamentFiles() {
+function tournamentFileControls(format) {
   const dialog = () => get("cup-files");
   const action = () => get("confirm-cup-file");
   const changes = () => get("confirm-cup-replace");
-  const choice = (house = "gryffindor") => find('#cup-file-houses input[value="house:' + house + '"]')[0];
-  const allUnchecked = () => find("#cup-file-houses input").length === 4 && !find("#cup-file-houses :checked").length;
-  const dashboard = () => get("cup-dashboard").textContent + get("cup-matchup").textContent;
-  const fileOf = data => new File([JSON.stringify(data)], "tournament.json", { type: "application/json" });
-  const focused = id => app.contentDocument.activeElement === get(id);
-  const regionLabel = () => get(get("cups-view").getAttribute("aria-labelledby")).textContent;
-  async function watchToEnd(number) {
-    const table = get("cup-standings").textContent;
-    get("watch-next").click();
-    await waitFor(() => !get("cup-viewer").hidden, "watching fixture " + number);
-    check(focused("cup-game-pause") && regionLabel().includes("Match " + number + " of 6") &&
-          get("cup-standings").textContent === table && get("export-cup").disabled,
-          "Watched fixture " + number + " opens at the playback controls with the pre-match table");
-    get("cup-game-skip").click();
-    await waitFor(() => !get("back-to-cup").disabled, "recording fixture " + number);
-    check(focused("back-to-cup") && find("#cup-schedule .cup-score")[number - 1].textContent ===
-          get("cup-game-score").textContent, "Full time records fixture " + number + " and focuses Back to cup");
-    get("back-to-cup").click();
-    check(focused(number === 6 ? "cup-matchup" : "watch-next") && !get("export-cup").disabled &&
-          find(".cup-replay").length === number, "The dashboard offers export and every replay through fixture " + number);
-  }
   async function preview(file) {
-    if (!dialog().open) get("import-cup").click();
+    if (!dialog().open) get("import-" + format).click();
     chooseFile(get("cup-file"), file);
     await waitFor(() => !get("cup-file").disabled, "tournament preview");
   }
@@ -1637,8 +1616,8 @@ async function checkTournamentFiles() {
       anchor.click = function () {
         download = win.fetch(this.href).then(r => r.blob()).then(blob => new File([blob], this.download, { type: blob.type }));
       };
-      get("export-cup").focus();
-      get("export-cup").click();
+      get("export-" + format).focus();
+      get("export-" + format).click();
       await waitFor(() => !action().disabled || !get("cup-file-error").hidden, "tournament export");
       get("cup-filename").value = "bad/path";
       action().click();
@@ -1664,6 +1643,32 @@ async function checkTournamentFiles() {
       if (picker) win.showSaveFilePicker = picker;
       else delete win.showSaveFilePicker;
     }
+  }
+  return { dialog, action, changes, preview, accept, save };
+}
+
+async function checkTournamentFiles() {
+  const { dialog, action, changes, preview, accept, save } = tournamentFileControls("cup");
+  const choice = (house = "gryffindor") => find('#cup-file-houses input[value="house:' + house + '"]')[0];
+  const allUnchecked = () => find("#cup-file-houses input").length === 4 && !find("#cup-file-houses :checked").length;
+  const dashboard = () => get("cup-dashboard").textContent + get("cup-matchup").textContent;
+  const fileOf = data => new File([JSON.stringify(data)], "tournament.json", { type: "application/json" });
+  const focused = id => app.contentDocument.activeElement === get(id);
+  const regionLabel = () => get(get("cups-view").getAttribute("aria-labelledby")).textContent;
+  async function watchToEnd(number) {
+    const table = get("cup-standings").textContent;
+    get("watch-next").click();
+    await waitFor(() => !get("cup-viewer").hidden, "watching fixture " + number);
+    check(focused("cup-game-pause") && regionLabel().includes("Match " + number + " of 6") &&
+          get("cup-standings").textContent === table && get("export-cup").disabled,
+          "Watched fixture " + number + " opens at the playback controls with the pre-match table");
+    get("cup-game-skip").click();
+    await waitFor(() => !get("back-to-cup").disabled, "recording fixture " + number);
+    check(focused("back-to-cup") && find("#cup-schedule .cup-score")[number - 1].textContent ===
+          get("cup-game-score").textContent, "Full time records fixture " + number + " and focuses Back to cup");
+    get("back-to-cup").click();
+    check(focused(number === 6 ? "cup-matchup" : "watch-next") && !get("export-cup").disabled &&
+          find(".cup-replay").length === number, "The dashboard offers export and every replay through fixture " + number);
   }
 
   await navigate("cups");
@@ -2069,6 +2074,8 @@ async function checkWorldCupSetup() {
   check(get("world-group").value === "2" && !next() && !get("world-current").hidden &&
         get("world-matchup").textContent === opener, "Browsing a future group keeps the next match unchanged");
   await send("world-watch");
+  check(get("world-tools").hidden && get("import-world").disabled && get("export-world").disabled,
+        "Watching a match blocks World Cup file controls");
   check(get("world-watch-title").textContent.includes("Group 1") && game("score").textContent === "0 – 0" &&
         get("world-count").textContent === "0 of 27 played" && get("world-progress").hidden &&
         get("world-banner").hidden && get("world-exit-replay").hidden && find("#world-game-rosters .player").length === 14,
@@ -2248,6 +2255,145 @@ async function checkWorldCupSetup() {
   button("show-house");
   button("close-cup");
   await send("confirm-discard");
+}
+
+async function checkWorldCupFiles() {
+  const { dialog, action, changes, preview, accept, save } = tournamentFileControls("world");
+  const fileOf = data => new File([JSON.stringify(data)], "cup.json", { type: "application/json" });
+  const click = id => get(id).click();
+  const send = async id => {
+    click(id);
+    await waitFor(() => !get("cups-view").inert, id);
+    if (!get("world-error").hidden) throw new Error(id + " failed");
+  };
+  const choice = id => find('#cup-file-countries input[value="' + id + '"]')[0];
+  const saved = id => find('#directory [data-id="' + id + '"] button')[0];
+  const filter = value => {
+    get("cup-country-search").value = value;
+    get("cup-country-search").dispatchEvent(new Event("input"));
+  };
+  const current = () => get("world-count").textContent + get("world-matchup").textContent +
+    get("bracket-tree").textContent + get("world-standings").textContent;
+  await navigate("cups");
+  click("show-world");
+  check(!get("import-world").disabled && get("export-world").hidden, "World Cup setup offers import before kickoff");
+  const setup = get("world-setup").elements;
+  setup.size.value = "64";
+  setup.rules.value = "canon";
+  setup.mode.value = "temporary";
+  await send("draw-world");
+  check(get("world-tools").hidden && get("import-world").disabled, "An unsaved draw stays protected during review");
+  find(".world-country")[0].open = true;
+  find(".world-edit")[0].click();
+  get("player-name-0").value = "Checkpoint captain";
+  const png = await new Promise(resolve => document.createElement("canvas").toBlob(resolve));
+  chooseFile(get("badge-file"), new File([png], "country.png", { type: "image/png" }));
+  await waitFor(() => !get("save-lineup").disabled, "custom World Cup PNG");
+  const badge = get("editor-badge").src;
+  await send("save-lineup");
+  await send("start-world");
+  click("world-round");
+  await send("world-confirm-action");
+  const groupFile = await save("After group one", true);
+  click("world-groups-finish");
+  await send("world-confirm-action");
+  await send("world-next");
+  const partial = await save("Knockout checkpoint");
+  const snapshot = JSON.parse(await partial.text());
+  const first = snapshot.lineups[0];
+  const before = current();
+  check(snapshot.results.length === 97 && snapshot.rules === "canon" && first.badge === badge &&
+        first.players[0].name === "Checkpoint captain", "The file includes the draw, edited players, PNG and all 97 recordings");
+  await preview(fileOf({ ...snapshot, format: "house-cup" }));
+  check(action().disabled && get("cup-file-error").textContent.includes("House Cup"), "The wrong format points to the other cup");
+  await preview(fileOf({ ...snapshot, champion: first.name }));
+  check(action().disabled && get("cup-file-error").textContent.includes("champion"), "A false World Cup winner blocks import");
+  await preview(groupFile);
+  check(action().disabled && !changes().checked && !get("cup-file-warning").hidden,
+        "Replacing the current World Cup requires confirmation");
+  changes().click();
+  choice(first.id).click();
+  check(!changes().checked && action().disabled, "Changing the country selection clears replacement consent");
+  click("cancel-cup-file");
+  check(current() === before, "Cancelling leaves the live knockout bracket and group table intact");
+  await preview(groupFile);
+  changes().click();
+  await accept();
+  check(get("world-group").value === "2" && get("world-stage-nav").hidden && !find(".bracket-game").length &&
+        get("world-count").textContent === "6 of 111 played", "An earlier checkpoint clears the previous bracket and resumes in Group 2");
+
+  app.width = 320;
+  await reloadSimulator();
+  await navigate("cups");
+  click("show-world");
+  await preview(partial);
+  check(!action().disabled && get("cup-file-summary").textContent.includes("97 of 111") &&
+        find("#cup-file-countries section").length === 16 && find("#cup-file-countries input").length === 64 &&
+        !find("#cup-file-countries :checked").length && dialog().scrollWidth <= dialog().clientWidth &&
+        app.contentDocument.activeElement === get("cup-country-search"),
+        "A phone preview shows every group with 64 unchecked countries and focuses search");
+  filter("no matching country");
+  check(get("cup-country-toggle").disabled && !find("#cup-file-countries p")[0].hidden, "An empty search cannot select hidden teams");
+  filter(first.name);
+  click("cup-country-toggle");
+  check(choice(first.id).checked && !find("#cup-file-countries label[hidden] :checked").length,
+        "Select shown includes only matching countries");
+  filter("");
+  click("cup-country-toggle");
+  check(find("#cup-file-countries :checked").length === 64, "Select all includes all available countries");
+  click("cup-country-toggle");
+  choice(first.id).click();
+  if (!get("cup-file-warning").hidden) changes().click();
+  await accept();
+  check(get("world-title").textContent.includes("Canon") && get("world-setup").elements.size.value === "64" &&
+        get("world-count").textContent === "97 of 111 played" && !get("world-bracket").hidden &&
+        find(".bracket-game[aria-current]")[0].dataset.fixture === "98" &&
+        get("world-matchup").textContent.includes(snapshot.nextFixture.team1),
+        "Reload and import restore the saved rules, bracket and next fixture");
+  await navigate("teams");
+  check(find("#directory li").length === 1 && saved(first.id).disabled && saved(first.id).querySelector("img").src === badge,
+        "Only the selected country is added to My Teams and locked");
+  await navigate("cups");
+  click("world-show-groups");
+  find("#world-schedule .cup-replay")[0].click();
+  await waitFor(() => !get("world-viewer").hidden, "restored World Cup replay");
+  check(get("export-world").disabled && get("import-world").disabled &&
+        get("world-game-rosters").textContent.includes("Checkpoint captain") && get("world-game-home-badge").src === badge,
+        "An archived group replay uses the original names and PNG and blocks file controls");
+  click("world-game-skip");
+  check(get("world-game-score").textContent === snapshot.results[0].events.at(-1).score.join(" – "),
+        "The restored group replay agrees with the exported score");
+  await send("world-back");
+  app.width = 1280;
+  const changed = structuredClone(snapshot);
+  changed.lineups[0].badge = "house:ravenclaw";
+  await preview(fileOf(changed));
+  check(choice(first.id).disabled, "An active World Cup prevents overwriting its linked country");
+  click("cancel-cup-file");
+  click("world-finish");
+  await send("world-confirm-action");
+  const completed = await save("World champions", true);
+  const champion = get("world-matchup").textContent;
+  await preview(fileOf(changed));
+  choice(first.id).click();
+  check(action().disabled && get("cup-file-changes").textContent.includes(first.name),
+        "The preview names each saved country that would be replaced");
+  changes().click();
+  await accept();
+  await navigate("teams");
+  check(saved(first.id).disabled && saved(first.id).querySelector("img").src.endsWith("ravenclaw.svg"),
+        "Confirmed replacement updates My Teams and restores the tournament lock");
+  await navigate("cups");
+  await preview(completed);
+  check(action().textContent === "Open results" && !find("#cup-file-countries :checked").length &&
+        get("cup-file-summary").textContent.includes(champion), "The completed archive previews its champion without selecting teams");
+  changes().click();
+  await accept();
+  check(get("world-matchup").textContent === champion && !get("world-new").hidden &&
+        find(".bracket-final .cup-replay").length === 1, "The reopened World Cup includes its final replay");
+  await navigate("teams");
+  check(!saved(first.id).disabled && saved(first.id).querySelector("img").src.endsWith("ravenclaw.svg"),
+        "Private import releases old locks and preserves saved changes");
 }
 
 async function checkWorldCupDraft(send, badge) {
@@ -2571,6 +2717,7 @@ async function run() {
   await checkFinishCup();
   await checkTournamentFiles();
   await checkWorldCupSetup();
+  await checkWorldCupFiles();
   await checkTournamentWorker();
   results.textContent += "\nAll checks passed.";
   results.dataset.state = "passed";

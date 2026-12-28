@@ -12,9 +12,9 @@ match first, so the development phase numbers differ from the original ones.
 | 1. Engine refactoring | Complete | Keep the CLI and browser on the same Python rules. |
 | 2. Browser integration | Complete | Keep the static package and Pyodide worker in sync. |
 | 3. Visual foundation | In place | Keep Exhibition, Teams and Cups usable across screen sizes. |
-| 4. Match simulator | Exhibition, House Cup and World Cup playback, including timed games and tied knockouts | Check restored replays through the World Cup file controls. |
-| 5. Team manager | Both cup setup screens support private and linked lineups with independent locks | Offer the same choices during World Cup file imports. |
-| 6. Tournament interface | House Cup complete, World Cup playable through the final with replays and worker checkpoints | Add World Cup file controls. |
+| 4. Match simulator | Exhibition, House Cup and World Cup playback, including restored replays | Verify playback across all World Cup formats. |
+| 5. Team manager | Both tournaments support private and linked lineups at setup and import | Check keyboard navigation and locked teams in the final review. |
+| 6. Tournament interface | Both cups support import, export, resuming play and reopening results | Finish World Cup verification and documentation. |
 | 7. Visual polish | Partial | The pitch, shields and theme exist. Add tournament presentation and final accessibility polish. |
 | 8. Testing and release | Partial | Python tests, browser checks and a static ZIP exist. Verify the hosted build and publish when approved. |
 
@@ -236,7 +236,7 @@ no clock limit. The Snitch catcher advances on a tied score.
 - [x] **7. Save and validate World Cup files.** Preserve the draw, rules,
   lineups and recordings. Rebuild qualifiers and the bracket from results.
   Reject inconsistent files and keep House Cup files compatible.
-- [ ] **8. Add browser file controls.** Preview, export and resume either
+- [x] **8. Add browser file controls.** Preview, export and resume either
   format. Start all team choices unchecked, allow explicit saves and
   replacements, and protect active games and unsaved progress.
 - [ ] **9. Verify and document.** Exercise all six configurations, including
@@ -334,6 +334,21 @@ all six formats, a clock expiry at minute 240 and a tied semifinal.
 Chrome, Edge and Firefox each passed 526 integration checks and 25
 playback checks and loaded all 242 packaged badges. In Chrome, a fresh
 worker reopened a 127-match FIFA archive and exported identical JSON.
+
+#### Commit 8 verification
+
+The shared tournament dialog supports both cup formats. World Cup previews
+show the rules, progress, next fixture or champion, and searchable group
+standings. Every country starts unchecked. The preview asks for confirmation
+before replacing the open tournament, overwriting saved teams or changing
+the current Exhibition lineup.
+
+All 104 Python tests passed. Chrome, Edge and Firefox each passed 557
+integration checks and 25 playback checks and loaded all 242 packaged
+badges. The tests used simulated file dialogs, restored a 64-country
+Canon cup at match 98 after a reload, replayed the opener with its custom
+badge and reopened the final results. They also covered cancellation,
+invalid files, country selection, replacement and lock release.
 
 Done when all sizes and both rulesets complete in the browser, including
 timed group games, tie-breaks and replays, with the same results as Python
