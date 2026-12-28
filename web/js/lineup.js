@@ -11,6 +11,8 @@ function createLineupEditor(send) {
   const newName = get("new-team-name");
   const note = get("editor-note");
   const replace = get("replace-team");
+  const remove = get("remove-dialog");
+  const replacement = get("replacement-team");
   const badgePicker = createBadgePicker(chooseBadge);
   let matched, manualBadge, replacing;
   let busy = false;
@@ -71,17 +73,30 @@ function createLineupEditor(send) {
   function resetDraft() {
     error.hidden = true;
     manualBadge = false;
-    if (entry.id) previewBadge(entry.badge);
-    else updateName();
+    if (entry.players) {
+      newName.value = entry.name;
+      newName.hidden = true;
+      get("rename-team").hidden = false;
+      get("editor-title").textContent = entry.name;
+      updateRename();
+    } else if (entry.id) {
+      previewBadge(entry.badge);
+    } else {
+      updateName();
+    }
     list.replaceChildren(...team.players.map(playerRow));
     list.scrollTop = 0;
     updateSkills();
   }
 
+  function defaultBadgeId() {
+    return newName.hidden ? entry.id : matched?.id;
+  }
+
   function previewBadge(value) {
     badge = value;
     get("badge-error").hidden = true;
-    showBadge(get("editor-badge"), { badge: badgeFor(entry.id || matched?.id, badge) });
+    showBadge(get("editor-badge"), { badge: badgeFor(defaultBadgeId(), badge) });
   }
 
   function chooseBadge(value) {
@@ -89,10 +104,39 @@ function createLineupEditor(send) {
     previewBadge(value);
   }
 
+  function isSelected(id) {
+    return teams.some(t => t.catalogueId === id);
+  }
+
+  function category() {
+    return entry.kind === "country" ? "Countries" : "Houses";
+  }
+
+  function updateRename() {
+    const key = teamNameKey(newName.value);
+    matched = catalogue.find(e => teamNameKey(e.name) === key);
+    const conflict = matched && matched.id !== entry.id && (matched.players || isSelected(matched.id));
+    const active = isSelected(entry.id);
+    error.hidden = true;
+    note.classList.toggle("warning", !key || !!conflict);
+    if (!key || conflict) {
+      note.textContent = !key ? "Enter a team name." : matched.name + " already has a lineup. Choose another name.";
+      return false;
+    }
+    const released = entry.kind !== "custom" && matched?.id !== entry.id;
+    note.textContent = released ? entry.name + " will return to " + category() + ". " : "";
+    note.textContent += active ? "Changes update both My Teams and Exhibition." : "Changes update this team everywhere.";
+    if (active && !get("replay").hidden) note.textContent += " Changes clear the report and replay.";
+    // Keep an original flag or house emblem when its team becomes a custom club.
+    const retained = entry.badge || (released && !matched ? entry.id : undefined);
+    previewBadge(manualBadge ? badge : retained);
+    return true;
+  }
+
   function updateName() {
     const key = teamNameKey(newName.value);
     matched = catalogue.find(e => teamNameKey(e.name) === key);
-    const active = !!matched && teams.some(t => t.catalogueId === matched.id);
+    const active = !!matched && isSelected(matched.id);
     const existing = !!matched?.players || active;
     error.hidden = true;
     if (matched?.locked) {
@@ -111,15 +155,32 @@ function createLineupEditor(send) {
     return existing;
   }
 
-  function accept(saved) {
+  function accept(saved, releasedId) {
+    if (releasedId) {
+      const index = catalogue.findIndex(e => e.id === releasedId);
+      const previous = catalogue[index];
+      if (previous.kind === "custom") catalogue.splice(index, 1);
+      else {
+        delete previous.players;
+        delete previous.badge;
+      }
+    }
+    if (!saved) return;
     saved.badge = badge;
     const existing = catalogue.find(e => e.id === saved.id);
     if (existing) Object.assign(existing, saved);
     else catalogue.push(saved);
   }
 
-  newName.addEventListener("input", updateName);
-  get("change-badge").addEventListener("click", () => badgePicker.open(catalogue, entry.id || matched?.id, badge));
+  get("rename-team").addEventListener("click", () => {
+    get("rename-team").hidden = true;
+    get("editor-title").textContent = "Rename team";
+    newName.hidden = false;
+    newName.focus();
+    newName.select();
+  });
+  newName.addEventListener("input", () => entry.players ? updateRename() : updateName());
+  get("change-badge").addEventListener("click", () => badgePicker.open(catalogue, defaultBadgeId(), badge));
   get("badge-file").addEventListener("change", async event => {
     const file = event.target.files[0];
     if (!file) return;
@@ -170,18 +231,18 @@ function createLineupEditor(send) {
     get("save-team").disabled = false;
     get("save-team").textContent = "Save to My Teams";
     note.classList.remove("warning");
-    const active = teams.some(t => t.catalogueId === entry.id);
+    const active = isSelected(entry.id);
     const temporary = !entry.players;
     get("editor-title").textContent = team.name || "Create team";
     newName.hidden = entry.id !== null;
     newName.value = "";
     get("save-team").hidden = !temporary;
+    get("rename-team").hidden = get("remove-team").hidden = temporary;
     get("save-lineup").hidden = temporary && !side;
     get("save-lineup").textContent = temporary ? "Apply to match" : "Save changes";
-    note.textContent = temporary ? "Leave a name blank to use the role." : "Changes update this team everywhere.";
-    if (active) {
-      note.textContent = !temporary ? "Changes update both My Teams and Exhibition."
-        : side ? "Apply until you switch teams, or save this lineup to My Teams." : "Saving also updates the exhibition lineup.";
+    note.textContent = "Leave a name blank to use the role.";
+    if (active && temporary) {
+      note.textContent = side ? "Apply until you switch teams, or save this lineup to My Teams." : "Saving also updates the exhibition lineup.";
       if (!get("replay").hidden) note.textContent += " Changes clear the report and replay.";
     }
     resetDraft();
@@ -197,6 +258,33 @@ function createLineupEditor(send) {
   });
   get("reset-lineup").addEventListener("click", resetDraft);
   get("cancel-lineup").addEventListener("click", () => dialog.close());
+  get("remove-team").addEventListener("click", () => {
+    if (!entry.players || entry.locked || busy) return;
+    const active = isSelected(entry.id);
+    const custom = entry.kind === "custom";
+    let text = "Remove " + entry.name + " and its lineup from My Teams?";
+    if (!custom) {
+      text += " The original badge and name will return to " + category() + ".";
+      if (active) text += " Exhibition will use a fresh temporary lineup.";
+    }
+    if (active && !get("replay").hidden) text += " This clears the report and replay.";
+    get("remove-note").textContent = text;
+    get("replacement-label").hidden = !active || !custom;
+    get("confirm-remove").disabled = active && custom;
+    replacement.replaceChildren();
+    if (active && custom) {
+      const choices = catalogue.filter(e => !isSelected(e.id)).sort((a, b) => a.name.localeCompare(b.name));
+      replacement.add(new Option("Choose a team", ""));
+      for (const e of choices) replacement.add(new Option(e.name, e.id));
+    }
+    remove.showModal();
+  });
+  replacement.addEventListener("change", () => { get("confirm-remove").disabled = !replacement.value; });
+  get("cancel-remove").addEventListener("click", () => remove.close());
+  get("confirm-remove").addEventListener("click", () => {
+    remove.close();
+    send({ type: "remove-team", id: entry.id, replacement: replacement.value });
+  });
   dialog.addEventListener("cancel", event => { if (busy) event.preventDefault(); });
   form.addEventListener("submit", event => {
     event.preventDefault();
@@ -211,7 +299,14 @@ function createLineupEditor(send) {
   function submitLineup(submitter, replaceId) {
     if (busy) return;
     const save = !side || !!entry.players || submitter === get("save-team");
-    const name = entry.id ? entry.name : newName.value.trim();
+    let name = newName.hidden ? entry.name : newName.value.trim();
+    if (entry.players && !newName.hidden) {
+      if (!updateRename()) {
+        newName.focus();
+        return;
+      }
+      if (matched && matched.kind !== "custom") name = matched.name;
+    }
     if (!entry.id) {
       const existing = updateName();
       if (!name || matched?.locked) {
@@ -240,7 +335,9 @@ function createLineupEditor(send) {
         skill: row.querySelector("[type=range]").valueAsNumber,
       };
     });
-    if ((!save || entry.players) && badge === entry.badge && players.every((p, i) => p.name === team.players[i].name && p.skill === team.players[i].skill)) {
+    const unchanged = name === entry.name && badge === entry.badge &&
+      players.every((p, i) => p.name === team.players[i].name && p.skill === team.players[i].skill);
+    if ((!save || entry.players) && unchanged) {
       dialog.close();
       return;
     }

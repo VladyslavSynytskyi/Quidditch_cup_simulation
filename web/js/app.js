@@ -83,7 +83,7 @@ function start() {
   browser.dataset.state = "done";
   workerCheck.dataset.state = "loading";
   try {
-    worker = new Worker("js/worker.js?v=5", { type: "module" });
+    worker = new Worker("js/worker.js?v=7", { type: "module" });
   } catch {
     fail(workerCheck, "The browser could not start the worker. Check your site permissions.");
     return;
@@ -131,6 +131,7 @@ function start() {
       case "ready":
       case "selected":
       case "imported":
+      case "team-removed":
       case "lineup-saved":
         clearTimeout(timer);
         engine.dataset.state = "done";
@@ -138,10 +139,11 @@ function start() {
           catalogue = data.catalogue;
           playing = false;
         }
-        const showSaved = data.type === "imported" || (data.type === "lineup-saved" &&
-          data.entry.players && !catalogue.find(e => e.id === data.entry.id)?.players);
+        const previous = data.entry && catalogue.find(e => e.id === data.entry.id);
+        const showSaved = data.type === "imported" || (data.entry?.players &&
+          (!previous?.players || previous.name !== data.entry.name));
         if (data.type === "imported") teamFiles.accept(data.entries);
-        if (data.type === "lineup-saved") editor.accept(data.entry);
+        if (data.entry || data.releasedId) editor.accept(data.entry, data.releasedId);
         if (data.teams) {
           fixture = data.teams;
           for (const entry of catalogue) {
@@ -156,7 +158,7 @@ function start() {
         document.getElementById("selection-error").hidden = true;
         startup.hidden = true;
         matchPage.hidden = false;
-        navigationView.setCatalogue(catalogue, showSaved);
+        navigationView.setCatalogue(catalogue, showSaved, data.entry?.id || data.releasedId);
         if (data.teams && (data.type === "selected" || data.type === "imported")) simulate.focus({ preventScroll: true });
         break;
       case "result":

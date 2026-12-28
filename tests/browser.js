@@ -709,6 +709,119 @@ async function checkBadgeChoices(preview, confirmImport) {
   const restored = Array.from(find("#directory button")).find(button => button.textContent.includes("Returning club"));
   check(restored.querySelector("img").src.endsWith("/houses/ravenclaw.svg"),
         "Team files restore a bundled badge independently of the team name");
+  await checkTeamManagement();
+}
+
+async function checkTeamManagement() {
+  const card = name => Array.from(find("#directory button"))
+    .find(button => button.lastElementChild.firstChild.textContent === name);
+  async function waitSave() {
+    await waitFor(() => !get("lineup-editor").open || !get("editor-error").hidden, "the team update");
+    if (get("lineup-editor").open) throw new Error(get("editor-error").textContent);
+  }
+  const rename = name => {
+    get("rename-team").click();
+    typeTeamName(name);
+  };
+  const home = get("home").textContent;
+  const away = get("away").textContent;
+  const awayId = card(away).parentElement.dataset.id;
+  const flag = get("away-badge").src;
+  const lineup = find(".roster.away .players")[0].textContent;
+  await navigate("exhibition");
+  await play();
+  await navigate("teams");
+  check(card(home).disabled && card(away).disabled, "Neither participant can be renamed or removed during playback");
+  const third = card("Returning club");
+  const thirdId = third.parentElement.dataset.id;
+  third.click();
+  rename("Winter Flyers");
+  get("save-lineup").click();
+  await waitSave();
+  check(card("Winter Flyers").parentElement.dataset.id === thirdId && !card("Returning club") &&
+        get("phase").textContent.startsWith("Paused"), "Renaming another club preserves its ID and the paused match");
+  await navigate("exhibition");
+  get("skip").click();
+  const finished = report();
+  await navigate("teams");
+  card("Winter Flyers").click();
+  get("remove-team").click();
+  check(get("replacement-label").hidden && !get("confirm-remove").disabled,
+        "An unrelated team needs no exhibition replacement");
+  get("confirm-remove").click();
+  await waitSave();
+  check(!card("Winter Flyers") && report() === finished && !get("replay").hidden,
+        "Removing an unrelated club keeps the recording available");
+
+  card(away).click();
+  rename(" " + home.toUpperCase() + " ");
+  get("save-lineup").click();
+  check(get("lineup-editor").open && get("editor-note").textContent.includes("already has") &&
+        report() === finished, "A rename cannot merge two existing rosters");
+  get("reset-lineup").click();
+  check(get("editor-title").textContent === away && get("new-team-name").hidden,
+        "Reset restores the original team name");
+  rename("Sky Riders");
+  check(get("editor-note").textContent.includes("Countries") && get("editor-note").textContent.includes("replay"),
+        "Rename explains the released country and report change");
+  get("save-lineup").click();
+  await waitSave();
+  check(get("away").textContent === "Sky Riders" && get("away-badge").src === flag &&
+        find(".roster.away .players")[0].textContent === lineup && get("replay").hidden &&
+        card("Sky Riders") === app.contentDocument.activeElement, "Renaming preserves players and artwork and updates the fixture");
+  select("directory-kind", "country");
+  check(card(away)?.parentElement.dataset.id === awayId && card(away).querySelector("img").src === flag,
+        "A released country returns with its original flag");
+  select("directory-kind", "mine");
+  const clubId = card("Sky Riders").parentElement.dataset.id;
+  await navigate("exhibition");
+  find(".roster.home .edit-lineup")[0].click();
+  get("remove-team").click();
+  const choices = Array.from(get("replacement-team").options, option => option.textContent);
+  check(get("remove-dialog").open && get("confirm-remove").disabled && !choices.includes(home) &&
+        !choices.includes("Sky Riders") && get("remove-dialog").scrollWidth <= get("remove-dialog").clientWidth,
+        "Removing a selected club requires a different team and fits a phone screen");
+  get("cancel-remove").click();
+  check(get("lineup-editor").open && get("home").textContent === home, "Going back keeps the club and its draft");
+  get("remove-team").click();
+  select("replacement-team", awayId);
+  get("confirm-remove").click();
+  await waitSave();
+  check(get("home").textContent === away && get("home-badge").src === flag &&
+        find(".roster.away .players")[0].textContent === lineup,
+        "A chosen replacement takes the removed club's side and preserves the opponent");
+  find(".roster.home .edit-lineup")[0].click();
+  check(get("rename-team").hidden && get("remove-team").hidden, "Temporary teams have no saved-team actions");
+  get("cancel-lineup").click();
+  await navigate("teams");
+  check(!card(home) && card("Sky Riders").parentElement.dataset.id === clubId,
+        "A removed custom club disappears from My Teams");
+  card("Ravenclaw").click();
+  get("remove-team").click();
+  get("confirm-remove").click();
+  await waitSave();
+  card("Sky Riders").click();
+  rename("ravenclaw");
+  get("save-lineup").click();
+  await waitSave();
+  check(get("away").textContent === "Ravenclaw" && card("Ravenclaw") && !card("Sky Riders") &&
+        get("away-badge").src === flag, "A club can adopt a released house name and keep its badge");
+  card("Ravenclaw").click();
+  get("remove-team").click();
+  check(get("replacement-label").hidden && get("remove-note").textContent.includes("fresh temporary"),
+        "Removing a selected house explains the temporary lineup");
+  get("confirm-remove").click();
+  await waitSave();
+  select("directory-kind", "house");
+  check(card("Ravenclaw") && get("away").textContent === "Ravenclaw" &&
+        get("away-badge").src.endsWith("/houses/ravenclaw.svg") &&
+        find(".roster.away .player-name")[0].textContent === "Chaser 1",
+        "The original house badge and a fresh role lineup replace the removed saved team");
+  await navigate("exhibition");
+  await play();
+  get("skip").click();
+  check(!get("replay").hidden && find("#stats .away")[0].textContent === "Ravenclaw",
+        "The updated fixture still plays through full time");
 }
 
 async function checkCustomPlayback(home, away) {

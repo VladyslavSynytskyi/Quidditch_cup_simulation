@@ -45,6 +45,10 @@ fixture.setup_json()
       runtime.globals.set("lineup", JSON.stringify(lineup));
       return JSON.parse(runtime.runPython("fixture.save_lineup_json(lineup)"));
     },
+    removeTeam(id, replacement) {
+      runtime.globals.set("removal", JSON.stringify({ id, replacement }));
+      return JSON.parse(runtime.runPython("fixture.remove_team_json(removal)"));
+    },
     newRoster: () => JSON.parse(runtime.runPython('json.dumps(random_roster("").to_dict())')),
     lock: value => runtime.runPython(value ? "fixture.locked = True" : "fixture.locked = False"),
     simulate: () => JSON.parse(runtime.runPython("simulate_match_json(fixture.teams)")),

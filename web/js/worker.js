@@ -1,4 +1,4 @@
-import { loadEngine } from "./engine.js?v=5";
+import { loadEngine } from "./engine.js?v=7";
 
 const runtimeURL = "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/";
 let engine;
@@ -18,12 +18,14 @@ self.onmessage = async ({ data }) => {
     }
     return;
   }
-  if (["new-roster", "draft", "save-lineup"].includes(data.type) && engine) {
+  if (["new-roster", "draft", "save-lineup", "remove-team"].includes(data.type) && engine) {
     try {
       if (data.type === "new-roster") {
         self.postMessage({ type: "new-roster", team: engine.newRoster() });
       } else if (data.type === "draft") {
         self.postMessage({ type: "draft", skills: engine.draft(data.id) });
+      } else if (data.type === "remove-team") {
+        self.postMessage({ type: "team-removed", ...engine.removeTeam(data.id, data.replacement) });
       } else {
         self.postMessage({ type: "lineup-saved", ...engine.saveLineup(data.lineup) });
       }

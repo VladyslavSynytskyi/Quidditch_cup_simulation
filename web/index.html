@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="css/badge.css">
   <link rel="stylesheet" href="css/match.css">
   <link rel="stylesheet" href="css/picker.css?v=6">
-  <link rel="stylesheet" href="css/lineup.css?v=6">
+  <link rel="stylesheet" href="css/lineup.css?v=7">
   <link rel="stylesheet" href="css/team-files.css?v=5">
   <link rel="stylesheet" href="css/navigation.css?v=5">
   <script defer src="js/playback.js?v=4"></script>
@@ -19,9 +19,9 @@
   <script defer src="js/team-files.js?v=6"></script>
   <script defer src="js/match.js?v=5"></script>
   <script defer src="js/picker.js?v=6"></script>
-  <script defer src="js/lineup.js?v=6"></script>
-  <script defer src="js/navigation.js?v=5"></script>
-  <script defer src="js/app.js?v=6"></script>
+  <script defer src="js/lineup.js?v=7"></script>
+  <script defer src="js/navigation.js?v=7"></script>
+  <script defer src="js/app.js?v=7"></script>
 </head>
 <body>
   <div id="startup">
@@ -261,6 +261,7 @@
             <input id="new-team-name" type="text" maxlength="60" placeholder="Team name" aria-label="Team name" aria-describedby="editor-note" hidden>
             <div class="badge-actions">
               <button type="button" id="change-badge" aria-haspopup="dialog" aria-controls="badge-picker">Change badge</button>
+              <button type="button" id="rename-team" aria-controls="new-team-name" hidden>Rename</button>
               <input type="file" id="badge-file" accept="image/png,image/jpeg,image/webp" hidden>
             </div>
           </div>
@@ -281,6 +282,7 @@
           <p id="editor-note" role="status"></p>
           <p id="badge-error" role="alert" hidden>Choose a valid PNG, JPEG or WebP up to 5 MB.</p>
           <p id="editor-error" role="alert" hidden>Could not update the lineup. Check the names and skills and try again.</p>
+          <button type="button" id="remove-team" aria-haspopup="dialog" aria-controls="remove-dialog" hidden>Remove</button>
           <button type="button" id="cancel-lineup">Cancel</button>
           <button id="save-lineup" type="submit">Apply to match</button>
           <button id="save-team" type="submit">Save to My Teams</button>
@@ -314,6 +316,17 @@
       <div class="editor-footer">
         <button id="cancel-replace" autofocus>Go back</button>
         <button id="confirm-replace">Replace team</button>
+      </div>
+    </dialog>
+    <dialog id="remove-dialog" aria-labelledby="remove-title" aria-describedby="remove-note">
+      <h2 id="remove-title">Remove team?</h2>
+      <p id="remove-note"></p>
+      <label id="replacement-label" hidden>Replacement in Exhibition
+        <select id="replacement-team"></select>
+      </label>
+      <div class="editor-footer">
+        <button id="cancel-remove" autofocus>Go back</button>
+        <button id="confirm-remove">Remove team</button>
       </div>
     </dialog>
     <dialog id="rules-dialog" aria-labelledby="rules-title">

@@ -99,6 +99,30 @@ During a match or replay, including pauses, both participants are locked.
 Finish playback to edit, save, import or export either one. You can still
 manage unrelated teams. At full time, open **Lineups** to edit either side.
 
+### Rename or remove a saved team
+
+Open a saved team in **Teams** or select **Edit lineup** in Exhibition.
+Choose **Rename**, enter the new name and select **Save changes**. The
+team keeps its players, skills and place in the exhibition. You can use
+an available country or house name. A name with another saved or selected
+lineup is unavailable for renaming. Use **Create team** to deliberately
+replace a lineup instead.
+
+Renaming a country or house releases its original name and artwork for
+use again. For example, renaming Denmark to Sky Riders puts Denmark back
+under **Countries**. Sky Riders keeps the Danish flag until you change it.
+If you adopt another built-in name, its default badge appears unless you
+already chose an emblem or uploaded an image.
+
+Choose **Remove** to review the change, then **Remove team** to confirm.
+Removal affects this session only. Previously exported files stay intact.
+
+| Team being removed | What happens in Exhibition |
+| --- | --- |
+| A selected country or house | The same side gets its original badge and a fresh temporary lineup. |
+| A selected custom club | Choose another team in the confirmation dialog. The opponent keeps its lineup. |
+| Any other team | The matchup, report and replay stay available. |
+
 ### Import and export teams
 
 Files are processed locally. Use **Teams** to manage the collection or
@@ -172,6 +196,7 @@ the shot. Regular goals and saves count toward the team.
 | **Rematch** | Runs a fresh simulation with the same teams, players, base skills and badges. The new recording replaces the previous one. |
 | **Change team** or **Random matchup** | Clears the report and replay when you select a new fixture. Only saved teams bring back their previous lineups and badges after a switch. |
 | **Apply to match**, **Save to My Teams**, **Save changes** or **Import** | Applying changes to either side, promoting a temporary participant to My Teams or importing into Exhibition clears the report and replay. |
+| Rename or remove a participant | Confirming the change clears the report and replay. |
 | Manage other teams in **Teams** | Keeps the fixture, report and replay available. |
 | **Export**, cancel or save an unchanged lineup | Keeps the report and replay available. |
 
@@ -233,8 +258,8 @@ and look for **All checks passed**.
   team selection, lineup editing, team files, custom badges and playback
   using the real worker and engine. They follow two imported teams through
   a match, replay, rematch and a switch to the opposite side. They also
-  check temporary rosters, shared edits, locked teams, a fully saved catalogue
-  and layout at 1280 and 375 pixels wide. File dialogs are simulated so
+  check temporary rosters, shared edits, locked teams, renaming, removal,
+  a fully saved catalogue and layout at 1280 and 375 pixels wide. File dialogs are simulated so
   the tests can run without writing to your Downloads folder.
 
 Open the [badge gallery](http://127.0.0.1:8000/tests/badges.html) to inspect

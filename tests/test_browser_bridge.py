@@ -188,6 +188,95 @@ class BrowserBridgeTests(unittest.TestCase):
         self.assertIsNone(result["teams"])
         self.assertEqual(len(fixture.rosters), 1)
 
+    def test_saved_side_can_move_between_built_in_and_custom_names(self):
+        fixture = MatchSetup()
+        fixture.select_json('["country:DNK", "country:KOR"]')
+        home, away = fixture.teams
+        players = home.to_dict()["players"]
+        players[0]["name"] = "Captain"
+
+        def save(name):
+            payload = {"id": fixture.ids[0], "save": True, "name": name, "players": players}
+            result = json.loads(fixture.save_lineup_json(json.dumps(payload)))
+            self.assertIs(fixture.teams[0], fixture.rosters[fixture.ids[0]])
+            self.assertIs(fixture.teams[1], away)
+            self.assertEqual(result["teams"][0]["players"], players)
+            self.assertEqual(len(fixture.rosters), 1)
+            return result
+
+        save("Denmark")
+        self.assertEqual(save("Falcons")["releasedId"], "country:DNK")
+        self.assertIn("country:DNK", fixture.catalogue)
+        custom = fixture.ids[0]
+        self.assertEqual(save(" Northern Falcons ")["entry"]["id"], custom)
+        self.assertEqual(fixture.teams[0].name, "Northern Falcons")
+        self.assertEqual(save("ravenclaw")["releasedId"], custom)
+        self.assertNotIn(custom, fixture.catalogue)
+        self.assertEqual(fixture.ids[0], "house:ravenclaw")
+        self.assertEqual(fixture.teams[0].name, "Ravenclaw")
+
+    def test_rename_and_removal_validate_before_changing_either_side(self):
+        fixture = MatchSetup()
+        home, away = fixture.teams
+        team = dict(home.to_dict(), name="Owls")
+        fixture.import_teams_json(json.dumps({"teams": [team], "side": "home"}))
+        key = fixture.ids[0]
+        fixture.import_teams_json(json.dumps({"teams": [dict(team, name="Falcons")], "collectionOnly": True}))
+        before = fixture.setup_json()
+        for name in ("", " FALCONS ", away.name.upper(), "a" * 61, None):
+            with self.assertRaises(ValueError):
+                fixture.save_lineup_json(json.dumps(dict(team, id=key, name=name, save=True)))
+        for replacement in (None, "custom:unknown", *fixture.ids):
+            with self.assertRaises(ValueError):
+                fixture.remove_team_json(json.dumps({"id": key, "replacement": replacement}))
+        with self.assertRaises(ValueError):
+            fixture.remove_team_json(json.dumps({"id": fixture.ids[1]}))
+        with self.assertRaises(ValueError):
+            fixture.save_lineup_json(json.dumps(dict(team, id=key, name="Stars", players=[])))
+        fixture.locked = True
+        with self.assertRaises(ValueError):
+            fixture.save_lineup_json(json.dumps(dict(team, id=key, name="Stars", save=True)))
+        with self.assertRaises(ValueError):
+            fixture.remove_team_json(json.dumps({"id": key, "replacement": "house:ravenclaw"}))
+        self.assertEqual(fixture.setup_json(), before)
+
+    def test_removing_built_in_releases_name_and_resets_only_that_side(self):
+        fixture = MatchSetup()
+        fixture.select_json('["country:DNK", "house:gryffindor"]')
+        home, away = fixture.teams
+        key = fixture.ids[1]
+        fixture.save_lineup_json(json.dumps(dict(away.to_dict(), id=key, save=True)))
+        saved = fixture.teams[1]
+        result = json.loads(fixture.remove_team_json(json.dumps({"id": key})))
+        self.assertEqual(result["releasedId"], key)
+        self.assertEqual(result["teams"][1]["catalogueId"], key)
+        self.assertIs(fixture.teams[0], home)
+        self.assertIsNot(fixture.teams[1], saved)
+        self.assertNotIn(key, fixture.rosters)
+        self.assertIn(key, fixture.catalogue)
+
+    def test_removing_a_club_preserves_other_saved_ids_and_lineups(self):
+        fixture = MatchSetup()
+        template = fixture.teams[0].to_dict()
+
+        def create(name):
+            data = dict(template, id=None, name=name, save=True)
+            return json.loads(fixture.save_lineup_json(json.dumps(data)))["entry"]["id"]
+
+        first, second = create("First"), create("Second")
+        fixture.select_json(json.dumps([first, "house:ravenclaw"]))
+        away = fixture.teams[1]
+        fixture.remove_team_json(json.dumps({"id": first, "replacement": second}))
+        self.assertIs(fixture.teams[0], fixture.rosters[second])
+        self.assertIs(fixture.teams[1], away)
+        self.assertNotIn(first, fixture.catalogue)
+        fixture.locked = True
+        third = create("Third")
+        self.assertNotIn(third, (first, second))
+        result = json.loads(fixture.remove_team_json(json.dumps({"id": third})))
+        self.assertIsNone(result["teams"])
+        self.assertEqual(fixture.rosters[second].name, "Second")
+
     def test_all_catalogue_names_can_be_saved_without_duplicate_choices(self):
         fixture = MatchSetup()
         template = fixture.teams[0].to_dict()

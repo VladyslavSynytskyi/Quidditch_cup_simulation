@@ -13,7 +13,7 @@ match first, so the development phase numbers differ from the original ones.
 | 2. Browser integration | Complete | Extend the existing Pyodide worker for cups. |
 | 3. Visual foundation | In place | Exhibition and Teams share responsive navigation. Add Cups when playable. |
 | 4. Match simulator | Complete for exhibitions | Reuse playback for tournament fixtures. |
-| 5. Team manager | Mostly complete | My Teams supports creation, shared editing and team files. Add rename and removal, then verify the full workflow. |
+| 5. Team manager | Features in place | Verify keyboard navigation and the full export, reload and restore workflow. |
 | 6. Tournament interface | Engine ready | Connect tournament progression to the worker and build the browser screens. |
 | 7. Visual polish | Partial | The pitch, shields and theme exist. Add tournament presentation and final accessibility polish. |
 | 8. Testing and release | Partial | Python tests, browser checks and a static ZIP exist. Verify the hosted build and publish when approved. |
@@ -47,9 +47,11 @@ so every way to change a team follows the same ownership and lock rules.
   the existing badge on a name match and confirm before replacing a lineup.
   Allow reusable country and house artwork, uploaded images, role labels,
   player names and manual or random skills. Preserve badge choices in files.
-- [ ] **4. Team management.** Shared edits, warnings and locks during games,
-  pauses and replays are in place. Add rename and removal, including how to
-  restore a built-in name and handle a selected side after either action.
+- [x] **4. Team management.** Rename or remove saved teams from either view.
+  Release built-in names and badges, keep renamed teams in place and confirm
+  removals. A selected country or house gets a fresh temporary roster. For
+  a selected club, choose a replacement. Lock participants through pauses
+  and replays and preserve reports when editing unrelated teams.
 - [x] **5. Collection files.** Import with a choice to keep or replace saved
   names. Export all eligible teams by default or choose a subset. Preserve
   the two exhibition shortcuts.
@@ -57,8 +59,9 @@ so every way to change a team follows the same ownership and lock rules.
   Countries and Houses. The combined list and random draw use each name once.
   Verify that saving every country and house still permits new custom clubs.
 - [ ] **7. Integration and documentation.** Recheck keyboard focus and mobile
-  layouts. Cover rename, removal and the full export, reload and restore
-  workflow. Keep the guide and match recording rules current.
+  layouts. Test the full export, reload and restore workflow with renamed
+  teams, removed teams and custom badges. Keep the guide and match recording
+  rules current.
 
 Done when a visitor can create two original teams, play, export them,
 reload and restore the matchup without editing JSON or opening the CLI.

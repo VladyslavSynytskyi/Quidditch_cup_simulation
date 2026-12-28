@@ -63,13 +63,19 @@ function createNavigation(pauseMatch, editTeam) {
     window.scrollTo(0, 0);
   }
 
-  function setCatalogue(entries, showSaved = false) {
+  function setCatalogue(entries, showSaved = false, focusId) {
     catalogue = entries;
     if (!directory.hidden && showSaved) {
       kind.value = "mine";
       search.value = "";
     }
-    if (!directory.hidden) renderTeams();
+    if (!directory.hidden) {
+      renderTeams();
+      if (focusId) {
+        const card = get("directory").querySelector('[data-id="' + focusId + '"] button');
+        (card || get("new-team")).focus();
+      }
+    }
     showPage();
   }
 

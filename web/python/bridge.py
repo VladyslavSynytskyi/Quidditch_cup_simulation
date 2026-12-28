@@ -4,6 +4,7 @@ import json
 import random
 import unicodedata
 from dataclasses import asdict
+from itertools import count
 
 from engine.catalogue import TeamIdentity, load_catalogue
 from engine.simulation import simulate_match_detailed
@@ -43,6 +44,7 @@ class MatchSetup:
 
     def __init__(self):
         self.catalogue = {entry.id: entry for entry in load_catalogue()}
+        self._custom_ids = count(1)
         self.rosters = {}
         self.locked = False
         countries = [entry.id for entry in self.catalogue.values() if entry.kind == "country"]
@@ -85,17 +87,62 @@ class MatchSetup:
         # Keep import previews and conflict decisions in sync with JS teamNameKey.
         return unicodedata.normalize("NFC", name.strip()).lower()
 
-    def _resolve(self, name, known):
+    def _resolve(self, name, known, custom_id=None):
         if not isinstance(name, str) or not 1 <= len(name.strip()) <= 60 or not name.strip().isprintable():
             raise ValueError("Enter a team name of up to 60 characters.")
         key = self._name_key(name)
         if key not in known:
-            known[key] = TeamIdentity(f"custom:{len(known)}", name.strip(), "custom")
+            # Deleting a club must never cause a later creation to reuse a live ID.
+            known[key] = TeamIdentity(custom_id or f"custom:{next(self._custom_ids)}", name.strip(), "custom")
         return known[key]
 
     def _check_unlocked(self, key):
         if self.locked and key in self.ids:
             raise ValueError("This team is playing. Finish the match first.")
+
+    def _rename_target(self, entry, name):
+        if entry.id not in self.rosters:
+            raise ValueError("Only saved teams can be renamed.")
+        custom_id = entry.id if entry.kind == "custom" else None
+        known = {self._name_key(e.name): e for e in self.catalogue.values() if e.id != custom_id}
+        target = self._resolve(name, known, custom_id)
+        if target.id != entry.id and (target.id in self.rosters or target.id in self.ids):
+            raise ValueError("This name already has a lineup.")
+        return target
+
+    def _release(self, key):
+        del self.rosters[key]
+        if self.catalogue[key].kind == "custom":
+            del self.catalogue[key]
+
+    def _replace_side(self, key, replacement, lineup):
+        side = self.ids.index(key)
+        self.ids[side] = replacement
+        teams = list(self.teams)
+        teams[side] = lineup
+        self.teams = tuple(teams)
+
+    def remove_team_json(self, payload):
+        """Release a saved name, keeping both exhibition slots playable."""
+        data = json.loads(payload)
+        key = data.get("id") if isinstance(data, dict) else None
+        if not isinstance(key, str) or key not in self.rosters:
+            raise ValueError("Choose a saved team.")
+        self._check_unlocked(key)
+        active = key in self.ids
+        if active:
+            replacement = key
+            if self.catalogue[key].kind == "custom":
+                replacement = data.get("replacement")
+                if (not isinstance(replacement, str) or replacement not in self.catalogue
+                        or replacement in self.ids):
+                    raise ValueError("Choose a different replacement team.")
+            lineup = self.rosters.get(replacement) if replacement != key else None
+            if lineup is None:
+                lineup = random_roster(self.catalogue[replacement].name)
+            self._replace_side(key, replacement, lineup)
+        self._release(key)
+        return json.dumps({"releasedId": key, "teams": self._lineups() if active else None})
 
     def import_teams_json(self, payload):
         """Validate every roster before replacing any part of the collection or fixture."""
@@ -161,15 +208,21 @@ class MatchSetup:
             raise ValueError("Confirm replacement of the existing team.")
         if not current and not save:
             raise ValueError("Save this team to My Teams first.")
+        if not creating and data.get("name", entry.name) != entry.name:
+            entry = self._rename_target(entry, data["name"])
         updated = checked_roster(entry.name, data.get("players"))
         if not creating and current and any(p.role != slot.role for p, slot in zip(updated.players, current.players)):
             raise ValueError("Keep each position in its original slot.")
+        released = key if entry.id != key else None
         if save or key in self.rosters:
-            self.catalogue[key] = entry
-            self.rosters[key] = updated
+            if released:
+                self._release(key)
+            self.catalogue[entry.id] = entry
+            self.rosters[entry.id] = updated
         if active:
-            self.teams = tuple(updated if k == key else t for k, t in zip(self.ids, self.teams))
-        return json.dumps({"entry": self._entry(entry), "teams": self._lineups() if active else None})
+            self._replace_side(key, entry.id, updated)
+        return json.dumps({"entry": self._entry(entry), "releasedId": released,
+                           "teams": self._lineups() if active else None})
 
 
 def simulate_match_json(teams):
