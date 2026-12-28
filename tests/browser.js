@@ -307,15 +307,17 @@ async function checkLineups() {
         "Clearing a custom name restores the role and preserves the skill");
 }
 
+function chooseFile(input, file) {
+  const win = app.contentWindow;
+  const transfer = new win.DataTransfer();
+  transfer.items.add(file);
+  input.files = transfer.files;
+  input.dispatchEvent(new win.Event("change"));
+}
+
 async function checkTeamFiles() {
   const win = app.contentWindow;
   const dialog = get("team-files");
-  function chooseFile(input, file) {
-    const transfer = new win.DataTransfer();
-    transfer.items.add(file);
-    input.files = transfer.files;
-    input.dispatchEvent(new win.Event("change"));
-  }
   async function preview(data) {
     if (!dialog.open) get("import-teams").click();
     chooseFile(get("team-file"), new win.File([JSON.stringify(data)], "teams.json", { type: "application/json" }));
@@ -941,6 +943,173 @@ async function checkCustomPlayback(home, away) {
         "An imported team brings its edited lineup and image to the opposite side");
 }
 
+async function reloadSimulator() {
+  const loaded = new Promise(resolve => app.addEventListener("load", resolve, { once: true }));
+  app.contentWindow.location.reload();
+  await loaded;
+  await waitFor(() => !get("match").hidden, "the restarted engine");
+}
+
+// Keep the bytes in the parent test page so they survive a real simulator reload.
+async function captureExport(button) {
+  const win = app.contentWindow;
+  const picker = win.showSaveFilePicker;
+  let file;
+  try {
+    win.showSaveFilePicker = async ({ suggestedName }) => ({ createWritable: async () => ({
+      write: async blob => {
+        file = new File([await blob.arrayBuffer()], suggestedName, { type: blob.type });
+      },
+      close: async () => {},
+    }) });
+    get(button).focus();
+    get(button).click();
+    get("confirm-file").click();
+    await waitFor(() => !get("team-files").open || !get("file-error").hidden, "the complete export");
+    if (!file) throw new Error(get("file-error").textContent);
+    check(app.contentDocument.activeElement === get(button), "Save As returns focus to " + button);
+    return file;
+  } finally {
+    if (picker) win.showSaveFilePicker = picker;
+    else delete win.showSaveFilePicker;
+  }
+}
+
+async function checkSessionRoundTrip() {
+  const focused = () => app.contentDocument.activeElement;
+  const card = name => Array.from(find("#directory button")).find(b => b.lastElementChild.firstChild.textContent === name);
+  const fits = node => node.scrollWidth <= node.clientWidth;
+  const editorClosed = () => waitFor(() => !get("lineup-editor").open, "the saved lineup");
+  const resize = async (width, height) => {
+    app.width = width;
+    app.height = height;
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  };
+  function search(id, value, key) {
+    const input = get(id);
+    input.focus();
+    input.value = value;
+    input.dispatchEvent(new Event("input"));
+    input.dispatchEvent(new KeyboardEvent("keydown", { key }));
+  }
+  async function create(name) {
+    get("new-team").focus();
+    get("new-team").click();
+    await waitFor(() => get("lineup-editor").open, "a new lineup");
+    typeTeamName(name);
+  }
+
+  await navigate("teams");
+  await reloadSimulator();
+  check(!get("teams-view").hidden && !find("#directory li").length && get("replay").hidden,
+        "Reloading Teams clears the previous collection and match");
+  await resize(320, 540);
+  await create("Draft");
+  check(focused() === get("new-team-name") && fits(get("lineup-editor")),
+        "On a narrow phone the editor fits and focuses the new team name");
+  get("cancel-lineup").click();
+  check(focused() === get("new-team"), "Cancelling a generated draft returns focus to Create team");
+
+  const home = "Café Comets";
+  const away = "Harbour Hawks";
+  await create("Comets");
+  get("player-name-6").value = "Zoë";
+  const skill = find("#editor-players input[type=range]")[6];
+  skill.value = "9";
+  skill.dispatchEvent(new Event("input", { bubbles: true }));
+  const canvas = document.createElement("canvas");
+  const context = canvas.getContext("2d");
+  context.fillStyle = "#4878ac";
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  const png = await new Promise(resolve => canvas.toBlob(resolve));
+  chooseFile(get("badge-file"), new File([png], "comets.png", { type: "image/png" }));
+  await waitFor(() => !get("save-team").disabled, "the uploaded badge");
+  get("save-team").click();
+  await editorClosed();
+  search("directory-search", "comets", "ArrowDown");
+  check(focused() === card("Comets"), "Down arrow moves from directory search to the first result");
+  search("directory-search", "comets", "Enter");
+  check(get("lineup-editor").open, "Enter opens a matching team in the directory");
+  get("rename-team").click();
+  typeTeamName(home);
+  await resize(667, 320);
+  get("save-lineup").focus();
+  const dialog = get("lineup-editor");
+  const save = get("save-lineup").getBoundingClientRect();
+  check(fits(dialog) && save.top >= dialog.getBoundingClientRect().top &&
+        save.bottom <= dialog.getBoundingClientRect().bottom && fits(get("lineup-form")),
+        "Landscape keyboard navigation brings the entire save button into view");
+  get("save-lineup").click();
+  await editorClosed();
+  await resize(320, 540);
+  await create(away);
+  get("change-badge").focus();
+  get("change-badge").click();
+  check(focused() === get("badge-search") && fits(get("badge-picker")), "Badge search opens with focus at 320px");
+  search("badge-search", "Ravenclaw", "Enter");
+  check(focused() === get("change-badge") && get("editor-badge").src.endsWith("/houses/ravenclaw.svg"),
+        "Choosing a badge by keyboard returns to the editor");
+  get("save-team").click();
+  await editorClosed();
+  await create("Removed club");
+  get("save-team").click();
+  await editorClosed();
+  card("Removed club").click();
+  get("remove-team").click();
+  check(focused() === get("cancel-remove"), "Removal confirmation initially focuses Go back");
+  get("confirm-remove").click();
+  await editorClosed();
+  check(fits(app.contentDocument.documentElement) && card(home) && card(away) && find("#directory li").length === 2,
+        "The phone directory shows only the two remaining clubs");
+
+  await navigate("exhibition");
+  for (const [side, name] of [["home", home], ["away", away]]) {
+    get("change-" + side).click();
+    check(focused() === get("team-search") && fits(get("picker")), "The " + side + " team picker fits and focuses search");
+    search("team-search", name, "Enter");
+    await waitFor(() => !get("simulate").disabled, "the selected club");
+    check(get(side).textContent === name && focused() === get("simulate"), "Keyboard selection updates the " + side + " lineup");
+  }
+  const roster = get("rosters").textContent;
+  await play();
+  get("skip").click();
+  check(!get("replay").hidden && fits(app.contentDocument.documentElement), "Two original clubs complete a match at 320px");
+  find('[aria-controls="lineups"]')[0].click();
+  const file = await captureExport("export-teams");
+  const saved = JSON.parse(await file.text());
+  check(saved.length === 2 && saved[0].name === home && saved[1].name === away &&
+        saved[0].players[6].name === "Zoë" && saved[0].players[6].skill === 9 &&
+        saved[0].badge.startsWith("data:image/png;") && saved[1].badge === "house:ravenclaw",
+        "The exported matchup contains the renamed club, customized player and both badge types");
+  await navigate("teams");
+  const collection = await captureExport("export-collection");
+  check(await collection.text() === await file.text(), "Collection export excludes the old name and removed club");
+  await navigate("exhibition");
+  await reloadSimulator();
+  check(get("replay").hidden && get("score").textContent === "vs" && !get("rosters").textContent.includes(home),
+        "A fresh exhibition has no old club or recording");
+  get("import-teams").click();
+  chooseFile(get("team-file"), file);
+  await waitFor(() => !get("team-file").disabled, "the saved file preview");
+  check(focused() === find("#file-teams input")[0] && find("#file-teams input:checked").length === 2 &&
+        fits(get("team-files")), "The restored file focuses its first selected team and fits at 320px");
+  get("confirm-file").click();
+  await waitFor(() => !get("team-files").open || !get("file-error").hidden, "the restored matchup");
+  check(focused() === get("simulate") && get("home").textContent === home && get("away").textContent === away &&
+        get("rosters").textContent === roster && get("replay").hidden, "Reload and import restore both sides and all players without a recording");
+  await Promise.all([get("home-badge").decode(), get("away-badge").decode()]);
+  context.drawImage(get("home-badge"), 0, 0);
+  check(context.getImageData(80, 80, 1, 1).data.join() === "72,120,172,255" &&
+        get("away-badge").src.endsWith("/houses/ravenclaw.svg"), "The uploaded artwork and house badge survive a reload");
+  await navigate("teams");
+  check(find("#directory li").length === 2 && card(home) && card(away), "Only the exported names return to My Teams");
+  await navigate("exhibition");
+  await play();
+  get("skip").click();
+  check(find("#stats .home")[0].textContent === home && find("#stats .away")[0].textContent === away,
+        "The restored clubs can play another complete match");
+}
+
 async function run() {
   await waitFor(() => !get("match").hidden, "the engine");
   check(find(".player").length === 14 && get("home").textContent !== get("away").textContent, "Worker starts with two distinct temporary teams");
@@ -1034,6 +1203,7 @@ async function run() {
   await checkPicker();
   await checkLineups();
   await checkTeamFiles();
+  await checkSessionRoundTrip();
   results.textContent += "\nAll checks passed.";
   results.dataset.state = "passed";
 }

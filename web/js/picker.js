@@ -1,5 +1,19 @@
 "use strict";
 
+// Directory rows wrap their button in a list item. Picker rows are buttons.
+function bindChoiceKeys(search, options) {
+  search.addEventListener("keydown", event => {
+    if (event.isComposing || options.inert) return;
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      options.querySelector("button:enabled")?.focus();
+    } else if (event.key === "Enter") {
+      const first = options.querySelector("button");
+      if (first && (options.childElementCount === 1 || first.dataset.exact)) first.click();
+    }
+  });
+}
+
 // Team and badge pickers share search, filters and keyboard navigation.
 function createChoiceList(dialog, choice, choose, onResults) {
   const search = dialog.querySelector("input[type=search]");
@@ -30,14 +44,7 @@ function createChoiceList(dialog, choice, choose, onResults) {
 
   for (const button of filters) button.addEventListener("click", () => filterBy(button.dataset.kind));
   search.addEventListener("input", render);
-  search.addEventListener("keydown", event => {
-    if (event.key === "ArrowDown") {
-      event.preventDefault();
-      options.querySelector("button:enabled")?.focus();
-    } else if (event.key === "Enter" && !event.isComposing) {
-      options.querySelector("button:enabled:is(:only-child, [data-exact])")?.click();
-    }
-  });
+  bindChoiceKeys(search, options);
   options.addEventListener("click", event => {
     const button = event.target.closest("button:enabled");
     if (button) choose(button.dataset.id);

@@ -21,6 +21,7 @@
 #main-nav a[aria-current] { color: var(--gold); box-shadow: inset 0 -3px var(--gold); }
 #main-nav a:hover { color: white; }
 #match #main-nav a:focus-visible { outline-offset: -3px; }
+#teams-view :is(button, input, select) { scroll-margin-top: 7rem; }
 #match .masthead #rules { margin-left: 1.5rem; }
 
 .collection-actions {

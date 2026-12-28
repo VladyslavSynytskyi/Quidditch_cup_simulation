@@ -11,11 +11,12 @@ function createNavigation(pauseMatch, editTeam) {
   let catalogue;
 
   function renderTeams() {
-    const { matches } = searchTeams(catalogue, kind.value, search.value);
-    const cards = matches.map(entry => {
+    const { matches, hasExact } = searchTeams(catalogue, kind.value, search.value);
+    const cards = matches.map((entry, index) => {
       const row = document.createElement("li");
       row.dataset.id = entry.id;
       const button = document.createElement("button");
+      if (hasExact && !index) button.dataset.exact = "true";
       button.className = "card";
       button.disabled = !!entry.locked;
       button.title = entry.locked ? "Finish the match to edit this team" : entry.players ? "Edit team" : "Create team";
@@ -85,6 +86,7 @@ function createNavigation(pauseMatch, editTeam) {
   }
 
   get("new-team").addEventListener("click", () => editTeam(null));
+  bindChoiceKeys(search, get("directory"));
   search.addEventListener("input", renderTeams);
   kind.addEventListener("change", renderTeams);
   window.addEventListener("hashchange", showPage);

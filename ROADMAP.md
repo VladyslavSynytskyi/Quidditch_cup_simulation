@@ -1,6 +1,6 @@
 # Browser simulator roadmap
 
-Current work is **phase 4, navigation and team management**. Update the
+**Phase 4 is complete. Phase 5, the House Cup, is next.** Update the
 checklist in the same commit as each completed milestone.
 The original plan grouped work by feature. We built a playable exhibition
 match first, so the development phase numbers differ from the original ones.
@@ -13,7 +13,7 @@ match first, so the development phase numbers differ from the original ones.
 | 2. Browser integration | Complete | Extend the existing Pyodide worker for cups. |
 | 3. Visual foundation | In place | Exhibition and Teams share responsive navigation. Add Cups when playable. |
 | 4. Match simulator | Complete for exhibitions | Reuse playback for tournament fixtures. |
-| 5. Team manager | Features in place | Verify keyboard navigation and the full export, reload and restore workflow. |
+| 5. Team manager | Complete for exhibitions | Reuse saved teams and badges in cup setup. |
 | 6. Tournament interface | Engine ready | Connect tournament progression to the worker and build the browser screens. |
 | 7. Visual polish | Partial | The pitch, shields and theme exist. Add tournament presentation and final accessibility polish. |
 | 8. Testing and release | Partial | Python tests, browser checks and a static ZIP exist. Verify the hosted build and publish when approved. |
@@ -21,13 +21,15 @@ match first, so the development phase numbers differ from the original ones.
 Development phase 1 covered the engine. Phase 2 delivered the browser runtime
 and playable exhibition. Phase 3 added team selection, random matchups,
 lineup editing, custom badges, team files and playback integration (`0763ba2`).
+Phase 4 added navigation and My Teams, with shared rosters, selective imports
+and exports, and a tested way to restore a matchup after reloading.
 
-## Current and upcoming phases
+## Phase 4 and upcoming phases
 
 Estimates are rough development hours, including tests and documentation.
 They assume the current Python engine, browser worker and static hosting model.
 
-### 4. Navigation and team management · 5–8 hours
+### 4. Navigation and team management · Complete
 
 Keep the exhibition playable on first load. Add navigation that makes
 room for Teams and, once playable, Cups. Avoid a mandatory start screen.
@@ -58,13 +60,14 @@ so every way to change a team follows the same ownership and lock rules.
 - [x] **6. Exhibition selection.** Saved names appear under My Teams and leave
   Countries and Houses. The combined list and random draw use each name once.
   Verify that saving every country and house still permits new custom clubs.
-- [ ] **7. Integration and documentation.** Recheck keyboard focus and mobile
-  layouts. Test the full export, reload and restore workflow with renamed
-  teams, removed teams and custom badges. Keep the guide and match recording
-  rules current.
+- [x] **7. Integration and documentation.** Check keyboard focus, narrow
+  screens and landscape layouts. Play, export, reload and restore two clubs
+  with a renamed team, a removed club and both uploaded and bundled badges.
+  Document keyboard controls and how to restore a matchup.
 
-Done when a visitor can create two original teams, play, export them,
-reload and restore the matchup without editing JSON or opening the CLI.
+Verified against the static ZIP in Chrome, Edge and Firefox. The browser
+tests import the original export after a reload and play another match
+without editing JSON or opening the CLI.
 
 ### 5. House Cup · 5–8 hours
 

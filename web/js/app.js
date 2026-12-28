@@ -158,8 +158,9 @@ function start() {
         document.getElementById("selection-error").hidden = true;
         startup.hidden = true;
         matchPage.hidden = false;
-        navigationView.setCatalogue(catalogue, showSaved, data.entry?.id || data.releasedId);
-        if (data.teams && (data.type === "selected" || data.type === "imported")) simulate.focus({ preventScroll: true });
+        navigationView.setCatalogue(catalogue, showSaved, data.entry?.id || data.releasedId || data.entries?.[0]?.id);
+        if (data.teams && (data.type === "selected" || data.type === "imported") &&
+            !document.getElementById("exhibition-view").hidden) simulate.focus();
         break;
       case "result":
         clearTimeout(timer);

@@ -143,6 +143,7 @@ body:has(#lineup-editor[open]) { overflow: hidden; }
 }
 @media (max-height: 490px) {
   .editor-heading, .editor-footer, .editor-tools { padding-block: .35rem; }
-  .editor-footer p { flex: 1; }
-  #editor-players { min-height: 5rem; }
+  /* Let the entire dialog scroll when the header and actions take up most of the screen. */
+  #lineup-form { max-height: none; }
+  #editor-players { overflow: visible; }
 }

@@ -15,6 +15,7 @@ function createLineupEditor(send) {
   const replacement = get("replacement-team");
   const badgePicker = createBadgePicker(chooseBadge);
   let matched, manualBadge, replacing;
+  let draftOpener;
   let busy = false;
   let playing = false;
 
@@ -218,11 +219,17 @@ function createLineupEditor(send) {
     entry = selected || { id: null, name: "" };
     team = teams.find(t => t.catalogueId === entry.id) || (entry.players ? entry : null);
     if (team) showEditor();
-    else send({ type: "new-roster" });
+    else {
+      // Creating a draft temporarily disables the button that opened the editor.
+      draftOpener = document.activeElement;
+      send({ type: "new-roster" });
+    }
   }
 
   function startDraft(roster) {
     team = { ...roster, name: entry.name };
+    draftOpener.focus({ preventScroll: true });
+    draftOpener = null;
     showEditor();
   }
 

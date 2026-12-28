@@ -218,6 +218,7 @@ function createTeamFiles(send) {
       showError(problem);
     } finally {
       setBusy(false);
+      if (dialog.open) (list.querySelector("input") || file).focus();
     }
   });
 
@@ -238,7 +239,7 @@ function createTeamFiles(send) {
     }
 
     setBusy(true);
-    let handle;
+    let handle, saved = false;
     try {
       handle = await window.showSaveFilePicker({
         suggestedName: name,
@@ -247,7 +248,7 @@ function createTeamFiles(send) {
       const stream = await handle.createWritable();
       await stream.write(blob);
       await stream.close();
-      dialog.close();
+      saved = true;
     } catch (reason) {
       if (!handle && reason.name === "AbortError") return;
       if (!handle && reason.name === "SecurityError") {
@@ -259,7 +260,8 @@ function createTeamFiles(send) {
       }
     } finally {
       setBusy(false);
-      if (dialog.open) action.focus();
+      if (saved) dialog.close();
+      else if (dialog.open) action.focus();
     }
   }
 

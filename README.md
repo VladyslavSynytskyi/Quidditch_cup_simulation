@@ -45,6 +45,17 @@ Leaving a live match or replay pauses it. Return to **Exhibition** and
 select **Resume** to continue. Navigation keeps your matchup, report tab,
 highlight filter and directory search in the current session.
 
+### Use the keyboard
+
+- Press **Tab** or **Shift+Tab** to move between controls. Press **Enter**
+  to activate a focused button and **Space** to toggle a team checkbox.
+- In the Teams directory or either picker, type a name or country code.
+  **Enter** opens or selects an exact match or the only result.
+  **Down Arrow** moves focus to the first available result.
+- Press **Escape** to close the current dialog. Closing the badge chooser
+  keeps the lineup draft open. Closing the lineup editor discards unsaved
+  changes.
+
 ### Choose teams
 
 Select **Change team** on either side. Search by name or enter a three-letter
@@ -174,9 +185,14 @@ but saving them again in the CLI drops badge overrides.
    to step through the score. The final highlight names the Seeker who
    caught the Snitch if you gave them a name. The final score decides the
    winner, even if the other team caught the Snitch.
-5. At full time, open **Lineups** and **Export** to keep the teams across
-   reloads. A team file saves the lineups and custom badges. The match
-   recording stays in the current tab.
+5. At full time, open **Lineups** and choose **Export**. Leave both teams
+   checked and save the file. This keeps the home and away order, players,
+   skills and badges. The match recording stays in the current tab.
+6. To restore the matchup after reloading, choose **Import** beside
+   **Starting lineups** in Exhibition. Open the saved file, leave both
+   teams checked and confirm. Both clubs return to My Teams and are ready
+   for a new simulation. To load your collection without choosing a new
+   matchup, use **Teams → Import** instead.
 
 ### Play a match
 
@@ -259,13 +275,13 @@ and look for **All checks passed**.
 
 - [Playback tests](http://127.0.0.1:8000/tests/playback.html) check the clock,
   speeds, event order, filters and playback controls without downloading Pyodide.
-- [Browser integration tests](http://127.0.0.1:8000/tests/browser.html) check
-  team selection, lineup editing, team files, custom badges and playback
-  using the real worker and engine. They follow two imported teams through
-  a match, replay, rematch and a switch to the opposite side. They also
-  check temporary rosters, shared edits, locked teams, renaming, removal,
-  a fully saved catalogue and layout at 1280 and 375 pixels wide. File dialogs are simulated so
-  the tests can run without writing to your Downloads folder.
+- [Browser integration tests](http://127.0.0.1:8000/tests/browser.html) use
+  the real worker and engine to check team management, playback, keyboard
+  focus and layouts from a 320-pixel phone to a 1280-pixel desktop. The
+  final checks create clubs, rename and remove teams, play, export and
+  reload the embedded simulator. They import the unchanged file and play
+  again. The test page simulates file dialogs and holds the export in memory.
+  It leaves your own simulator tab and Downloads folder untouched.
 
 Open the [badge gallery](http://127.0.0.1:8000/tests/badges.html) to inspect
 the four house emblems, the custom team shield and every country badge.

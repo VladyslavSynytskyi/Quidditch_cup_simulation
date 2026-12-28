@@ -9,19 +9,19 @@
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/badge.css">
   <link rel="stylesheet" href="css/match.css">
-  <link rel="stylesheet" href="css/picker.css?v=6">
-  <link rel="stylesheet" href="css/lineup.css?v=7">
+  <link rel="stylesheet" href="css/picker.css?v=9">
+  <link rel="stylesheet" href="css/lineup.css?v=9">
   <link rel="stylesheet" href="css/team-files.css?v=8">
-  <link rel="stylesheet" href="css/navigation.css?v=5">
+  <link rel="stylesheet" href="css/navigation.css?v=9">
   <script defer src="js/playback.js?v=4"></script>
   <!-- Version changed assets so cached visits use the scripts for this page. -->
   <script defer src="js/identity.js?v=6"></script>
-  <script defer src="js/team-files.js?v=8"></script>
+  <script defer src="js/team-files.js?v=9"></script>
   <script defer src="js/match.js?v=5"></script>
-  <script defer src="js/picker.js?v=6"></script>
-  <script defer src="js/lineup.js?v=7"></script>
-  <script defer src="js/navigation.js?v=7"></script>
-  <script defer src="js/app.js?v=7"></script>
+  <script defer src="js/picker.js?v=9"></script>
+  <script defer src="js/lineup.js?v=9"></script>
+  <script defer src="js/navigation.js?v=9"></script>
+  <script defer src="js/app.js?v=9"></script>
 </head>
 <body>
   <div id="startup">
@@ -62,9 +62,9 @@
     </header>
     <section id="teams-view" class="wrap content" aria-labelledby="directory-title" hidden>
       <div class="collection-actions">
-        <button id="new-team">+ Create team</button>
-        <button id="import-collection">Import</button>
-        <button id="export-collection">Export</button>
+        <button id="new-team" aria-haspopup="dialog">+ Create team</button>
+        <button id="import-collection" aria-haspopup="dialog">Import</button>
+        <button id="export-collection" aria-haspopup="dialog">Export</button>
       </div>
       <div class="directory-heading">
         <h2 id="directory-title">Teams</h2>
@@ -75,7 +75,7 @@
           </svg>
           <input type="search" id="directory-search" aria-label="Search teams by name or country code" placeholder="Name or code" autocomplete="off">
         </label>
-        <select id="directory-kind" aria-label="Filter teams">
+        <select id="directory-kind" aria-label="Filter teams" autocomplete="off">
           <option value="mine">My Teams</option>
           <option value="all">All teams</option>
           <option value="country">Countries</option>
@@ -200,7 +200,7 @@
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
             <circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/>
           </svg>
-          <input type="search" id="team-search" aria-label="Search teams" placeholder="Search by name or country code" autocomplete="off" autofocus>
+          <input type="search" id="team-search" aria-label="Search teams" placeholder="Name or country code" autocomplete="off" autofocus>
         </label>
         <div id="team-filters" class="choice-filters" role="group" aria-label="Team choices">
           <button data-kind="all">All teams</button>
