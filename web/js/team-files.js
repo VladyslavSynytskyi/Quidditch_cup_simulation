@@ -126,6 +126,7 @@ function createTeamFiles(send) {
         note.textContent += " Already saved — " + names + more + ".";
       }
       if (active) note.textContent += " Replacing a participant also updates Exhibition.";
+      if (conflicts.some(team => team.existing.cupLinked)) note.textContent += " Replacing a linked house also updates the House Cup.";
       if ((!collectionOnly || active) && !get("replay").hidden) note.textContent += " Changing the matchup clears the replay.";
       if (selected.some(team => team.existing?.locked)) showError("Uncheck teams in play or finish the match before importing them.");
     }

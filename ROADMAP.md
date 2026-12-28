@@ -11,10 +11,10 @@ match first, so the development phase numbers differ from the original ones.
 | --- | --- | --- |
 | 1. Engine refactoring | Complete | Keep the CLI and browser on the same Python rules. |
 | 2. Browser integration | Complete | Keep the static package and Pyodide worker in sync. |
-| 3. Visual foundation | In place | Exhibition and Teams share responsive navigation. Add Cups when playable. |
+| 3. Visual foundation | In place | Keep Exhibition, Teams and Cups usable across screen sizes. |
 | 4. Match simulator | Complete for exhibitions | Reuse playback for tournament fixtures. |
-| 5. Team manager | Complete for exhibitions | Reuse saved teams and badges in cup setup. |
-| 6. Tournament interface | House Cup engine and lineup management ready | Build the setup and tournament screens. |
+| 5. Team manager | Shared across all three views | Show tournament locks once the cup starts. |
+| 6. Tournament interface | House Cup setup ready | Build the schedule, standings and match controls. |
 | 7. Visual polish | Partial | The pitch, shields and theme exist. Add tournament presentation and final accessibility polish. |
 | 8. Testing and release | Partial | Python tests, browser checks and a static ZIP exist. Verify the hosted build and publish when approved. |
 
@@ -148,12 +148,13 @@ Planned commits
 - [x] **2. Manage linked and temporary lineups.** Implement the two setup
   modes, explicit saving, shared updates and tournament locks. Test no
   saved houses, partial reuse, full reuse and independent same-name teams.
-- [ ] **3. Build the setup screen.** Show the mode choice and house
+- [x] **3. Build the setup screen.** Add **Cups** beside Exhibition and Teams
+  so the setup is accessible before kickoff ships. Show the mode choice and house
   selection, then preview four badges, lineups and average skills. Reuse
   the lineup editor, with clear save and replacement warnings. Verify
   that cancelling a draft leaves saved rosters unchanged.
-- [ ] **4. Make the cup playable.** Add **Cups** beside Exhibition and Teams.
-  Connect setup to the six fixtures, next matchup and ranked table. **Simulate
+- [ ] **4. Make the cup playable.** Connect setup to the six fixtures, next
+  matchup and ranked table. Show linked locks in every view. **Simulate
   next** advances one fixture. Verify that navigation preserves the cup,
   exhibition lineup and report independently.
 - [ ] **5. Watch the next match.** Reuse the match viewer and playback

@@ -16,6 +16,7 @@ function createLineupEditor(send) {
   const badgePicker = createBadgePicker(chooseBadge);
   let matched, manualBadge, replacing;
   let draftOpener;
+  let cup;
   let busy = false;
   let playing = false;
 
@@ -33,7 +34,7 @@ function createLineupEditor(send) {
     busy = value;
     for (const button of rosters.querySelectorAll(".edit-lineup")) button.disabled = busy || playing;
     for (const control of form.elements) control.disabled = busy;
-    get("save-team").disabled = busy || !!matched?.locked;
+    get("save-team").disabled = busy || !!matched?.locked || !!cup?.house.locked;
   }
 
   function playerRow(player, index) {
@@ -127,6 +128,7 @@ function createLineupEditor(send) {
     const released = entry.kind !== "custom" && matched?.id !== entry.id;
     note.textContent = released ? entry.name + " will return to " + category() + ". " : "";
     note.textContent += active ? "Changes update both My Teams and Exhibition." : "Changes update this team everywhere.";
+    if (entry.cupLinked) note.textContent += released ? " Choose a replacement in Cups." : " This also updates the House Cup.";
     if (active && !get("replay").hidden) note.textContent += " Changes clear the report and replay.";
     // Keep an original flag or house emblem when its team becomes a custom club.
     const retained = entry.badge || (released && !matched ? entry.id : undefined);
@@ -145,6 +147,7 @@ function createLineupEditor(send) {
     } else if (existing) {
       const where = matched.players ? (active ? "My Teams and Exhibition" : "My Teams") : "Exhibition";
       note.textContent = "Saving will replace " + matched.name + " in " + where + ".";
+      if (matched.cupLinked) note.textContent += " This also updates the House Cup.";
       if (active && !get("replay").hidden) note.textContent += " This clears the report and replay.";
     } else {
       note.textContent = "Leave a player name blank to use the role.";
@@ -207,6 +210,7 @@ function createLineupEditor(send) {
   rosters.addEventListener("click", event => {
     const button = event.target.closest(".edit-lineup");
     if (!button || busy || !get("playback").hidden) return;
+    cup = null;
     side = button.dataset.side;
     team = teams[side === "home" ? 0 : 1];
     entry = teamEntry(team, catalogue);
@@ -215,6 +219,7 @@ function createLineupEditor(send) {
 
   function openDirectory(selected) {
     if (busy || selected?.locked) return;
+    cup = null;
     side = null;
     entry = selected || { id: null, name: "" };
     team = teams.find(t => t.catalogueId === entry.id) || (entry.players ? entry : null);
@@ -223,6 +228,35 @@ function createLineupEditor(send) {
       // Creating a draft temporarily disables the button that opened the editor.
       draftOpener = document.activeElement;
       send({ type: "new-roster" });
+    }
+  }
+
+  function openCup(slot, mode, apply) {
+    const house = catalogue.find(e => e.id === slot.id);
+    const linked = slot.source === "linked";
+    if (busy || (linked && house.locked)) return;
+    cup = { house, linked, apply };
+    side = null;
+    team = slot;
+    // House names and positions are fixed. Only the players and artwork are editable.
+    entry = { id: slot.id, name: slot.name, badge: slot.badge };
+    showEditor();
+    get("save-lineup").hidden = false;
+    get("save-lineup").textContent = linked ? "Save changes" : "Apply to cup";
+    get("save-team").hidden = linked || mode === "temporary";
+    get("save-team").disabled = !!house.locked;
+    if (linked) {
+      note.textContent = "Changes update this cup and My Teams.";
+      if (isSelected(slot.id)) {
+        note.textContent += " Exhibition will also update.";
+        if (!get("replay").hidden) note.textContent += " This clears the report and replay.";
+      }
+    } else if (mode === "temporary") {
+      note.textContent = "Changes stay in this cup only.";
+    } else if (house.locked) {
+      note.textContent = "You can edit this cup lineup. Finish the exhibition before saving to My Teams.";
+    } else {
+      note.textContent = "Apply only to this cup, or save to My Teams to share future changes.";
     }
   }
 
@@ -259,7 +293,7 @@ function createLineupEditor(send) {
   list.addEventListener("input", event => {
     if (event.target.type === "range") updateSkills();
   });
-  get("random-skills").addEventListener("click", () => send({ type: "draft", id: entry.id }));
+  get("random-skills").addEventListener("click", () => send({ type: "draft", id: cup && !cup.linked ? null : entry.id }));
   get("clear-names").addEventListener("click", () => {
     for (const input of list.querySelectorAll("[type=text]")) input.value = "";
   });
@@ -275,6 +309,7 @@ function createLineupEditor(send) {
       if (active) text += " Exhibition will use a fresh temporary lineup.";
     }
     if (active && !get("replay").hidden) text += " This clears the report and replay.";
+    if (entry.cupLinked) text += " You’ll need to choose a replacement in Cups.";
     get("remove-note").textContent = text;
     get("replacement-label").hidden = !active || !custom;
     get("confirm-remove").disabled = active && custom;
@@ -344,6 +379,25 @@ function createLineupEditor(send) {
     });
     const unchanged = name === entry.name && badge === entry.badge &&
       players.every((p, i) => p.name === team.players[i].name && p.skill === team.players[i].skill);
+    if (cup) {
+      const share = submitter === get("save-team");
+      if (share && (submitter.hidden || cup.house.locked)) return;
+      if (!share && unchanged) return dialog.close();
+      if (share && (cup.house.players || isSelected(entry.id)) && replaceId !== entry.id) {
+        replacing = entry.id;
+        const where = cup.house.players ? "My Teams" : "Exhibition";
+        let warning = "Saving replaces the " + name + " lineup and badge in " + where + ".";
+        if (isSelected(entry.id)) {
+          if (cup.house.players) warning += " Exhibition will also update.";
+          if (!get("replay").hidden) warning += " This clears the report and replay.";
+        }
+        get("replace-note").textContent = warning + " Future changes will be shared with this cup.";
+        replace.showModal();
+        return;
+      }
+      cup.apply({ id: entry.id, players, badge, save: share, replaceId });
+      return;
+    }
     if ((!save || entry.players) && unchanged) {
       dialog.close();
       return;
@@ -354,5 +408,5 @@ function createLineupEditor(send) {
     error.textContent = "Could not update the lineup. Check the names and skills and try again.";
     error.hidden = false;
   }
-  return { setTeams, setBusy, applySkills, openDirectory, startDraft, accept, showError };
+  return { setTeams, setBusy, applySkills, openDirectory, openCup, startDraft, accept, showError };
 }

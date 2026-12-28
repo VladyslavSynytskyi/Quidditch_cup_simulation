@@ -12,16 +12,18 @@
   <link rel="stylesheet" href="css/picker.css?v=9">
   <link rel="stylesheet" href="css/lineup.css?v=9">
   <link rel="stylesheet" href="css/team-files.css?v=8">
-  <link rel="stylesheet" href="css/navigation.css?v=9">
+  <link rel="stylesheet" href="css/navigation.css?v=10">
+  <link rel="stylesheet" href="css/cups.css">
   <script defer src="js/playback.js?v=4"></script>
   <!-- Version changed assets so cached visits use the scripts for this page. -->
   <script defer src="js/identity.js?v=6"></script>
-  <script defer src="js/team-files.js?v=10"></script>
-  <script defer src="js/match.js?v=5"></script>
+  <script defer src="js/team-files.js?v=11"></script>
+  <script defer src="js/match.js?v=6"></script>
   <script defer src="js/picker.js?v=9"></script>
-  <script defer src="js/lineup.js?v=10"></script>
-  <script defer src="js/navigation.js?v=9"></script>
-  <script defer src="js/app.js?v=11"></script>
+  <script defer src="js/lineup.js?v=11"></script>
+  <script defer src="js/navigation.js?v=10"></script>
+  <script defer src="js/cups.js"></script>
+  <script defer src="js/app.js?v=12"></script>
 </head>
 <body>
   <div id="startup">
@@ -51,6 +53,7 @@
         <nav id="main-nav" aria-label="Main">
           <a href="#exhibition" aria-current="page">Exhibition</a>
           <a href="#teams">Teams</a>
+          <a href="#cups">Cups</a>
         </nav>
         <button id="rules" aria-haspopup="dialog">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
@@ -86,6 +89,51 @@
       <ul id="directory" aria-labelledby="directory-title"></ul>
       <p id="directory-empty" hidden>No teams found. Try another name or filter.</p>
     </section>
+    <section id="cups-view" aria-labelledby="cup-title" hidden>
+      <div class="pitch cup-banner">
+        <p class="eyebrow">4 houses · 6 matches</p>
+        <h2 id="cup-title">House Cup</h2>
+      </div>
+      <div class="wrap content">
+        <form id="cup-setup" autocomplete="off">
+          <fieldset>
+            <legend>Choose your teams</legend>
+            <div class="cup-modes">
+              <label class="card">
+                <input type="radio" name="mode" value="mine" checked>
+                <span><strong>Use My Teams</strong>Reuse any saved houses and generate the rest. You can save new lineups to My Teams.</span>
+              </label>
+              <label class="card">
+                <input type="radio" name="mode" value="temporary">
+                <span><strong>Temporary teams</strong>Generate four fresh lineups. All changes stay in this cup.</span>
+              </label>
+            </div>
+          </fieldset>
+          <div class="house-grid" id="cup-choices"></div>
+          <div class="cup-actions">
+            <p id="cup-note"></p>
+            <button id="prepare-cup" type="submit">Prepare lineups <span aria-hidden="true">→</span></button>
+          </div>
+        </form>
+        <div id="cup-review" hidden>
+          <div class="section-title">
+            <h2 id="cup-review-title" tabindex="-1">House lineups</h2>
+            <button id="reset-cup" aria-haspopup="dialog">Change setup</button>
+          </div>
+          <p id="cup-summary" role="status"></p>
+          <div class="house-grid" id="cup-lineups"></div>
+        </div>
+        <p id="cup-error" role="alert" hidden>Could not update the cup. Check that the selected houses are available and try again.</p>
+      </div>
+    </section>
+    <dialog id="discard-cup" aria-labelledby="discard-title" aria-describedby="discard-note">
+      <h2 id="discard-title">Change setup?</h2>
+      <p id="discard-note">This discards the cup-only lineups. Changes already saved to My Teams will stay.</p>
+      <form method="dialog" class="editor-footer">
+        <button value="cancel" autofocus>Go back</button>
+        <button value="discard" id="confirm-discard">Discard setup</button>
+      </form>
+    </dialog>
     <div id="exhibition-view">
     <section class="pitch" aria-label="Scoreboard">
       <div class="fixture">

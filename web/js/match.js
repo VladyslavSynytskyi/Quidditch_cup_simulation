@@ -1,5 +1,30 @@
 "use strict";
 
+function element(tag, className, text) {
+  const node = document.createElement(tag);
+  node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+function playerList(team) {
+  const list = element("ul", "players");
+  for (const player of team.players) {
+    const row = element("li", "player");
+    const placeholder = new RegExp("^" + player.role + "( \\d+)?$", "i").test(player.name);
+    const name = element("span", "player-name", placeholder
+      ? player.role + player.name.slice(player.role.length) : player.name);
+    if (!placeholder) {
+      name.append(element("small", "", player.role));
+    }
+    const meter = element("span", "meter");
+    meter.style.setProperty("--skill", player.skill * 10 + "%");
+    row.append(name, meter, element("strong", "rating", player.skill));
+    list.append(row);
+  }
+  return list;
+}
+
 function createMatchView(setBusy) {
   const get = id => document.getElementById(id);
   const views = get("views").querySelectorAll("button");
@@ -8,13 +33,6 @@ function createMatchView(setBusy) {
   const seekers = new Map();
   let currentMatch;
   let replaying = false;
-
-  function element(tag, className, text) {
-    const node = document.createElement(tag);
-    node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
-  }
 
   function showView(id) {
     for (const button of views) {
@@ -36,21 +54,7 @@ function createMatchView(setBusy) {
     edit.setAttribute("aria-controls", "lineup-editor");
     heading.append(element("h3", "team-name", team.name),
       element("span", "average", "Avg. skill " + average.toFixed(1)), edit);
-    const list = element("ul", "players");
-    for (const player of team.players) {
-      const row = element("li", "player");
-      const placeholder = new RegExp("^" + player.role + "( \\d+)?$", "i").test(player.name);
-      const name = element("span", "player-name", placeholder
-        ? player.role + player.name.slice(player.role.length) : player.name);
-      if (!placeholder) {
-        name.append(element("small", "", player.role));
-      }
-      const meter = element("span", "meter");
-      meter.style.setProperty("--skill", player.skill * 10 + "%");
-      row.append(name, meter, element("strong", "rating", player.skill));
-      list.append(row);
-    }
-    card.append(heading, list);
+    card.append(heading, playerList(team));
     return card;
   }
 

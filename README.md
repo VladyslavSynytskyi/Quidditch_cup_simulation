@@ -45,6 +45,28 @@ Leaving a live match or replay pauses it. Return to **Exhibition** and
 select **Resume** to continue. Navigation keeps your matchup, report tab,
 highlight filter and directory search in the current session.
 
+### Prepare a House Cup
+
+Open [**Cups**](http://127.0.0.1:8000/web/#cups) to set up the four houses.
+This preview covers setup and editing. Playing the tournament in the
+browser is the next milestone.
+
+- **Use My Teams** selects available saved houses by default. Uncheck any
+  you want to generate afresh. You can also start with no saved houses.
+- **Temporary teams** generates four independent lineups. Edits stay in
+  this cup, even if a house with the same name is saved or playing.
+
+Select **Prepare lineups** to see all four badges, players and average
+skills. **Edit lineup** lets you change names, skills and artwork.
+**Apply to cup** keeps edits private. In **Use My Teams**, you can also
+select **Save to My Teams** to link a new lineup. Confirm before replacing
+an existing team. Linked edits update My Teams and any matching Exhibition
+lineup. Removing or renaming a linked house leaves a slot to fill in Cups.
+
+Switching tabs keeps the setup. **Change setup** discards private lineups
+after confirmation and keeps changes already saved to My Teams. Reloading
+the browser clears the session.
+
 ### Use the keyboard
 
 - Press **Tab** or **Shift+Tab** to move between controls. Press **Enter**

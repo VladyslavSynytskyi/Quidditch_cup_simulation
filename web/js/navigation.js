@@ -5,6 +5,7 @@ function createNavigation(pauseMatch, editTeam) {
   const links = get("main-nav").querySelectorAll("a");
   const directory = get("teams-view");
   const exhibition = get("exhibition-view");
+  const cups = get("cups-view");
   const search = get("directory-search");
   const kind = get("directory-kind");
   const title = document.title;
@@ -40,21 +41,20 @@ function createNavigation(pauseMatch, editTeam) {
 
   function showPage() {
     if (!catalogue) return; // Startup will read the latest URL when the worker is ready.
-    const teams = location.hash === "#teams";
-    if (teams) pauseMatch();
+    const active = location.hash === "#teams" ? directory : location.hash === "#cups" ? cups : exhibition;
+    if (active !== exhibition) pauseMatch();
     const modal = document.querySelector("dialog[open]");
     if (modal) {
       // Back and Forward should never discard an open draft.
       modal.addEventListener("close", showPage, { once: true });
       return;
     }
-    if (teams === exhibition.hidden) return;
-    exhibition.hidden = teams;
-    directory.hidden = !teams;
-    if (teams) renderTeams();
-    document.title = teams ? "Teams · " + title : title;
+    if (!active.hidden) return;
+    for (const page of [exhibition, directory, cups]) page.hidden = page !== active;
+    if (active === directory) renderTeams();
     for (const link of links) {
-      if (link.hash === (teams ? "#teams" : "#exhibition")) {
+      if (link.hash.slice(1) + "-view" === active.id) {
+        document.title = active === exhibition ? title : link.textContent + " · " + title;
         link.setAttribute("aria-current", "page");
         link.focus({ preventScroll: true });
       } else {

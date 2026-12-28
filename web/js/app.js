@@ -26,6 +26,7 @@ function requestUpdate(request, label) {
 }
 const teamFiles = createTeamFiles(request => requestUpdate(request, "Import"));
 const editor = createLineupEditor(request => requestUpdate(request, "Lineup update"));
+const cupView = createCupSetup(request => requestUpdate(request, "Cup setup"), editor.openCup);
 const picker = createTeamPicker(ids => {
   document.getElementById("selection-error").hidden = true;
   requestUpdate({ type: "select", ids }, "Team selection");
@@ -35,6 +36,7 @@ function setPlaying(value) {
   playing = value;
   worker.postMessage({ type: "lock", value });
   for (const team of fixture) teamEntry(team, catalogue).locked = value;
+  cupView.setTeams(catalogue);
   setBusy(false);
   navigationView.setCatalogue(catalogue);
 }
@@ -47,6 +49,7 @@ function setBusy(busy) {
   editor.setBusy(busy, playing);
   teamFiles.setBusy(busy, playing);
   navigationView.setBusy(busy);
+  cupView.setBusy(busy);
 }
 
 function fail(check, explanation, canRetry = true) {
@@ -133,11 +136,13 @@ function start() {
       case "imported":
       case "team-removed":
       case "lineup-saved":
+      case "cup":
         clearTimeout(timer);
         engine.dataset.state = "done";
         if (data.type === "ready") {
           catalogue = data.catalogue;
           playing = false;
+          cupView.reset();
         }
         const previous = data.entry && catalogue.find(e => e.id === data.entry.id);
         const showSaved = data.type === "imported" || (data.entry?.players &&
@@ -155,6 +160,8 @@ function start() {
         }
         setBusy(false);
         editor.setTeams(fixture, catalogue);
+        if (data.type === "cup") cupView.accept(data, catalogue);
+        else cupView.setTeams(catalogue, data.releasedId);
         document.getElementById("selection-error").hidden = true;
         startup.hidden = true;
         matchPage.hidden = false;
@@ -167,7 +174,12 @@ function start() {
         matchView.play(data.result);
         break;
       case "error":
-        if (data.phase === "import") {
+        if (data.phase === "cup") {
+          clearTimeout(timer);
+          setBusy(false);
+          if (document.getElementById("lineup-editor").open) editor.showError();
+          else cupView.showError();
+        } else if (data.phase === "import") {
           clearTimeout(timer);
           setBusy(false);
           teamFiles.showError();

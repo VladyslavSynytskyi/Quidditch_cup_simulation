@@ -1110,8 +1110,144 @@ async function checkSessionRoundTrip() {
         "The restored clubs can play another complete match");
 }
 
+async function checkCupSetup() {
+  const original = report();
+  const house = id => find('#cup-lineups [data-id="house:' + id + '"]')[0];
+  const edit = id => house(id).querySelector(".cup-edit").click();
+  const prepare = async () => {
+    get("prepare-cup").click();
+    await waitFor(() => !get("cup-review").hidden, "the four house lineups");
+  };
+  const save = async button => {
+    get(button).click();
+    await waitFor(() => !get("lineup-editor").open || !get("editor-error").hidden, "a cup edit");
+    if (!get("editor-error").hidden) throw new Error(get("editor-error").textContent);
+  };
+  const discard = async () => {
+    get("reset-cup").click();
+    get("confirm-discard").click();
+    await waitFor(() => !get("cup-setup").hidden, "cup setup");
+  };
+  const checkFit = async width => {
+    app.width = width;
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    check(app.contentDocument.documentElement.scrollWidth <= app.clientWidth &&
+          [...find("#cups-view .house-card")].every(card => card.scrollWidth <= card.clientWidth),
+          "House Cup setup fits at " + width + "px");
+  };
+  await navigate("cups");
+  check(find("#cup-choices .house-card").length === 4 && !find("#cup-choices input").length,
+        "Use My Teams offers four new lineups when no house is saved");
+  await checkFit(320);
+  await prepare();
+  check(find("#cup-lineups .player").length === 28 && find("#cup-lineups .average").length === 4 &&
+        find("#cup-lineups .badge img").length === 4, "Review shows four badges, averages and all 28 players");
+  await checkFit(320);
+  await checkFit(768);
+  await checkFit(1280);
+  edit("gryffindor");
+  get("player-name-0").value = "Avery";
+  get("change-badge").click();
+  find('#badge-options [data-id="country:DNK"]')[0].click();
+  await save("save-team");
+  check(house("gryffindor").textContent.includes("Avery") &&
+        house("gryffindor").querySelector("img").src.endsWith("DNK.svg") &&
+        house("gryffindor").querySelector(".house-source").textContent === "My Teams",
+        "Saving a generated lineup links its players and chosen badge");
+  const saved = house("gryffindor").textContent;
+  edit("gryffindor");
+  check(get("rename-team").hidden && get("remove-team").hidden && get("editor-note").textContent.includes("My Teams"),
+        "The linked editor explains shared changes and keeps the house name fixed");
+  get("player-name-0").value = "Cancelled";
+  get("change-badge").click();
+  get("restore-badge").click();
+  get("cancel-lineup").click();
+  check(house("gryffindor").textContent === saved && house("gryffindor").querySelector("img").src.endsWith("DNK.svg"),
+        "Cancelling a cup edit preserves the lineup and badge");
+  await navigate("teams");
+  const savedHouse = () => find('#directory [data-id="house:gryffindor"] button')[0];
+  savedHouse().click();
+  check(get("player-name-0").value === "Avery" && get("editor-badge").src.endsWith("DNK.svg") &&
+        get("editor-note").textContent.includes("House Cup"), "My Teams keeps the saved lineup and warns about the link");
+  get("player-name-0").value = "Robin";
+  await save("save-lineup");
+  await navigate("cups");
+  check(house("gryffindor").textContent.includes("Robin"), "A My Teams edit updates the pending cup");
+  await discard();
+  const savedChoice = () => find("#cup-choices input")[0];
+  check(savedChoice().checked, "Saved houses are selected by default");
+  savedChoice().click();
+  await prepare();
+  edit("gryffindor");
+  check(!get("player-name-0").value && !get("save-team").hidden, "A saved house can be left out for a fresh lineup");
+  get("player-name-0").value = "Blair";
+  get("save-team").click();
+  check(get("replace-team").open && get("replace-note").textContent.includes("My Teams"),
+        "Sharing a fresh lineup asks before replacing a saved house");
+  get("cancel-replace").click();
+  await save("save-lineup");
+  check(house("gryffindor").textContent.includes("Blair"), "Declining replacement still permits a private edit");
+  edit("gryffindor");
+  get("save-team").click();
+  await save("confirm-replace");
+  await navigate("teams");
+  savedHouse().click();
+  check(get("player-name-0").value === "Blair", "Confirming replacement updates the shared player");
+  get("remove-team").click();
+  await save("confirm-remove");
+  await navigate("cups");
+  check(house("gryffindor").querySelector(".house-missing"), "A removed house needs a new lineup");
+  house("gryffindor").querySelector("button").click();
+  await waitFor(() => !!house("gryffindor").querySelector(".cup-edit"), "a replacement lineup");
+  await discard();
+  find('#cup-setup [value="temporary"]')[0].click();
+  await prepare();
+  edit("slytherin");
+  check(get("save-team").hidden && get("save-lineup").textContent === "Apply to cup",
+        "Temporary mode offers only cup edits");
+  get("random-skills").click();
+  await waitFor(() => !get("random-skills").disabled, "new private skills");
+  get("player-name-6").value = "Sky";
+  await save("save-lineup");
+  await navigate("exhibition");
+  check(report() === original && !get("replay").hidden, "Cup setup preserves an unrelated exhibition and replay");
+  await navigate("cups");
+  check(house("slytherin").textContent.includes("Sky"), "A temporary lineup survives navigation");
+  await discard();
+  await navigate("teams");
+  check(find("#directory li").length === 2, "Temporary houses never enter the saved collection");
+  await navigate("cups");
+  find('#cup-setup [value="mine"]')[0].click();
+  await prepare();
+  edit("gryffindor");
+  await save("save-team");
+  await navigate("exhibition");
+  get("change-home").click();
+  find('#team-options [data-id="house:gryffindor"]')[0].click();
+  await waitFor(() => get("home").textContent === "Gryffindor", "the shared exhibition house");
+  await play();
+  await navigate("cups");
+  check(house("gryffindor").querySelector("button").disabled &&
+        !house("slytherin").querySelector("button").disabled,
+        "A paused exhibition locks its linked house and leaves other cup lineups editable");
+  await navigate("exhibition");
+  get("skip").click();
+  const finished = report();
+  await navigate("cups");
+  edit("gryffindor");
+  check(get("editor-note").textContent.includes("clears the report"), "Linked edits warn before clearing an exhibition report");
+  get("player-name-0").value = "Discarded";
+  get("cancel-lineup").click();
+  check(report() === finished && !get("replay").hidden, "Cancelling a linked edit keeps the exhibition recording");
+  edit("gryffindor");
+  get("player-name-0").value = "Alex";
+  await save("save-lineup");
+  check(get("replay").hidden && find("#rosters .home .player-name")[0].textContent.includes("Alex"),
+        "Saving a linked cup edit updates the exhibition and clears its old recording");
+}
+
 async function checkHouseCupWorker() {
-  // Exercise the worker protocol directly until the Cups screen is available.
+  // Exercise the complete tournament independently of the setup screen.
   const worker = new Worker("../web/js/worker.js?v=9", { type: "module" });
   function send(message) {
     return new Promise((resolve, reject) => {
@@ -1289,6 +1425,7 @@ async function run() {
   await checkLineups();
   await checkTeamFiles();
   await checkSessionRoundTrip();
+  await checkCupSetup();
   await checkHouseCupWorker();
   results.textContent += "\nAll checks passed.";
   results.dataset.state = "passed";

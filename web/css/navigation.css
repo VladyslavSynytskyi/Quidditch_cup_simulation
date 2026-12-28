@@ -1,4 +1,4 @@
-#match:has(#teams-view:not([hidden])) > header {
+#match:has(#exhibition-view[hidden]) > header {
   position: sticky;
   top: 0;
   z-index: 1;
@@ -84,11 +84,11 @@
 #directory .badge { width: 46px; flex-shrink: 0; margin: 0; filter: drop-shadow(0 2px 3px #00181226); }
 #directory small { display: block; font-weight: 400; }
 
-@media (max-width: 860px) {
+@media (max-width: 945px) {
   .masthead h1 span { display: none; }
   #match .masthead #rules { margin-left: .5rem; }
 }
-@media (max-width: 640px) {
+@media (max-width: 760px) {
   .masthead {
     display: grid;
     grid-template-columns: auto 1fr auto;

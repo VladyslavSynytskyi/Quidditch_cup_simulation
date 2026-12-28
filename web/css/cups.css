@@ -1,0 +1,97 @@
+.cup-banner { padding: 1.65rem 0 2rem; }
+.cup-banner .eyebrow { justify-content: center; margin: 0 0 .45rem; }
+.cup-banner h2 { font-size: clamp(2.4rem, 5vw, 3.5rem); line-height: 1.1; letter-spacing: -.035em; }
+#cups-view :is(button, input, [tabindex]) { scroll-margin-top: 7rem; }
+#cup-setup fieldset { margin: 0 0 1.45rem; padding: 0; border: 0; }
+#cup-setup legend { padding: 0; margin-bottom: 1rem; font: 1.8rem Georgia, serif; letter-spacing: -.025em; }
+.cup-modes, .house-grid { display: grid; gap: 1rem; grid-template-columns: repeat(2, 1fr); }
+.cup-modes label {
+  display: flex;
+  gap: .85rem;
+  padding: 1.05rem 1.2rem;
+  color: var(--muted);
+  font-size: .92rem;
+  cursor: pointer;
+}
+.cup-modes strong { display: block; color: var(--ink); font-size: 1.04rem; margin-bottom: .15rem; }
+#cup-setup input { width: 1.1rem; height: 1.1rem; margin: 0; flex-shrink: 0; accent-color: #145748; cursor: pointer; }
+#cup-setup input[type=radio] { margin-top: .24rem; }
+.cup-modes label:hover, .house-choice:has(input):hover { background: #eff7f0; }
+.cup-modes label:has(:checked) { background: #eef7ef; border-color: #257561; box-shadow: inset 0 0 0 1px #257561; }
+.house-grid { grid-template-columns: repeat(4, 1fr); }
+.house-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  text-align: center;
+  border-top: 4px solid var(--team);
+}
+.house-card[data-id="house:gryffindor"] { --team: #a92c40; }
+.house-card[data-id="house:slytherin"] { --team: #146448; }
+.house-card[data-id="house:hufflepuff"] { --team: #cd891c; }
+.house-card[data-id="house:ravenclaw"] { --team: #265487; }
+.house-heading { padding: 1.3rem .6rem 1rem; }
+.house-heading .badge { width: 72px; filter: drop-shadow(0 3px 4px #00181235); }
+.house-heading h3 { margin-top: .65rem; font-size: 1.55rem; line-height: 1.2; }
+.house-choice {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .55rem;
+  padding: .85rem .5rem;
+  margin-top: auto;
+  color: var(--muted);
+  font-size: .9rem;
+  border-top: 1px solid var(--rule);
+}
+label.house-choice { cursor: pointer; color: #145748; font-weight: 600; }
+.cup-actions { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: 1.4rem; }
+#cup-note, #cup-summary, .house-missing { font-size: .92rem; color: var(--muted); margin: 0; }
+#prepare-cup { background: #145748; color: white; padding: .8rem 1.25rem; flex-shrink: 0; }
+#prepare-cup:hover { background: #0c4036; }
+#prepare-cup span { margin-left: .4rem; }
+#cup-summary { margin: -.55rem 0 1.25rem; }
+#cup-lineups .house-heading { padding: 1rem .5rem .3rem; }
+#cup-lineups .badge { width: 56px; }
+.house-source { font-size: .8rem; color: #145748; font-weight: 650; margin-bottom: .75rem; }
+.house-card .players { padding: 0 1rem; border-top: 1px solid var(--rule); }
+.house-card .player { text-align: left; min-height: 2.25rem; grid-template-columns: 1fr 40% 1.1rem; gap: .5rem; font-size: .86rem; }
+.house-card .meter { height: .42rem; }
+.house-actions { padding: .75rem 1rem 1rem; display: grid; gap: .5rem; margin-top: auto; }
+.house-missing { margin: 1rem; }
+#reset-cup, .house-actions button {
+  background: #e1efe6;
+  color: #145748;
+  padding: .6rem .9rem;
+  font-size: .9rem;
+}
+#reset-cup:hover, .house-actions button:enabled:hover { background: #cbe4d6; }
+.house-actions button:disabled { cursor: default; }
+#cup-error { color: #983d26; }
+#discard-cup .editor-footer { padding: 1rem 0 0; background: transparent; }
+#discard-cup button[value=cancel] { background: transparent; }
+#confirm-discard { background: #983d26; color: white; }
+@media (max-width: 970px) {
+  #cup-lineups { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 780px) {
+  .house-grid { grid-template-columns: repeat(2, 1fr); gap: .7rem; }
+  .cup-modes { grid-template-columns: 1fr; gap: .6rem; }
+  .cup-modes label { padding: .8rem; }
+  .cup-banner { padding: 1.2rem 0 1.5rem; }
+  #cup-setup legend { font-size: 1.45rem; }
+  #cup-setup fieldset { margin-bottom: 1rem; }
+  .house-heading { padding: .85rem .35rem; }
+  .house-heading .badge { width: 50px; }
+  .house-heading h3 { font-size: 1.28rem; }
+  .house-choice { padding: .65rem .25rem; font-size: .8rem; gap: .3rem; }
+  .cup-actions { align-items: stretch; flex-direction: column; margin-top: 1rem; }
+}
+@media (max-width: 510px) {
+  #cup-lineups { grid-template-columns: 1fr; }
+  #cup-lineups .house-heading { display: grid; grid-template-columns: auto 1fr; text-align: left; gap: 0 .8rem; padding: 1rem; }
+  #cup-lineups .badge { grid-row: span 2; width: 46px; }
+  #cup-lineups h3 { margin-top: 0; font-size: 1.45rem; }
+  .house-source { margin-top: -.5rem; text-align: left; padding-left: 1rem; }
+  #reset-cup { padding-inline: .55rem; font-size: .83rem; }
+}
