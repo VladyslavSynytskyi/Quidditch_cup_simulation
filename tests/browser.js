@@ -1260,7 +1260,7 @@ async function checkCupDashboard() {
     await waitFor(() => !get("cup-dashboard").hidden, "the cup dashboard");
   }
   async function close() {
-    get("close-cup").click();
+    get(get("new-cup").hidden ? "close-cup" : "new-cup").click();
     get("confirm-discard").click();
     await waitFor(() => !get("cup-setup").hidden, "the next setup");
   }
@@ -1350,6 +1350,11 @@ async function checkCupDashboard() {
   await navigate("cups");
   check(get("frozen-lineups").textContent.includes("Alex") && !get("frozen-lineups").textContent.includes("After the cup"),
         "A post-cup edit leaves the original cup lineup intact");
+  find(".cup-replay")[0].click();
+  await waitFor(() => !get("cup-viewer").hidden, "the archived lineup");
+  check(get("cup-game-rosters").textContent.includes("Alex") && !get("cup-game-rosters").textContent.includes("After the cup"),
+        "Replays keep the original players after a shared team changes");
+  get("exit-replay").click();
   await close();
   await prepare();
   await start();
@@ -1387,6 +1392,7 @@ async function checkWatchedCup() {
     await waitFor(() => !get("cup-viewer").hidden && !game("playback").hidden, "watched fixture " + number);
     check(table() === before && progress(number - 1) && game("score").textContent === "0 – 0" &&
           !find("#cup-game-events .event").length && get("watch-next").disabled && get("simulate-next").disabled &&
+          !get("cup-schedule").inert && [...find(".cup-replay")].every(button => !button.getClientRects().length) &&
           find("#cup-schedule [aria-current] .cup-score")[0].textContent === "In play",
           "Watching fixture " + number + " keeps its result out of the scoreboard, schedule and standings");
   }
@@ -1463,7 +1469,26 @@ async function checkWatchedCup() {
   select("cup-game-filter", "all");
   game("skip").click();
   game("skip").click();
+  const firstReport = matchReport();
   await checkFinish(1);
+  const firstTable = table();
+  check(find(".cup-replay").length === 1 && get("cup-schedule").querySelector("[aria-current] .cup-number").textContent === "2",
+        "Only completed fixtures offer a replay");
+  const replayFirst = find(".cup-replay")[0];
+  replayFirst.click();
+  await waitFor(() => !get("cup-viewer").hidden, "a mid-cup replay");
+  check(game("score").textContent === "0 – 0" && get("cup-dashboard").hidden &&
+        game("phase").textContent.startsWith("Replay") && !get("exit-replay").hidden,
+        "Replay starts at kickoff with the original score out of view");
+  await navigate("teams");
+  check(savedHouse().disabled && game("phase").textContent.startsWith("Paused"), "A mid-cup replay preserves locks and pauses on navigation");
+  await navigate("cups");
+  game("skip").click();
+  check(matchReport() === firstReport && game("away-badge").src.endsWith("KOR.svg"),
+        "Replay reproduces the watched report and custom badge");
+  get("back-to-cup").click();
+  check(progress(1) && table() === firstTable && app.contentDocument.activeElement === replayFirst &&
+        !get("cup-dashboard").hidden, "Returning from replay preserves the table and focuses the same fixture");
 
   for (let number = 2; number <= 5; number++) {
     get("simulate-next").click();
@@ -1492,6 +1517,68 @@ async function checkWatchedCup() {
   check(!savedHouse().disabled, "The watched final releases the linked house");
   await navigate("exhibition");
   check(report() === finished && !get("replay").hidden, "The finished exhibition recording survives the whole cup");
+}
+
+async function checkFinishCup() {
+  const exhibition = report();
+  const rosters = get("rosters").textContent;
+  const dashboard = () => get("cup-banner").textContent + get("cup-dashboard").textContent;
+  const savedHouse = () => find('#directory [data-id="house:gryffindor"] button')[0];
+  await navigate("cups");
+  const previous = dashboard();
+  get("new-cup").click();
+  find('#discard-cup [value="cancel"]')[0].click();
+  check(dashboard() === previous && find(".cup-replay").length === 6, "Cancelling New cup preserves the champion and all six replays");
+  get("new-cup").click();
+  get("confirm-discard").click();
+  await waitFor(() => !get("cup-setup").hidden, "fresh cup setup");
+  check(!find(".cup-replay").length && get("champion-record").hidden && !get("frozen-lineups").children.length &&
+        find('#cup-choices input[value="house:gryffindor"]')[0].checked, "New cup clears the old games and keeps saved houses available");
+  get("prepare-cup").click();
+  await waitFor(() => !get("cup-review").hidden, "new lineups");
+  get("start-cup").click();
+  await waitFor(() => !get("cup-dashboard").hidden, "a new schedule");
+  get("simulate-next").click();
+  await waitFor(() => find(".cup-replay").length === 1, "the first completed fixture");
+  const before = dashboard();
+  const score = find(".cup-score")[0].textContent;
+  get("finish-cup").click();
+  check(get("finish-dialog").open && get("finish-note").textContent.includes("5 matches"),
+        "Finish cup confirms the number of unplayed matches");
+  find('#finish-dialog [value="cancel"]')[0].click();
+  check(dashboard() === before && !get("cups-view").inert, "Cancelling Finish cup keeps the next match available");
+  get("finish-cup").click();
+  get("confirm-finish").click();
+  await waitFor(() => !get("new-cup").hidden, "bulk simulation");
+  const winner = find("#cup-standings tr")[0];
+  check(find(".cup-score")[0].textContent === score && find(".cup-replay").length === 6 &&
+        get("cup-matchup").textContent === winner.cells[1].textContent && winner.classList.contains("champion") &&
+        get("champion-record").textContent.startsWith(winner.cells[7].textContent + " points") && get("finish-cup").hidden,
+        "Finish cup preserves the first game and celebrates the top-ranked house");
+  const after = dashboard();
+  for (const [index, button] of [...find(".cup-replay")].entries()) {
+    button.click();
+    await waitFor(() => !get("cup-viewer").hidden, "replay " + (index + 1));
+    if (index === 0) {
+      await navigate("teams");
+      check(!savedHouse().disabled, "A finished cup replay leaves the shared house unlocked");
+      await navigate("cups");
+      get("exit-replay").click();
+      check(dashboard() === after && get("cup-viewer").hidden && app.contentDocument.activeElement === button,
+            "Leaving a paused replay returns to its schedule row without advancing");
+      button.click();
+      await waitFor(() => !get("cup-viewer").hidden, "reopened replay");
+    }
+    get("cup-game-skip").click();
+    const row = button.closest("li");
+    check(get("cup-game-score").textContent === row.querySelector(".cup-score").textContent &&
+          get("cup-game-home").textContent === row.querySelector(".cup-house").textContent &&
+          !get("back-to-cup").disabled && get("exit-replay").hidden, "Replay " + (index + 1) + " matches the schedule");
+    get("back-to-cup").click();
+  }
+  check(dashboard() === after && !get("cup-dashboard").hidden, "All six replays leave the champion and standings unchanged");
+  await navigate("exhibition");
+  check(report() === exhibition && get("rosters").textContent === rosters, "New cup and Finish cup preserve Exhibition");
 }
 
 async function checkHouseCupWorker() {
@@ -1676,6 +1763,7 @@ async function run() {
   await checkCupSetup();
   await checkCupDashboard();
   await checkWatchedCup();
+  await checkFinishCup();
   await checkHouseCupWorker();
   results.textContent += "\nAll checks passed.";
   results.dataset.state = "passed";

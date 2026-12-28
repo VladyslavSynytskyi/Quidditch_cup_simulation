@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="css/lineup.css?v=9">
   <link rel="stylesheet" href="css/team-files.css?v=8">
   <link rel="stylesheet" href="css/navigation.css?v=10">
-  <link rel="stylesheet" href="css/cups.css?v=3">
+  <link rel="stylesheet" href="css/cups.css?v=4">
   <script defer src="js/playback.js?v=4"></script>
   <!-- Version changed assets so cached visits use the scripts for this page. -->
   <script defer src="js/identity.js?v=6"></script>
@@ -22,7 +22,7 @@
   <script defer src="js/picker.js?v=10"></script>
   <script defer src="js/lineup.js?v=12"></script>
   <script defer src="js/navigation.js?v=12"></script>
-  <script defer src="js/cups.js?v=3"></script>
+  <script defer src="js/cups.js?v=4"></script>
   <script defer src="js/app.js?v=14"></script>
 </head>
 <body>
@@ -95,14 +95,19 @@
         <h2 id="cup-title">House Cup</h2>
         <div id="cup-stage" hidden>
           <div id="cup-matchup" role="status" tabindex="-1" aria-atomic="true"></div>
+          <p id="champion-record" hidden></p>
           <div id="cup-controls">
             <button id="watch-next"><span aria-hidden="true">▶</span> Watch next</button>
             <button id="simulate-next" class="secondary">Simulate next</button>
+            <button id="finish-cup" class="secondary" aria-haspopup="dialog">Finish cup</button>
+            <button id="new-cup" aria-haspopup="dialog" hidden>New cup</button>
           </div>
           <p id="cup-last" role="status" hidden></p>
         </div>
       </div>
-      <div id="cup-viewer" hidden></div>
+      <div id="cup-viewer" hidden>
+        <button id="exit-replay" hidden>← Back to cup</button>
+      </div>
       <div class="wrap content">
         <form id="cup-setup" autocomplete="off">
           <fieldset>
@@ -174,6 +179,14 @@
         <p id="cup-error" role="alert" hidden>Could not update the cup. Check that the selected houses are available and try again.</p>
       </div>
     </section>
+    <dialog id="finish-dialog" aria-labelledby="finish-title" aria-describedby="finish-note">
+      <h2 id="finish-title">Finish the House Cup?</h2>
+      <p id="finish-note"></p>
+      <form method="dialog" class="editor-footer">
+        <button value="cancel" autofocus>Go back</button>
+        <button value="finish" id="confirm-finish">Finish cup</button>
+      </form>
+    </dialog>
     <dialog id="discard-cup" aria-labelledby="discard-title" aria-describedby="discard-note">
       <h2 id="discard-title">Change setup?</h2>
       <p id="discard-note">This discards the cup-only lineups. Changes already saved to My Teams will stay.</p>

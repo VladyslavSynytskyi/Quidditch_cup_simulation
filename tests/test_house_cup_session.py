@@ -283,7 +283,7 @@ class HouseCupSessionTests(unittest.TestCase):
             self.assertEqual(len(self.session.cup.rounds[0].results), number - 1)
             with self.assertRaises(ValueError):
                 self.fixture.remove_team_json(json.dumps(dict(id=IDS[0])))
-            for action in ("watch-next", "simulate-next", "recording", "discard"):
+            for action in ("watch-next", "simulate-next", "finish-cup", "recording", "discard"):
                 with self.subTest(action=action, number=number), self.assertRaises(ValueError):
                     self.command(action, **request, confirmed=True)
             for invalid in (dict(cupId=cup_id, fixtureNumber=number + 1),
@@ -302,3 +302,33 @@ class HouseCupSessionTests(unittest.TestCase):
             before = after
         self.assertEqual(after["champion"], after["standings"][0]["name"])
         self.fixture.remove_team_json(json.dumps(dict(id=IDS[0])))
+
+    def test_finish_cup_only_simulates_unplayed_matches_and_preserves_recordings(self):
+        self.save_houses(1)
+        cup_id = self.command("setup", mode="mine", linkedIds=IDS[:1])["cupId"]
+        self.command("start", cupId=cup_id)
+        first = dict(cupId=cup_id, fixtureNumber=1)
+        before = self.command("simulate-next", **first)
+        report = self.command("recording", **first)
+        state = random.getstate()
+        for number, confirmed in [(1, True), (3, True), (2, False), (2, 1)]:
+            with self.assertRaises(ValueError):
+                self.command("finish-cup", cupId=cup_id, fixtureNumber=number, confirmed=confirmed)
+        self.assertEqual(self.command("status"), before)
+        self.assertEqual(random.getstate(), state)
+
+        finished = self.command("finish-cup", cupId=cup_id, fixtureNumber=2, confirmed=True)
+        self.assertIsNone(finished["nextFixture"])
+        self.assertEqual(finished["champion"], finished["standings"][0]["name"])
+        self.assertEqual(finished["lockedIds"], [])
+        self.assertFalse(self.fixture.cup_locked)
+        self.assertNotIn("events", json.dumps(finished))
+        final_state = random.getstate()
+        self.assertEqual(self.command("recording", **first), report)
+        for game in finished["schedule"]:
+            replay = self.command("recording", cupId=cup_id, fixtureNumber=game["fixtureNumber"])
+            self.assertEqual(replay["recording"]["events"][-1]["score"], game["score"])
+        with self.assertRaises(ValueError):
+            self.command("finish-cup", cupId=cup_id, fixtureNumber=2, confirmed=True)
+        self.assertEqual(self.command("status"), finished)
+        self.assertEqual(random.getstate(), final_state)

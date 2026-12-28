@@ -10,14 +10,18 @@ function createCupView(send, edit) {
   const start = get("start-cup");
   const simulate = get("simulate-next");
   const watch = get("watch-next");
+  const finish = get("finish-cup");
+  const newCup = get("new-cup");
   const viewer = get("cup-viewer");
   const player = createCupPlayer(finishWatched);
   const back = get("back-to-cup");
+  const exitReplay = get("exit-replay");
   const choices = new Map();
   let houses = [];
   let draft;
   let cup;
   let focusHouse;
+  let replayButton;
 
   function request(action, fields = {}) {
     if (get("cups-view").inert) return;
@@ -154,6 +158,7 @@ function createCupView(send, edit) {
   function renderStandings() {
     const rows = cup.standings.map((row, i) => {
       const tr = document.createElement("tr");
+      if (row.name === cup.champion) tr.className = "champion";
       const house = document.createElement("th");
       house.scope = "row";
       house.append(houseLabel(row.name));
@@ -173,24 +178,42 @@ function createCupView(send, edit) {
     get("cup-standings").replaceChildren(...rows);
   }
 
+  function replayControl(game) {
+    const button = element("button", "cup-replay");
+    const icon = element("span", "", "↻");
+    icon.setAttribute("aria-hidden", "true");
+    button.append(icon, element("span", "replay-label", "Replay"));
+    button.title = "Replay " + game.team1 + " vs " + game.team2;
+    button.setAttribute("aria-label", button.title);
+    button.onclick = () => request("recording", { fixtureNumber: game.fixtureNumber });
+    return button;
+  }
+
   function renderDashboard() {
     const { nextFixture: next, schedule, champion, lockedIds } = cup;
     const matchup = get("cup-matchup");
     const count = schedule.filter(game => game.score).length;
     get("cup-progress").textContent = count + " of " + schedule.length + " played";
     const last = schedule[count - 1];
-    get("cup-last").hidden = !last;
+    get("cup-last").hidden = !last || !next;
     get("cup-last").textContent = last
       ? "Full time · " + last.team1 + " " + last.score.join(" – ") + " " + last.team2 : "";
     get("cup-title").textContent = next ? "House Cup · Match " + next.fixtureNumber + " of " + schedule.length
       : "House Cup champion";
+    const record = get("champion-record");
+    record.hidden = !!next;
+    get("standings-title").textContent = next ? "Standings" : "Final standings";
     if (next) {
       matchup.replaceChildren(houseLabel(next.team1), element("span", "cup-vs", "vs"), houseLabel(next.team2));
     } else {
       matchup.replaceChildren(houseLabel(champion));
+      const { points, scored, conceded } = cup.standings[0];
+      record.textContent = points + " points · " + scored + " scored · " + conceded + " conceded";
     }
     watch.hidden = simulate.hidden = !next;
-    get("close-cup").textContent = next ? "Abandon cup" : "Close cup";
+    finish.hidden = schedule.length - count <= 1;
+    newCup.hidden = !!next;
+    get("close-cup").hidden = !next || !viewer.hidden;
     get("cup-lock-note").textContent = lockedIds.length
       ? "Linked houses stay locked in Teams and Exhibition until the cup ends."
       : next ? "These lineups are fixed for this cup only." : "All six matches are complete.";
@@ -202,6 +225,7 @@ function createCupView(send, edit) {
       const score = game.score ? game.score.join(" – ") : current ? "Next" : "vs";
       row.append(element("span", "cup-number", game.fixtureNumber), houseLabel(game.team1),
         element("span", "cup-score", score), houseLabel(game.team2));
+      if (game.score) row.append(replayControl(game));
       return row;
     });
     get("cup-schedule").replaceChildren(...fixtures);
@@ -232,23 +256,38 @@ function createCupView(send, edit) {
       return;
     }
     if (get("cups-view").hidden) return;
-    if (starting) window.scrollTo(0, 0);
+    if (starting || !cup.nextFixture) window.scrollTo(0, 0);
     (cup.nextFixture ? simulate : get("cup-matchup")).focus({ preventScroll: true });
   }
 
-  function showMatch({ recording, fixtureNumber }) {
+  function showMatch({ action, recording, fixtureNumber }) {
+    const replay = action === "recording";
     viewer.hidden = false;
     get("cup-banner").hidden = get("close-cup").hidden = true;
-    watch.disabled = simulate.disabled = back.disabled = true;
-    get("watch-title").textContent = "House Cup · Match " + fixtureNumber + " of " + cup.schedule.length;
-    get("cup-schedule").querySelector('[aria-current] .cup-score').textContent = "In play";
+    watch.disabled = simulate.disabled = finish.disabled = back.disabled = true;
+    exitReplay.hidden = !replay;
+    const schedule = get("cup-schedule");
+    // Hide the recorded score during a replay and restore focus to its row on return.
+    dashboard.hidden = replay;
+    if (replay) {
+      replayButton = schedule.children[fixtureNumber - 1].querySelector(".cup-replay");
+    } else {
+      schedule.querySelector('[aria-current] .cup-score').textContent = "In play";
+    }
+    get("watch-title").textContent = (replay ? "Replay" : "House Cup") + " · Match " + fixtureNumber + " of " + cup.schedule.length;
     const teams = [recording.team1, recording.team2].map(name => cup.lineups.find(slot => slot.name === name));
     player.prepare(teams, cup.lineups);
-    player.play(recording);
+    player.play(recording, replay);
     if (!get("cups-view").hidden) window.scrollTo(0, 0);
   }
 
   function finishWatched() {
+    if (replayButton) {
+      exitReplay.hidden = true;
+      back.disabled = false;
+      if (!get("cups-view").hidden) back.focus({ preventScroll: true });
+      return;
+    }
     back.disabled = true;
     request("finish-watched", { fixtureNumber: cup.nextFixture.fixtureNumber });
   }
@@ -256,9 +295,12 @@ function createCupView(send, edit) {
   function hideMatch() {
     player.stop();
     viewer.hidden = true;
+    replayButton = null;
+    exitReplay.hidden = true;
     get("watch-title").textContent = "";
-    get("cup-banner").hidden = get("close-cup").hidden = false;
-    watch.disabled = simulate.disabled = false;
+    get("cup-banner").hidden = false;
+    get("close-cup").hidden = !cup?.nextFixture;
+    watch.disabled = simulate.disabled = finish.disabled = false;
     back.textContent = "Back to cup";
   }
 
@@ -268,15 +310,16 @@ function createCupView(send, edit) {
     draft = null;
     dashboard.hidden = stage.hidden = review.hidden = true;
     setup.hidden = get("cup-format").hidden = false;
+    get("champion-record").hidden = newCup.hidden = true;
     get("cup-title").textContent = "House Cup";
     get("cup-squads").open = false;
-    for (const id of ["cup-lineups", "frozen-lineups", "cup-standings", "cup-schedule", "cup-matchup", "cup-last"]) {
+    for (const id of ["cup-lineups", "frozen-lineups", "cup-standings", "cup-schedule", "cup-matchup", "cup-last", "champion-record"]) {
       get(id).replaceChildren();
     }
   }
 
   function accept(data, catalogue) {
-    if (data.action === "watch-next") return showMatch(data);
+    if (data.action === "watch-next" || data.action === "recording") return showMatch(data);
     if (data.schedule) return showDashboard(data);
     if (data.action === "discard") clearCup();
     else draft = { cupId: data.cupId, mode: data.mode, lineups: data.lineups };
@@ -299,9 +342,13 @@ function createCupView(send, edit) {
   watch.onclick = () => {
     if (cup?.nextFixture) request("watch-next", { fixtureNumber: cup.nextFixture.fixtureNumber });
   };
-  back.onclick = () => {
+  back.onclick = exitReplay.onclick = event => {
+    if (event.currentTarget === exitReplay && !replayButton) return;
     if (!get("cup-error").hidden) return finishWatched();
+    const origin = replayButton;
     hideMatch();
+    dashboard.hidden = false;
+    if (origin) return origin.focus();
     window.scrollTo(0, 0);
     (cup.nextFixture ? watch : get("cup-matchup")).focus({ preventScroll: true });
   };
@@ -309,16 +356,28 @@ function createCupView(send, edit) {
     // The worker can reply between the two clicks of a double click.
     if (event.detail <= 1 && cup?.nextFixture) request("simulate-next", { fixtureNumber: cup.nextFixture.fixtureNumber });
   };
+  finish.onclick = () => {
+    if (!viewer.hidden || !cup?.nextFixture || get("cups-view").inert) return;
+    const remaining = cup.schedule.length - cup.nextFixture.fixtureNumber + 1;
+    get("finish-note").textContent = "Simulate the remaining " + remaining +
+      " matches now and reveal the champion? You can replay every match afterwards.";
+    get("finish-dialog").showModal();
+  };
+  get("finish-dialog").addEventListener("submit", event => {
+    if (event.submitter.value === "finish") {
+      request("finish-cup", { fixtureNumber: cup.nextFixture.fixtureNumber, confirmed: true });
+    }
+  });
   function confirmDiscard() {
-    const action = !cup ? "Change setup" : cup.nextFixture ? "Abandon cup" : "Close cup";
+    const action = !cup ? "Change setup" : cup.nextFixture ? "Abandon cup" : "Start a new cup";
     get("discard-title").textContent = action + "?";
     get("confirm-discard").textContent = cup ? action : "Discard setup";
     get("discard-note").textContent = !cup
       ? "This discards the cup-only lineups. Changes already saved to My Teams will stay."
-      : "This removes the cup, its results and its private lineups. Teams saved in My Teams will stay.";
+      : "This removes the cup, its replays and private lineups. My Teams and Exhibition will stay unchanged.";
     discard.showModal();
   }
-  get("reset-cup").onclick = get("close-cup").onclick = confirmDiscard;
+  get("reset-cup").onclick = get("close-cup").onclick = newCup.onclick = confirmDiscard;
   discard.addEventListener("submit", event => {
     if (event.submitter.value === "discard") request("discard", { confirmed: true });
   });

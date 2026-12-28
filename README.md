@@ -41,7 +41,7 @@ temporary lineup. [**Teams**](http://127.0.0.1:8000/web/#teams) opens
 want to keep before closing or reloading the tab.
 
 Use the header or your browser's Back and Forward buttons to switch views.
-Leaving a live match or replay pauses it. Return to **Exhibition** and
+Leaving a live match or replay pauses it. Return to **Exhibition** or **Cups** and
 select **Resume** to continue. Navigation keeps your matchup, report tab,
 highlight filter and directory search in the current session.
 
@@ -74,16 +74,24 @@ Choose how to play each fixture.
   The schedule and standings record the result at full time or when you
   choose **Skip to end**. Review the report, then select **Back to cup**.
 - **Simulate next** gives you the result and updated standings immediately.
+- **Finish cup** simulates all remaining matches and reveals the champion
+  after you confirm. It appears when at least two fixtures remain.
 
 Each house plays the other three once. A win earns one point and a draw earns half a point.
 Ties in the standings are broken by score difference, then total points
 scored, then the original house order. **View cup lineups** shows the
 original players and badges even after the sixth game unlocks the teams.
 
-Switching tabs keeps the setup, schedule and standings. **Change setup**
-before kickoff, **Abandon cup** during play and **Close cup** after the
-final match all ask for confirmation. They discard the cup and keep your
-saved teams and exhibition. Reloading the browser clears the session.
+Use **Replay** beside any completed fixture in the schedule, even before
+the cup ends. A replay uses the original players, badges, conditions and
+events. It leaves the standings and team locks unchanged. Select **Back
+to cup** at any point to return to the same fixture in the schedule.
+
+The champion banner shows the winning house's standings points and total
+scores for and against. Select **New cup** to return to setup. Like **Change setup** before
+kickoff and **Abandon cup** between matches, this asks for confirmation
+before discarding the cup and its replays. My Teams and Exhibition stay
+intact. Reloading the browser clears the session.
 
 ### Use the keyboard
 
@@ -146,7 +154,7 @@ Every team keeps three Chasers, two Beaters, a Keeper and a Seeker.
 - For a saved team, **Save changes** updates the same roster everywhere.
   The editor warns you when a change also affects the current exhibition.
 
-During a match or replay, including pauses, both participants are locked.
+During an exhibition or its replay, including pauses, both participants are locked.
 Finish playback to edit, save, import or export either one. You can still
 manage unrelated teams. At full time, open **Lineups** to edit either side.
 
@@ -247,7 +255,8 @@ through plays at your own pace. The score and statistics include every
 play, even those hidden by a filter. **Skip to end** opens the final report.
 
 During playback, including pauses and replays, you can review **Conditions**
-and **Lineups**. The two participants unlock at full time.
+and **Lineups**. At full time, the exhibition releases its locks. Any
+linked houses in an ongoing House Cup stay locked until the cup ends.
 Penalty commentary names the Chaser who scored or the Keeper who saved
 the shot. Regular goals and saves count toward the team.
 
@@ -324,6 +333,8 @@ and look for **All checks passed**.
   It leaves your own simulator tab and Downloads folder untouched. The
   House Cup checks switch between two paused matches, skip a fixture to
   full time and watch the final through to the champion announcement.
+  They also finish a partial cup, replay all six fixtures and verify that
+  starting over preserves My Teams and Exhibition.
   A separate worker checks linked and temporary lineups, shared edits, badges
   and locks. It runs all six fixtures and checks the table, champion and
   recordings.

@@ -12,9 +12,9 @@ match first, so the development phase numbers differ from the original ones.
 | 1. Engine refactoring | Complete | Keep the CLI and browser on the same Python rules. |
 | 2. Browser integration | Complete | Keep the static package and Pyodide worker in sync. |
 | 3. Visual foundation | In place | Keep Exhibition, Teams and Cups usable across screen sizes. |
-| 4. Match simulator | Independent playback in Exhibition and Cups | Let visitors replay completed cup fixtures. |
+| 4. Match simulator | Independent playback and replays in Exhibition and Cups | Preserve recordings when restoring a cup. |
 | 5. Team manager | Linked houses stay locked through the final whistle | Handle linked houses when restoring a cup. |
-| 6. Tournament interface | Watch or simulate each House Cup fixture | Add bulk simulation, replays and cup files. |
+| 6. Tournament interface | Watch, simulate, finish and replay the House Cup | Add cup files and the World Cup. |
 | 7. Visual polish | Partial | The pitch, shields and theme exist. Add tournament presentation and final accessibility polish. |
 | 8. Testing and release | Partial | Python tests, browser checks and a static ZIP exist. Verify the hosted build and publish when approved. |
 
@@ -163,7 +163,7 @@ Planned commits
   end**. Pause on navigation and offer **Resume** on return. Test that
   neither repeated clicks nor navigation can advance the cup twice or
   reveal a score early. Keep **Rematch** exclusive to exhibitions.
-- [ ] **6. Finish and revisit the cup.** Add **Finish cup**, the champion
+- [x] **6. Finish and revisit the cup.** Add **Finish cup**, the champion
   view, replay for every completed fixture and a confirmed **New cup**
   action. Check that replays consume no randomness, leave standings unchanged
   and return to the cup. Starting over keeps My Teams and Exhibition intact.

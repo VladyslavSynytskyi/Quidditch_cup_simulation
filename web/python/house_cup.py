@@ -58,7 +58,7 @@ class HouseCupSession:
             raise ValueError("Start the cup before playing a fixture.")
         if action == "lineups":
             return {"cupId": cup_id, "mode": self.mode, "lineups": self.frozen}
-        if action not in ("simulate-next", "watch-next", "finish-watched", "recording"):
+        if action not in ("simulate-next", "watch-next", "finish-watched", "finish-cup", "recording"):
             raise ValueError("Lineups are fixed after kickoff.")
         number = request.get("fixtureNumber")
         if type(number) is not int or number < 1:
@@ -79,6 +79,10 @@ class HouseCupSession:
             # Only commit the original recording held by the worker.
             self.cup.record_result(self.pending)
             self.pending = None
+        elif action == "finish-cup":
+            if request.get("confirmed") is not True:
+                raise ValueError("Confirm before simulating the remaining fixtures.")
+            self.cup.simulate_remaining()
         else:
             self.cup.simulate_next()
         if not self.cup.next_fixture:
