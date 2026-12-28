@@ -1393,6 +1393,7 @@ async function checkWatchedCup() {
     await waitFor(() => !get("cup-viewer").hidden && !game("playback").hidden, "watched fixture " + number);
     check(table() === before && progress(number - 1) && game("score").textContent === "0 – 0" &&
           !find("#cup-game-events .event").length && get("watch-next").disabled && get("simulate-next").disabled &&
+          get("export-cup").disabled && get("import-cup").disabled &&
           !get("cup-schedule").inert && [...find(".cup-replay")].every(button => !button.getClientRects().length) &&
           find("#cup-schedule [aria-current] .cup-score")[0].textContent === "In play",
           "Watching fixture " + number + " keeps its result out of the scoreboard, schedule and standings");
@@ -1482,7 +1483,8 @@ async function checkWatchedCup() {
         game("phase").textContent.startsWith("Replay") && !get("exit-replay").hidden,
         "Replay starts at kickoff with the original score out of view");
   await navigate("teams");
-  check(savedHouse().disabled && game("phase").textContent.startsWith("Paused"), "A mid-cup replay preserves locks and pauses on navigation");
+  check(savedHouse().disabled && game("phase").textContent.startsWith("Paused") &&
+        get("export-cup").disabled && get("import-cup").disabled, "A paused replay preserves locks and blocks cup files");
   await navigate("cups");
   game("skip").click();
   check(matchReport() === firstReport && game("away-badge").src.endsWith("KOR.svg"),
@@ -1585,9 +1587,178 @@ async function checkFinishCup() {
   check(report() === exhibition && get("rosters").textContent === rosters, "New cup and Finish cup preserve Exhibition");
 }
 
+async function checkTournamentFiles() {
+  const dialog = () => get("cup-files");
+  const action = () => get("confirm-cup-file");
+  const changes = () => get("confirm-cup-replace");
+  const choice = () => find('#cup-file-houses input[value="house:gryffindor"]')[0];
+  const dashboard = () => get("cup-dashboard").textContent + get("cup-matchup").textContent;
+  const fileOf = data => new File([JSON.stringify(data)], "tournament.json", { type: "application/json" });
+  async function preview(file) {
+    if (!dialog().open) get("import-cup").click();
+    chooseFile(get("cup-file"), file);
+    await waitFor(() => !get("cup-file").disabled, "tournament preview");
+  }
+  async function accept() {
+    if (action().disabled) throw new Error("Tournament import unavailable. " + get("cup-file-error").textContent);
+    action().click();
+    await waitFor(() => !dialog().open || !get("cup-file-error").hidden, "restored tournament");
+    if (dialog().open) throw new Error(get("cup-file-error").textContent);
+  }
+  async function save(name, fallback = false) {
+    const win = app.contentWindow;
+    const picker = win.showSaveFilePicker;
+    const anchor = win.HTMLAnchorElement.prototype;
+    const click = anchor.click;
+    let file, download;
+    try {
+      win.showSaveFilePicker = fallback ? undefined : async ({ suggestedName }) => ({ createWritable: async () => ({
+        write: async blob => { file = new File([await blob.arrayBuffer()], suggestedName, { type: blob.type }); },
+        close: async () => {},
+      }) });
+      anchor.click = function () {
+        download = win.fetch(this.href).then(r => r.blob()).then(blob => new File([blob], this.download, { type: blob.type }));
+      };
+      get("export-cup").focus();
+      get("export-cup").click();
+      await waitFor(() => !action().disabled || !get("cup-file-error").hidden, "tournament export");
+      get("cup-filename").value = "bad/path";
+      action().click();
+      check(dialog().open && !get("cup-file-error").hidden, "Tournament export rejects a folder path");
+      get("cup-filename").value = name;
+      if (!fallback) {
+        const savePicker = win.showSaveFilePicker;
+        win.showSaveFilePicker = async () => { throw new win.DOMException("Cancelled", "AbortError"); };
+        action().click();
+        await waitFor(() => !action().disabled, "the cancelled tournament picker");
+        check(dialog().open && get("cup-file-error").hidden && get("cup-filename").value === name &&
+              app.contentDocument.activeElement === action(), "Cancelling Save As keeps the tournament file name and keyboard focus");
+        win.showSaveFilePicker = savePicker;
+      }
+      action().click();
+      await waitFor(() => !dialog().open || !get("cup-file-error").hidden, "saving tournament");
+      if (download) file = await download;
+      check(file?.name === name + ".json" && !!download === fallback && file.type === "application/json",
+            "Tournament " + (fallback ? "download" : "Save As") + " uses the requested file name");
+      return file;
+    } finally {
+      anchor.click = click;
+      if (picker) win.showSaveFilePicker = picker;
+      else delete win.showSaveFilePicker;
+    }
+  }
+
+  await navigate("cups");
+  get("new-cup").click();
+  get("confirm-discard").click();
+  await waitFor(() => !get("cup-setup").hidden, "new tournament setup");
+  check(!get("import-cup").disabled && get("export-cup").hidden, "New cup offers import before any lineups exist");
+  get("prepare-cup").click();
+  await waitFor(() => !get("cup-review").hidden, "fresh cup lineups");
+  find('#cup-lineups [data-id="house:slytherin"] .cup-edit')[0].click();
+  const canvas = document.createElement("canvas");
+  const png = await new Promise(resolve => canvas.toBlob(resolve));
+  chooseFile(get("badge-file"), new File([png], "house.png", { type: "image/png" }));
+  await waitFor(() => !get("save-lineup").disabled, "custom cup PNG");
+  const badge = get("editor-badge").src;
+  get("save-lineup").click();
+  await waitFor(() => !get("lineup-editor").open, "the private cup lineup");
+  get("start-cup").click();
+  await waitFor(() => !get("cup-dashboard").hidden, "new cup dashboard");
+  for (let n = 1; n <= 3; n++) {
+    get("simulate-next").click();
+    await waitFor(() => find(".cup-replay").length === n, "match " + n);
+  }
+  const partial = await save("Mid season");
+  const snapshot = JSON.parse(await partial.text());
+  const before = dashboard();
+  const exhibition = report();
+  check(snapshot.results.length === 3 && snapshot.lineups[1].badge === badge && badge.startsWith("data:image/png"),
+        "A partial tournament includes three games and the original embedded badge");
+  await preview(fileOf([]));
+  check(!get("cup-file-error").hidden && action().disabled, "A team file cannot replace the tournament");
+  await preview(fileOf({ ...snapshot, standings: [] }));
+  check(get("cup-file-error").textContent.includes("standings") && action().disabled,
+        "The preview explains an inconsistent saved table");
+  const broken = structuredClone(snapshot);
+  broken.lineups[0].badge = "data:image/png;base64,AAAA";
+  await preview(fileOf(broken));
+  check(get("cup-file-error").textContent.includes("badge") && action().disabled, "Invalid PNG data blocks restoration");
+  await preview(partial);
+  check(action().disabled && choice() && !choice().checked && !get("cup-file-warning").hidden &&
+        app.contentDocument.activeElement === choice(),
+        "Loading over a cup needs confirmation and keeps links optional");
+  changes().click();
+  choice().click();
+  check(action().disabled && !changes().checked, "Changing a link asks for fresh replacement consent");
+  get("cancel-cup-file").click();
+  check(dashboard() === before && report() === exhibition, "Rejected and cancelled files preserve the current cup and Exhibition");
+  const changed = structuredClone(snapshot);
+  changed.lineups[0].badge = "country:KOR";
+  await preview(fileOf(changed));
+  check(!choice() && get("cup-file-houses").textContent.includes("in play"), "A running cup protects a different saved lineup");
+  get("cancel-cup-file").click();
+  get("finish-cup").click();
+  get("confirm-finish").click();
+  await waitFor(() => !get("new-cup").hidden, "completion before replacement");
+  await preview(fileOf(changed));
+  choice().click();
+  check(action().disabled && get("cup-file-changes").textContent.includes("Gryffindor") &&
+        get("cup-file-changes").textContent.includes("Exhibition"), "Replacement identifies the saved team and affected exhibition");
+  changes().click();
+  await accept();
+  check(get("home-badge").src.endsWith("KOR.svg") && get("replay").hidden &&
+        find("#rosters .home .edit-lineup")[0].disabled, "Confirmed replacement synchronises and locks the exhibition participant");
+
+  app.width = 320;
+  await reloadSimulator();
+  await navigate("cups");
+  await preview(partial);
+  check(find(".cup-file-house").length === 4 && get("cup-file-summary").textContent.includes("3 of 6") &&
+        get("cup-file-summary").textContent.includes(snapshot.nextFixture.team1) &&
+        !choice().checked && !action().disabled && dialog().scrollWidth <= dialog().clientWidth,
+        "A phone-sized import preview shows progress, the next match and optional saving");
+  choice().click();
+  await accept();
+  check(dashboard() === before && find(".cup-replay").length === 3 &&
+        find('#frozen-lineups [data-id="house:slytherin"] img')[0].src === badge,
+        "Reload and import restore the exact schedule, standings, lineups and PNG");
+  await navigate("teams");
+  check(find("#directory li").length === 1 && find('#directory [data-id="house:gryffindor"] button')[0].disabled,
+        "Only the explicitly saved house is added and locked");
+  await navigate("cups");
+  get("finish-cup").click();
+  get("confirm-finish").click();
+  await waitFor(() => !get("new-cup").hidden, "finished restored cup");
+  const full = await save("Final", true);
+  const complete = JSON.parse(await full.text());
+  check(JSON.stringify(complete.results.slice(0, 3)) === JSON.stringify(snapshot.results),
+        "Finishing a restored tournament preserves earlier recordings");
+  await reloadSimulator();
+  await navigate("cups");
+  await preview(full);
+  check(get("cup-file-summary").textContent.includes(complete.champion) && !find("#cup-file-houses input").length,
+        "A completed file previews its champion without link choices");
+  await accept();
+  check(get("cup-matchup").textContent === complete.champion && find(".cup-replay").length === 6,
+        "The completed cup opens with the champion and six replays");
+  await navigate("teams");
+  check(!find("#directory li").length, "Opening completed results leaves My Teams empty");
+  await navigate("cups");
+  find(".cup-replay")[0].click();
+  await waitFor(() => !get("cup-viewer").hidden, "the restored opening fixture");
+  get("cup-game-skip").click();
+  check(get("cup-game-score").textContent === snapshot.schedule[0].score.join(" – ") &&
+        find("#cup-game-events .event").length === snapshot.results[0].events.length,
+        "The opening fixture replays from the archived result");
+  get("back-to-cup").click();
+  await waitFor(() => get("cup-viewer").hidden, "return to restored results");
+  app.width = 1280;
+}
+
 async function checkHouseCupWorker() {
   // Exercise the complete tournament independently of the setup screen.
-  const worker = new Worker("../web/js/worker.js?v=9", { type: "module" });
+  const worker = new Worker("../web/js/worker.js?v=10", { type: "module" });
   function send(message) {
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => reject(new Error("House Cup worker timed out")), 95000);
@@ -1794,6 +1965,7 @@ async function run() {
   await checkCupDashboard();
   await checkWatchedCup();
   await checkFinishCup();
+  await checkTournamentFiles();
   await checkHouseCupWorker();
   results.textContent += "\nAll checks passed.";
   results.dataset.state = "passed";

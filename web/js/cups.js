@@ -1,6 +1,6 @@
 "use strict";
 
-function createCupView(send, edit) {
+function createCupView(send, edit, getFixture) {
   const get = id => document.getElementById(id);
   const setup = get("cup-setup");
   const review = get("cup-review");
@@ -22,6 +22,16 @@ function createCupView(send, edit) {
   let cup;
   let focusHouse;
   let activeReplay;
+  const files = createCupFiles(request, () => cup, getFixture, crest);
+
+  function updateTools() {
+    const hidden = !!draft || !viewer.hidden;
+    get("cup-tools").hidden = hidden;
+    get("cup-tools-title").textContent = cup ? "Cup overview" : "Choose your teams";
+    get("export-cup").hidden = !cup;
+    get("import-cup").disabled = hidden || get("cups-view").inert;
+    get("export-cup").disabled = !cup || get("import-cup").disabled;
+  }
 
   function request(action, fields = {}) {
     if (get("cups-view").inert) return;
@@ -232,19 +242,23 @@ function createCupView(send, edit) {
   }
 
   function showDashboard(data) {
-    const starting = data.action === "start";
+    const starting = data.action === "start" || data.action === "restore";
     // Keep the kickoff badges and players even after full time releases the shared teams.
-    const lineups = starting ? structuredClone(draft.lineups) : cup.lineups;
-    cup = { ...data, lineups };
+    const lineups = data.lineups || (starting ? structuredClone(draft.lineups) : cup.lineups);
+    const { cupId, schedule, standings, nextFixture, champion, lockedIds } = data;
+    cup = { cupId, schedule, standings, nextFixture, champion, lockedIds, lineups };
     if (starting) {
       draft = null;
+      setup.hidden = true;
+      get("cup-squads").open = false;
+      updateTools();
       for (const house of houses) house.cupLinked = false;
       review.hidden = get("cup-format").hidden = true;
       dashboard.hidden = stage.hidden = false;
       get("cup-lineups").replaceChildren();
       get("frozen-lineups").replaceChildren(...lineups.map(slot => {
         const card = houseCard(slot);
-        const source = slot.source === "linked" ? "From My Teams" : "Cup only";
+        const source = lockedIds.includes(slot.id) ? "From My Teams" : "Cup only";
         card.append(element("span", "house-source", source), playerList(slot));
         return card;
       }));
@@ -263,6 +277,7 @@ function createCupView(send, edit) {
   function showMatch({ action, recording, fixtureNumber }) {
     const replay = action === "replay";
     viewer.hidden = false;
+    updateTools();
     get("cup-banner").hidden = get("close-cup").hidden = true;
     watch.disabled = simulate.disabled = finish.disabled = back.disabled = true;
     exitReplay.hidden = !replay;
@@ -295,6 +310,7 @@ function createCupView(send, edit) {
   function hideMatch() {
     player.stop();
     viewer.hidden = true;
+    updateTools();
     activeReplay = null;
     exitReplay.hidden = true;
     get("watch-title").textContent = "";
@@ -308,6 +324,7 @@ function createCupView(send, edit) {
     hideMatch();
     cup = null;
     draft = null;
+    updateTools();
     dashboard.hidden = stage.hidden = review.hidden = true;
     setup.hidden = get("cup-format").hidden = false;
     get("champion-record").hidden = newCup.hidden = true;
@@ -319,6 +336,10 @@ function createCupView(send, edit) {
   }
 
   function accept(data, catalogue) {
+    if (data.action === "export" || data.action === "preview" || data.action === "restore") {
+      files.accept(data);
+      if (data.action !== "restore" || data.fileError) return;
+    }
     if (data.action === "watch-next" || data.action === "replay") return showMatch(data);
     if (data.action === "end-replay") {
       const origin = activeReplay.button;
@@ -330,6 +351,7 @@ function createCupView(send, edit) {
     if (data.schedule) return showDashboard(data);
     if (data.action === "discard") clearCup();
     else draft = { cupId: data.cupId, mode: data.mode, lineups: data.lineups };
+    updateTools();
     setup.hidden = !!draft;
     review.hidden = !draft;
     setTeams(catalogue);
@@ -396,8 +418,12 @@ function createCupView(send, edit) {
       clearCup();
       get("cup-error").hidden = true;
     },
-    setBusy(value) { get("cups-view").inert = value; },
+    setBusy(value) {
+      get("cups-view").inert = value;
+      updateTools();
+    },
     showError(action) {
+      if (["export", "preview", "restore"].includes(action)) return files.fail();
       const error = get("cup-error");
       error.hidden = false;
       if (action === "finish-watched") {

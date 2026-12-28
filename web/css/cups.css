@@ -3,7 +3,66 @@
 .cup-banner h2 { font-size: clamp(2.4rem, 5vw, 3.5rem); line-height: 1.1; letter-spacing: -.035em; }
 #cups-view :is(button, input, [tabindex]) { scroll-margin-top: 7rem; }
 #cup-setup fieldset { margin: 0 0 1.45rem; padding: 0; border: 0; }
-#cup-setup legend { padding: 0; margin-bottom: 1rem; font: 1.8rem Georgia, serif; letter-spacing: -.025em; }
+#cup-files { width: min(94%, 32rem); scroll-padding-bottom: 5rem; }
+#cup-file-summary:not(:empty) {
+  display: grid;
+  gap: .15rem;
+  padding: .8rem 1rem;
+  margin: 1rem 1.25rem;
+  color: #134d40;
+  background: #edf5ef;
+  border-radius: .55rem;
+  font-size: .94rem;
+}
+#cup-file-summary span { font-size: .86rem; }
+#cup-import-source:not([hidden]) + #cup-file-summary { margin-top: 0; }
+#cup-file-houses { padding: 0 1.25rem; }
+.cup-file-house {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  padding: .65rem .35rem;
+  border-bottom: 1px solid var(--rule);
+  font-size: .92rem;
+}
+.cup-file-house .badge { width: 34px; margin: 0; flex-shrink: 0; filter: none; }
+.cup-file-house strong { margin-right: auto; }
+.cup-file-house small { display: block; font-size: .8rem; color: var(--muted); font-weight: 500; }
+.cup-file-house span:not(.badge) { font-size: .83rem; color: var(--muted); white-space: nowrap; flex-shrink: 0; }
+label.cup-file-house, #cup-file-warning { cursor: pointer; }
+label.cup-file-house:hover, .cup-file-house:has(:checked) { background: #eff7f0; }
+#cup-files input[type=checkbox] { width: 1.1rem; height: 1.1rem; margin: 0; accent-color: #145748; flex-shrink: 0; }
+#cup-file-warning {
+  display: flex;
+  gap: .75rem;
+  align-items: center;
+  padding: .85rem;
+  margin: 1rem 1.25rem;
+  font-size: .9rem;
+  border-radius: .5rem;
+  background: #fbf0ce;
+  color: #744413;
+}
+@media (max-height: 820px), (max-width: 420px) {
+  #cup-files:has(.cup-file-house) #cup-file-help { display: none; }
+  #cup-files:has(.cup-file-house) #cup-file { margin-block: .7rem; }
+  #cup-file-summary:not(:empty), #cup-file-warning { padding: .6rem .75rem; margin-inline: .85rem; margin-bottom: .6rem; }
+  #cup-file-warning, #cup-files #cup-file-note { margin: .6rem .85rem; font-size: .82rem; }
+  .cup-file-house { padding-block: .4rem; }
+  #cup-files .editor-footer, #cup-files-title { padding-block: .7rem; }
+}
+@media (max-width: 640px) {
+  #cup-tools { flex-direction: column; align-items: start; gap: .8rem; }
+  .cup-file-actions { flex-wrap: wrap; }
+}
+@media (max-width: 420px) {
+  #cup-file-houses { padding-inline: .8rem; }
+  .cup-file-house { gap: .5rem; font-size: .86rem; }
+  .cup-file-house small { font-size: .78rem; }
+  .cup-file-house .badge { width: 28px; }
+  #cup-files .editor-footer { padding-inline: .65rem; }
+  #cup-tools button { padding-inline: .42rem; }
+}
 .cup-modes, .house-grid { display: grid; gap: 1rem; grid-template-columns: repeat(2, 1fr); }
 .cup-modes label {
   display: flex;
@@ -185,7 +244,6 @@ label.house-choice { cursor: pointer; color: #145748; font-weight: 600; }
   .cup-modes { grid-template-columns: 1fr; gap: .6rem; }
   .cup-modes label { padding: .8rem; }
   .cup-banner { padding: 1.2rem 0 1.5rem; }
-  #cup-setup legend { font-size: 1.45rem; }
   #cup-setup fieldset { margin-bottom: 1rem; }
   .house-heading { padding: .85rem .35rem; }
   .house-heading .badge { width: 50px; }

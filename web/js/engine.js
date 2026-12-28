@@ -33,7 +33,11 @@ fixture.setup_json()
     setup: JSON.parse(setup),
     cup(request) {
       runtime.globals.set("cup_request", JSON.stringify(request));
-      return JSON.parse(runtime.runPython("house_cup.command_json(cup_request)"));
+      try {
+        return JSON.parse(runtime.runPython("house_cup.command_json(cup_request, report_file_errors=True)"));
+      } finally {
+        runtime.globals.delete("cup_request");
+      }
     },
     importTeams(teams, side, collectionOnly) {
       runtime.globals.set("team_file", JSON.stringify({ teams, side, collectionOnly }));

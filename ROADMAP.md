@@ -12,9 +12,9 @@ match first, so the development phase numbers differ from the original ones.
 | 1. Engine refactoring | Complete | Keep the CLI and browser on the same Python rules. |
 | 2. Browser integration | Complete | Keep the static package and Pyodide worker in sync. |
 | 3. Visual foundation | In place | Keep Exhibition, Teams and Cups usable across screen sizes. |
-| 4. Match simulator | Independent playback and replays survive House Cup restoration | Check replays through the browser file controls. |
-| 5. Team manager | The worker validates saved house links and locks | Offer link choices in the import preview. |
-| 6. Tournament interface | House Cup playback and versioned checkpoints work in the worker | Add file controls and the World Cup. |
+| 4. Match simulator | Browser imports restore completed games and replays | Verify mixed watched and simulated schedules after reload. |
+| 5. Team manager | Import previews offer private, linked and saved lineups | Verify lock release across tournament restarts. |
+| 6. Tournament interface | Play, export and resume a House Cup in the browser | Finish House Cup verification, then add the World Cup. |
 | 7. Visual polish | Partial | The pitch, shields and theme exist. Add tournament presentation and final accessibility polish. |
 | 8. Testing and release | Partial | Python tests, browser checks and a static ZIP exist. Verify the hosted build and publish when approved. |
 
@@ -170,7 +170,7 @@ Planned commits
 - [x] **7. Save and restore tournament state.** Add a versioned file format
   and validated Python restoration. Test each fixture boundary, completed
   cups, invalid files, exact replays and continuing without double counting.
-- [ ] **8. Add tournament file controls.** Connect export and import to the
+- [x] **8. Add tournament file controls.** Connect export and import to the
   dashboard and new tournament flow. Include file naming, preview, link
   choices, replacement confirmation and mid-game restrictions.
 - [ ] **9. Verify and document.** Exercise both modes and watched, simulated

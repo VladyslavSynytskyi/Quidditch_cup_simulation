@@ -93,6 +93,34 @@ kickoff and **Abandon cup** between matches, this asks for confirmation
 before discarding the cup and its replays. My Teams and Exhibition stay
 intact. Reloading the browser clears the session.
 
+### Save or resume a House Cup
+
+1. Select **Export tournament** on the cup dashboard before the first
+   fixture, between games or after the final. During a match, finish it
+   or choose **Skip to end** and then **Back to cup**. Leave a replay with
+   **Back to cup** whenever you like.
+2. Name the JSON file. **Save as…** opens the browser's file picker where
+   supported. With **Download JSON**, the browser's download settings
+   determine the destination. The file includes the four lineups and badges,
+   standings, schedule, conditions, statistics and every completed replay.
+3. Open **Cups** in a fresh session or on an existing cup dashboard and
+   select **Import tournament**. Choose the tournament file and check the
+   four houses, standings, match count and next fixture or champion.
+4. Choose **Continue cup** or **Open results**. If another cup is open,
+   confirm replacement first. Cancel or choose a different file to keep
+   the current cup intact.
+
+All imported lineups stay private by default. For previously linked houses
+in an unfinished cup, you can reconnect an identical lineup, save a missing
+one or confirm replacing a different unlocked lineup. Checked houses stay
+locked until the cup ends. The preview warns you if a change will update
+Exhibition and clear its report. Opening a finished cup leaves My Teams
+unchanged.
+
+Import the same file again to restart from that point. A file saved after
+three games resumes at match four. Past games replay exactly, and future
+games use fresh randomness. Tournament files are limited to 64 MB.
+
 ### Use the keyboard
 
 - Press **Tab** or **Shift+Tab** to move between controls. Press **Enter**
@@ -334,7 +362,10 @@ and look for **All checks passed**.
   House Cup checks switch between two paused matches, skip a fixture to
   full time and watch the final through to the champion announcement.
   They also finish a partial cup, replay all six fixtures and verify that
-  starting over preserves My Teams and Exhibition.
+  starting over preserves My Teams and Exhibition. The tournament file
+  checks reload the simulator, resume a partial cup and reopen a completed
+  cup with its original replays. They also check invalid files, cancellation
+  and confirmed replacement of a saved house.
   A separate worker checks linked and temporary lineups, shared edits, badges
   and locks. It runs all six fixtures and checks the table, champion and
   recordings. It also saves a three-match checkpoint with a custom badge,
@@ -419,9 +450,8 @@ not rerun any matches.
 
 ### House Cup checkpoints in the browser worker
 
-The worker supports version 1 of the `quidditch-tournament` JSON format.
-The browser file controls are planned for the next milestone. For now,
-the worker tests exercise these commands through `HouseCupSession`.
+The browser file controls use version 1 of the `quidditch-tournament`
+JSON format. The worker handles these commands through `HouseCupSession`.
 
 | Cup action | Behaviour |
 | --- | --- |

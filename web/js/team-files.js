@@ -38,7 +38,34 @@ function teamFile(teams) {
   return new Blob([text], { type: "application/json" });
 }
 
-function downloadTeams(blob, name) {
+function jsonFilename(value) {
+  const stem = value.trim().replace(/\.json$/i, "").trim();
+  return !stem || /^\.+$/.test(stem) || /[<>:"/\\|?*\x00-\x1f]/.test(stem) ? null : stem + ".json";
+}
+
+async function saveJson(blob, name, description, usePicker) {
+  let handle;
+  try {
+    if (usePicker) {
+      handle = await window.showSaveFilePicker({
+        suggestedName: name,
+        types: [{ description, accept: { "application/json": [".json"] } }],
+      });
+      const stream = await handle.createWritable();
+      await stream.write(blob);
+      await stream.close();
+    } else {
+      downloadJson(blob, name);
+    }
+    return "saved";
+  } catch (reason) {
+    if (usePicker && !handle && reason.name === "AbortError") return "cancelled";
+    if (usePicker && !handle && reason.name === "SecurityError") return "blocked";
+    return "failed";
+  }
+}
+
+function downloadJson(blob, name) {
   const link = document.createElement("a");
   link.href = URL.createObjectURL(blob);
   link.download = name;
@@ -229,46 +256,26 @@ function createTeamFiles(send) {
   });
 
   async function saveExport() {
-    const stem = filename.value.trim().replace(/\.json$/i, "").trim();
-    if (!stem || /^\.+$/.test(stem) || /[<>:"/\\|?*\x00-\x1f]/.test(stem)) {
+    const name = jsonFilename(filename.value);
+    if (!name) {
       filename.focus();
       return showError("Enter a file name without a folder path or special characters.");
     }
-    const name = stem + ".json";
     const blob = teamFile(selected);
     if (blob.size > maxFileSize) return showError("This file exceeds 64 MB. Select fewer teams and save them in batches.");
     error.hidden = true;
-    if (!usePicker) {
-      downloadTeams(blob, name);
-      dialog.close();
-      return;
-    }
-
     setBusy(true);
-    let handle, saved = false;
-    try {
-      handle = await window.showSaveFilePicker({
-        suggestedName: name,
-        types: [{ description: "Quidditch teams", accept: { "application/json": [".json"] } }],
-      });
-      const stream = await handle.createWritable();
-      await stream.write(blob);
-      await stream.close();
-      saved = true;
-    } catch (reason) {
-      if (!handle && reason.name === "AbortError") return;
-      if (!handle && reason.name === "SecurityError") {
-        usePicker = false;
-        action.textContent = "Download JSON";
-        showError("The browser blocked Save As. You can download the file instead.");
-      } else {
-        showError("Could not save this file. Try another name or folder.");
-      }
-    } finally {
-      setBusy(false);
-      if (saved) dialog.close();
-      else if (dialog.open) action.focus();
+    const result = await saveJson(blob, name, "Quidditch teams", usePicker);
+    setBusy(false);
+    if (result === "saved") return dialog.close();
+    if (result === "blocked") {
+      usePicker = false;
+      action.textContent = "Download JSON";
+      showError("The browser blocked Save As. You can download the file instead.");
+    } else if (result === "failed") {
+      showError("Could not save this file. Try another name or folder.");
     }
+    if (dialog.open) action.focus();
   }
 
   filename.addEventListener("keydown", event => {

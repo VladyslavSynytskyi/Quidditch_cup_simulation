@@ -21,11 +21,17 @@ class HouseCupSession:
         self.pending = None
         self.replaying = None
 
-    def command_json(self, payload):
+    def command_json(self, payload, *, report_file_errors=False):
         request = json.loads(payload)
         if not isinstance(request, dict):
             raise ValueError("Expected a House Cup command.")
-        return json.dumps(self._command(request))
+        try:
+            response = self._command(request)
+        except ValueError as error:
+            if not report_file_errors or request.get("action") not in ("preview", "restore"):
+                raise
+            response = {"fileError": str(error)}
+        return json.dumps(response)
 
     def _command(self, request):
         action = request.get("action")

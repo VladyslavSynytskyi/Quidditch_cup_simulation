@@ -25,7 +25,7 @@ function requestUpdate(request, label) {
 }
 const teamFiles = createTeamFiles(request => requestUpdate(request, "Import"));
 const editor = createLineupEditor(request => requestUpdate(request, "Lineup update"));
-const cupView = createCupView(request => requestUpdate(request, "House Cup"), editor.openCup);
+const cupView = createCupView(request => requestUpdate(request, "House Cup"), editor.openCup, () => fixture);
 const navigationView = createNavigation(matchView.pause, cupView.pause, entry => editor.openDirectory(entry));
 const picker = createTeamPicker(ids => {
   document.getElementById("selection-error").hidden = true;
@@ -94,7 +94,7 @@ function start() {
   browser.dataset.state = "done";
   workerCheck.dataset.state = "loading";
   try {
-    worker = new Worker("js/worker.js?v=9", { type: "module" });
+    worker = new Worker("js/worker.js?v=10", { type: "module" });
   } catch {
     fail(workerCheck, "The browser could not start the worker. Check your site permissions.");
     return;
@@ -156,6 +156,9 @@ function start() {
         const showSaved = data.type === "imported" || (data.entry?.players &&
           (!previous?.players || previous.name !== data.entry.name));
         if (data.type === "imported") teamFiles.accept(data.entries);
+        if (data.type === "cup" && data.action === "restore" && data.entries) {
+          for (const entry of data.entries) Object.assign(catalogue.find(e => e.id === entry.id), entry);
+        }
         if (data.entry || data.releasedId) editor.accept(data.entry, data.releasedId);
         if (data.teams) {
           fixture = data.teams;
