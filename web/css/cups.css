@@ -46,13 +46,14 @@
 }
 label.house-choice { cursor: pointer; color: #145748; font-weight: 600; }
 .cup-actions { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: 1.4rem; }
-#cup-note, #cup-summary, .house-missing { font-size: .92rem; color: var(--muted); margin: 0; }
-#prepare-cup { background: #145748; color: white; padding: .8rem 1.25rem; flex-shrink: 0; }
-#prepare-cup:hover { background: #0c4036; }
-#prepare-cup span { margin-left: .4rem; }
+#cup-note, #cup-summary, #kickoff-note, #cup-lock-note, .house-missing { font-size: .92rem; color: var(--muted); margin: 0; }
+#prepare-cup, #start-cup { background: #145748; color: white; padding: .8rem 1.25rem; flex-shrink: 0; }
+#prepare-cup:hover, #start-cup:enabled:hover { background: #0c4036; }
+#prepare-cup span, #start-cup span { margin-left: .4rem; }
+#start-cup:disabled { cursor: default; }
 #cup-summary { margin: -.55rem 0 1.25rem; }
-#cup-lineups .house-heading { padding: 1rem .5rem .3rem; }
-#cup-lineups .badge { width: 56px; }
+:is(#cup-lineups, #frozen-lineups) .house-heading { padding: 1rem .5rem .3rem; }
+:is(#cup-lineups, #frozen-lineups) .badge { width: 56px; }
 .house-source { font-size: .8rem; color: #145748; font-weight: 650; margin-bottom: .75rem; }
 .house-card .players { padding: 0 1rem; border-top: 1px solid var(--rule); }
 .house-card .player { text-align: left; min-height: 2.25rem; grid-template-columns: 1fr 40% 1.1rem; gap: .5rem; font-size: .86rem; }
@@ -71,8 +72,64 @@ label.house-choice { cursor: pointer; color: #145748; font-weight: 600; }
 #discard-cup .editor-footer { padding: 1rem 0 0; background: transparent; }
 #discard-cup button[value=cancel] { background: transparent; }
 #confirm-discard { background: #983d26; color: white; }
+.cup-banner:has(#cup-stage:not([hidden])) h2 {
+  color: #f6d794;
+  font: 650 .8rem system-ui, sans-serif;
+  text-transform: uppercase;
+  letter-spacing: .18em;
+}
+.cup-house { display: flex; align-items: center; gap: .55rem; }
+.cup-house .badge { margin: 0; flex-shrink: 0; width: 25px; filter: drop-shadow(0 2px 2px #00181226); }
+#cup-matchup { display: flex; align-items: center; justify-content: center; gap: 2rem; margin: .85rem auto 1.2rem; }
+#cup-matchup .cup-house { font: clamp(1.7rem, 3vw, 2.4rem) Georgia, serif; gap: 1rem; }
+#cup-matchup .cup-house:first-child:not(:only-child) { flex-direction: row-reverse; }
+#cup-matchup .badge { width: 76px; filter: drop-shadow(0 5px 5px #00181255); }
+.cup-vs { font: italic 2rem Georgia, serif; color: var(--gold); }
+#simulate-next {
+  background: linear-gradient(#ffe1a0, #e6b961);
+  border: 1px solid #fbe2a3;
+  box-shadow: 0 4px 12px #041e214d, inset 0 0 0 2px #ad843840;
+  padding: .75rem 1.5rem;
+}
+#simulate-next:hover { filter: brightness(1.08); }
+#cup-last { margin: .85rem 0 0; color: #fff3d4; font-size: .9rem; }
+.cup-columns { display: grid; grid-template-columns: 1.1fr 1fr; gap: 1.2rem; }
+.cup-columns h2 { font-size: 1.45rem; }
+#cup-progress, .cup-scoring { font-size: .85rem; color: var(--muted); }
+.cup-scoring { text-align: center; margin: 0; padding: .85rem .3rem; border-top: 1px solid var(--rule); }
+#cup-table { border-collapse: collapse; width: 100%; text-align: center; font-size: .92rem; }
+#cup-table thead { font-size: .8rem; color: var(--muted); background: #f8f8f1; }
+#cup-table th { font-weight: 600; }
+#cup-table th:nth-child(2) { text-align: left; }
+#cup-table :is(th,td) { padding: .5rem .26rem; }
+#cup-table :is(th,td):first-child { color: var(--muted); padding-left: .85rem; }
+#cup-table :is(th,td):last-child { padding-right: .85rem; font-weight: 700; }
+#cup-table tbody tr { height: 3.35rem; border-top: 1px solid #ebeae1; }
+#cup-table tbody td:last-child { color: #17604e; font-size: 1.06em; }
+#cup-schedule { margin: 0; padding: 0; list-style: none; }
+.cup-game {
+  display: grid;
+  grid-template-columns: 1rem 1fr 5.7rem 1fr;
+  padding: .5rem 1rem;
+  min-height: 3.15rem;
+  align-items: center;
+  font-size: .9rem;
+}
+.cup-game + .cup-game { border-top: 1px solid #ebeae1; }
+.cup-game .cup-house:nth-child(2) { flex-direction: row-reverse; }
+.cup-game .badge { width: 21px; }
+.cup-number { color: var(--muted); font-size: .8rem; }
+.cup-score { text-align: center; font-weight: 650; white-space: nowrap; }
+.cup-game[aria-current] { background: #fbf0ce; box-shadow: inset 4px 0 #d9aa53; }
+.cup-game[aria-current] .cup-score { color: #815115; }
+#cup-squads { margin-top: 1.4rem; }
+#cup-squads summary { cursor: pointer; color: #145748; font-weight: 600; }
+#frozen-lineups { margin-top: 1rem; }
+#close-cup { border: 1px solid #c8caba; background: transparent; padding: .55rem 1rem; font-size: .88rem; }
+#close-cup:hover { background: #fffef9; }
 @media (max-width: 970px) {
-  #cup-lineups { grid-template-columns: repeat(2, 1fr); }
+  #cup-lineups, #frozen-lineups { grid-template-columns: repeat(2, 1fr); }
+  .cup-columns { grid-template-columns: 1fr; }
 }
 @media (max-width: 780px) {
   .house-grid { grid-template-columns: repeat(2, 1fr); gap: .7rem; }
@@ -88,10 +145,29 @@ label.house-choice { cursor: pointer; color: #145748; font-weight: 600; }
   .cup-actions { align-items: stretch; flex-direction: column; margin-top: 1rem; }
 }
 @media (max-width: 510px) {
-  #cup-lineups { grid-template-columns: 1fr; }
-  #cup-lineups .house-heading { display: grid; grid-template-columns: auto 1fr; text-align: left; gap: 0 .8rem; padding: 1rem; }
-  #cup-lineups .badge { grid-row: span 2; width: 46px; }
-  #cup-lineups h3 { margin-top: 0; font-size: 1.45rem; }
+  #cup-lineups, #frozen-lineups { grid-template-columns: 1fr; }
+  :is(#cup-lineups, #frozen-lineups) .house-heading { display: grid; grid-template-columns: auto 1fr; text-align: left; gap: 0 .8rem; padding: 1rem; }
+  :is(#cup-lineups, #frozen-lineups) .badge { grid-row: span 2; width: 46px; }
+  :is(#cup-lineups, #frozen-lineups) h3 { margin-top: 0; font-size: 1.45rem; }
   .house-source { margin-top: -.5rem; text-align: left; padding-left: 1rem; }
   #reset-cup { padding-inline: .55rem; font-size: .83rem; }
+}
+@media (max-width: 640px) {
+  #cup-matchup { gap: .6rem; }
+  #cup-matchup .cup-house, #cup-matchup .cup-house:first-child:not(:only-child) {
+    flex-direction: column; width: 39%; font-size: clamp(1.23rem, 5vw, 1.6rem); gap: .5rem;
+  }
+  #cup-matchup .badge { width: 56px; }
+  .cup-vs { font-size: 1.5rem; }
+  .cup-game { padding-inline: .5rem; font-size: .8rem; grid-template-columns: .9rem 1fr 5.4rem 1fr; }
+  #cup-last { font-size: .8rem; }
+  .cup-house { gap: .3rem; }
+  .cup-game .badge, #cup-table .badge { width: 18px; }
+  #cup-table, #cup-table thead, .cup-scoring { font-size: .8rem; }
+  #cup-table :is(th,td) { padding-inline: .1rem; }
+  #cup-table :is(th,td):first-child { padding-left: .4rem; }
+  #cup-table :is(th,td):last-child { padding-right: .4rem; }
+}
+@media (max-width: 380px) {
+  .cup-game .badge, #cup-table .badge { display: none; }
 }

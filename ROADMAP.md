@@ -13,8 +13,8 @@ match first, so the development phase numbers differ from the original ones.
 | 2. Browser integration | Complete | Keep the static package and Pyodide worker in sync. |
 | 3. Visual foundation | In place | Keep Exhibition, Teams and Cups usable across screen sizes. |
 | 4. Match simulator | Complete for exhibitions | Reuse playback for tournament fixtures. |
-| 5. Team manager | Shared across all three views | Show tournament locks once the cup starts. |
-| 6. Tournament interface | House Cup setup ready | Build the schedule, standings and match controls. |
+| 5. Team manager | Shared across all three views | Keep linked houses locked through watched fixtures. |
+| 6. Tournament interface | House Cup playable one fixture at a time | Add playback, bulk simulation, replays and cup files. |
 | 7. Visual polish | Partial | The pitch, shields and theme exist. Add tournament presentation and final accessibility polish. |
 | 8. Testing and release | Partial | Python tests, browser checks and a static ZIP exist. Verify the hosted build and publish when approved. |
 
@@ -153,10 +153,11 @@ Planned commits
   selection, then preview four badges, lineups and average skills. Reuse
   the lineup editor, with clear save and replacement warnings. Verify
   that cancelling a draft leaves saved rosters unchanged.
-- [ ] **4. Make the cup playable.** Connect setup to the six fixtures, next
+- [x] **4. Make the cup playable.** Connect setup to the six fixtures, next
   matchup and ranked table. Show linked locks in every view. **Simulate
   next** advances one fixture. Verify that navigation preserves the cup,
-  exhibition lineup and report independently.
+  exhibition lineup and report independently. Show the champion after the
+  sixth match and allow confirmed abandonment or closure to return to setup.
 - [ ] **5. Watch the next match.** Reuse the match viewer and playback
   controls. Keep the pre-match table visible until full time or **Skip to
   end**. Pause on navigation and offer **Resume** on return. Test that

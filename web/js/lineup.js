@@ -23,16 +23,27 @@ function createLineupEditor(send) {
   function setTeams(next, entries) {
     teams = next;
     catalogue = entries;
+    updateEditButtons();
     if (dialog.open) {
       dialog.close();
       if (side) rosters.querySelector(".edit-lineup[data-side=" + side + "]").focus({ preventScroll: true });
     }
   }
 
+  function updateEditButtons() {
+    for (const button of rosters.querySelectorAll(".edit-lineup")) {
+      const team = teams?.[button.dataset.side === "home" ? 0 : 1];
+      const locked = team && teamEntry(team, catalogue)?.cupLocked;
+      button.disabled = !!locked || busy || playing;
+      button.textContent = locked ? "Cup locked" : "Edit lineup";
+      if (team) button.setAttribute("aria-label", (locked ? "House Cup locks " : "Edit lineup for ") + team.name);
+    }
+  }
+
   function setBusy(value, locked = playing) {
     playing = locked;
     busy = value;
-    for (const button of rosters.querySelectorAll(".edit-lineup")) button.disabled = busy || playing;
+    updateEditButtons();
     for (const control of form.elements) control.disabled = busy;
     get("save-team").disabled = busy || !!matched?.locked || !!cup?.house.locked;
   }
@@ -142,7 +153,9 @@ function createLineupEditor(send) {
     const active = !!matched && isSelected(matched.id);
     const existing = !!matched?.players || active;
     error.hidden = true;
-    if (matched?.locked) {
+    if (matched?.cupLocked) {
+      note.textContent = matched.name + " is locked until the House Cup ends.";
+    } else if (matched?.locked) {
       note.textContent = matched.name + " is playing. Finish the match before replacing this team.";
     } else if (existing) {
       const where = matched.players ? (active ? "My Teams and Exhibition" : "My Teams") : "Exhibition";
@@ -170,7 +183,8 @@ function createLineupEditor(send) {
       }
     }
     if (!saved) return;
-    saved.badge = badge;
+    // The cup worker uses null for default artwork. Team files omit that field.
+    saved.badge = badge ?? undefined;
     const existing = catalogue.find(e => e.id === saved.id);
     if (existing) Object.assign(existing, saved);
     else catalogue.push(saved);
@@ -209,7 +223,7 @@ function createLineupEditor(send) {
 
   rosters.addEventListener("click", event => {
     const button = event.target.closest(".edit-lineup");
-    if (!button || busy || !get("playback").hidden) return;
+    if (!button || button.disabled || busy || !get("playback").hidden) return;
     cup = null;
     side = button.dataset.side;
     team = teams[side === "home" ? 0 : 1];

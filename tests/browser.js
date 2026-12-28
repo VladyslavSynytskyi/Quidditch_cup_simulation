@@ -1196,7 +1196,8 @@ async function checkCupSetup() {
   get("remove-team").click();
   await save("confirm-remove");
   await navigate("cups");
-  check(house("gryffindor").querySelector(".house-missing"), "A removed house needs a new lineup");
+  check(house("gryffindor").querySelector(".house-missing") && get("start-cup").disabled,
+        "A removed house needs a new lineup before kickoff");
   house("gryffindor").querySelector("button").click();
   await waitFor(() => !!house("gryffindor").querySelector(".cup-edit"), "a replacement lineup");
   await discard();
@@ -1227,7 +1228,7 @@ async function checkCupSetup() {
   await waitFor(() => get("home").textContent === "Gryffindor", "the shared exhibition house");
   await play();
   await navigate("cups");
-  check(house("gryffindor").querySelector("button").disabled &&
+  check(get("start-cup").disabled && house("gryffindor").querySelector("button").disabled &&
         !house("slytherin").querySelector("button").disabled,
         "A paused exhibition locks its linked house and leaves other cup lineups editable");
   await navigate("exhibition");
@@ -1244,6 +1245,131 @@ async function checkCupSetup() {
   await save("save-lineup");
   check(get("replay").hidden && find("#rosters .home .player-name")[0].textContent.includes("Alex"),
         "Saving a linked cup edit updates the exhibition and clears its old recording");
+}
+
+async function checkCupDashboard() {
+  // Continue with the linked Gryffindor lineup from checkCupSetup.
+  const rows = () => [...find("#cup-standings tr")];
+  const games = () => [...find("#cup-schedule li")];
+  const editHome = () => find("#rosters .home .edit-lineup")[0];
+  const savedHouse = () => find('#directory [data-id="house:gryffindor"] button')[0];
+  const dashboard = () => get("cup-matchup").textContent + get("cup-dashboard").textContent;
+  const completed = () => games().filter(game => game.querySelector(".cup-score").textContent.includes("–"));
+  async function start() {
+    get("start-cup").click();
+    await waitFor(() => !get("cup-dashboard").hidden, "the cup dashboard");
+  }
+  async function close() {
+    get("close-cup").click();
+    get("confirm-discard").click();
+    await waitFor(() => !get("cup-setup").hidden, "the next setup");
+  }
+  async function prepare() {
+    get("prepare-cup").click();
+    await waitFor(() => !get("cup-review").hidden, "lineups before kickoff");
+  }
+  async function advance(number) {
+    const next = games()[number - 1];
+    check(next.hasAttribute("aria-current") && [...next.querySelectorAll(".cup-house")].every(h =>
+          get("cup-matchup").textContent.includes(h.textContent)), "Schedule and next matchup agree for game " + number);
+    get("simulate-next").click();
+    await waitFor(() => completed().length >= number, "fixture " + number);
+    const table = rows().map(row => [...row.cells].slice(2).map(cell => Number(cell.textContent)));
+    check(completed().length === number && get("cup-last").textContent.includes(
+            completed().at(-1).querySelector(".cup-score").textContent) &&
+          table.reduce((sum, stats) => sum + stats[0], 0) === 2 * number &&
+          table.reduce((sum, stats) => sum + stats[5], 0) === number &&
+          table.reduce((sum, stats) => sum + stats[4], 0) === 0 &&
+          table.every(([p, w, d, l, diff, pts], i) => p === w + d + l && pts === w + d / 2 &&
+            (!i || pts <= table[i - 1][5])), "Game " + number + " updates the ranked table exactly once");
+  }
+  await navigate("exhibition");
+  const saved = await captureExport("export-teams");
+  const pair = JSON.parse(await saved.text());
+  check(pair[0].name === "Gryffindor" && !("badge" in pair[0]), "A default cup badge is omitted from team exports");
+  await play();
+  get("skip").click();
+  const before = report();
+  const rosters = get("rosters").textContent;
+  await navigate("cups");
+  await start();
+  check(get("cup-review").hidden && games().length === 6 && !completed().length && rows().length === 4 &&
+        rows().every(row => row.cells[2].textContent === "0") &&
+        get("frozen-lineups").textContent.includes("Alex") && !find("#frozen-lineups button").length,
+        "Kickoff freezes the four lineups and starts with a clean table and schedule");
+  await advance(1);
+  get("simulate-next").dispatchEvent(new MouseEvent("click", { detail: 2 }));
+  check(!get("cups-view").inert && completed().length === 1, "The second click of a double click cannot skip a game");
+  const first = dashboard();
+  await navigate("teams");
+  check(savedHouse().disabled && savedHouse().textContent.includes("House Cup") &&
+        find("#directory button:enabled").length === 2, "Only the linked house is locked in Teams");
+  get("new-team").click();
+  await waitFor(() => get("lineup-editor").open, "an unrelated new draft");
+  typeTeamName("gryffindor");
+  check(get("save-team").disabled && get("editor-note").textContent.includes("House Cup"),
+        "Creating a team cannot replace a cup participant");
+  get("cancel-lineup").click();
+  get("import-collection").click();
+  pair[0].badge = null;
+  chooseFile(get("team-file"), new File([JSON.stringify(pair)], "old-cup-teams.json", { type: "application/json" }));
+  await waitFor(() => !get("team-file").disabled, "the locked import preview");
+  check(find("#file-teams input").length === 2, "Older exports with an explicit null badge load both teams");
+  check(get("confirm-file").disabled && !get("file-error").hidden && get("file-error").textContent.includes("House Cup"),
+        "Import cannot overwrite a linked house during the cup");
+  get("cancel-file").click();
+  await navigate("exhibition");
+  check(report() === before && !get("replay").hidden && editHome().disabled &&
+        !find("#rosters .away .edit-lineup")[0].disabled, "The exhibition report remains available with only the linked lineup locked");
+  get("replay").click();
+  get("skip").click();
+  check(editHome().disabled && report() === before, "Finishing an exhibition replay preserves the tournament lock");
+  await navigate("cups");
+  check(dashboard() === first, "Teams and Exhibition navigation preserve the cup independently");
+  get("close-cup").click();
+  find('#discard-cup [value="cancel"]')[0].click();
+  check(dashboard() === first && editHome().disabled, "Cancelling abandonment preserves the scores and locks");
+  for (let number = 2; number <= 6; number++) await advance(number);
+  check(get("simulate-next").hidden && !find("#cup-schedule [aria-current]").length &&
+        get("cup-matchup").textContent === rows()[0].cells[1].textContent && rows().every(r => r.cells[2].textContent === "3"),
+        "After six matches the first-ranked house wins and no further match is available");
+  for (const width of [320, 390, 768, 1280]) {
+    app.width = width;
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    check(app.contentDocument.documentElement.scrollWidth <= app.clientWidth &&
+          [...find("#cup-dashboard .card")].every(card => card.scrollWidth <= card.clientWidth),
+          "The schedule and ranked table fit at " + width + "px");
+  }
+  await navigate("exhibition");
+  check(!editHome().disabled && get("rosters").textContent === rosters && report() === before,
+        "Full time releases the linked team without changing Exhibition");
+  editHome().click();
+  get("player-name-0").value = "After the cup";
+  get("save-lineup").click();
+  await waitFor(() => !get("lineup-editor").open, "the unlocked lineup");
+  await navigate("cups");
+  check(get("frozen-lineups").textContent.includes("Alex") && !get("frozen-lineups").textContent.includes("After the cup"),
+        "A post-cup edit leaves the original cup lineup intact");
+  await close();
+  await prepare();
+  await start();
+  await navigate("exhibition");
+  await play();
+  await navigate("cups");
+  await close();
+  await navigate("teams");
+  check(savedHouse().disabled && !savedHouse().textContent.includes("House Cup"),
+        "Abandoning a cup keeps the paused exhibition lock");
+  await navigate("exhibition");
+  get("skip").click();
+  check(!editHome().disabled, "The linked house unlocks after both competitions end");
+  await navigate("cups");
+  find('#cup-setup [value="temporary"]')[0].click();
+  await prepare();
+  await start();
+  await advance(1);
+  await navigate("teams");
+  check(!savedHouse().disabled, "Playing a private cup leaves same-name saved houses editable");
 }
 
 async function checkHouseCupWorker() {
@@ -1426,6 +1552,7 @@ async function run() {
   await checkTeamFiles();
   await checkSessionRoundTrip();
   await checkCupSetup();
+  await checkCupDashboard();
   await checkHouseCupWorker();
   results.textContent += "\nAll checks passed.";
   results.dataset.state = "passed";

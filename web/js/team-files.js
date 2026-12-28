@@ -72,7 +72,8 @@ function createTeamFiles(send) {
   function setBusy(value, locked = playing) {
     playing = locked;
     busy = value;
-    get("import-teams").disabled = get("export-teams").disabled = value || playing;
+    get("import-teams").disabled = value || playing;
+    get("export-teams").disabled = value || playing || teams?.every(t => teamEntry(t, catalogue).locked);
     get("import-collection").disabled = value;
     get("export-collection").disabled = value || !catalogue?.some(e => e.players && !e.locked);
     conflict.disabled = toggle.disabled = value;
@@ -110,6 +111,7 @@ function createTeamFiles(send) {
     if (!importing) {
       summary.textContent = "Select teams to save with their players, skills and custom badges.";
       if (playing) summary.textContent += " Teams in play are excluded until full time.";
+      if (catalogue.some(e => e.cupLocked)) summary.textContent += " Linked houses are excluded until the House Cup ends.";
       if (!usePicker) note.textContent = "Your browser’s download settings determine where the file is saved.";
     } else if (draft.length) {
       summary.textContent = selected.length + " of " + draft.length + " selected";
@@ -128,7 +130,8 @@ function createTeamFiles(send) {
       if (active) note.textContent += " Replacing a participant also updates Exhibition.";
       if (conflicts.some(team => team.existing.cupLinked)) note.textContent += " Replacing a linked house also updates the House Cup.";
       if ((!collectionOnly || active) && !get("replay").hidden) note.textContent += " Changing the matchup clears the replay.";
-      if (selected.some(team => team.existing?.locked)) showError("Uncheck teams in play or finish the match before importing them.");
+      if (selected.some(team => team.existing?.cupLocked)) showError("Uncheck linked houses or finish the House Cup before importing them.");
+      else if (selected.some(team => team.existing?.locked)) showError("Uncheck teams in play or finish the match before importing them.");
     }
   }
 
@@ -147,7 +150,7 @@ function createTeamFiles(send) {
       name.textContent = team.name;
       if (team.existing?.locked) {
         const status = document.createElement("small");
-        status.textContent = "In play · Locked";
+        status.textContent = team.existing.cupLocked ? "House Cup · Locked" : "In play · Locked";
         name.append(status);
       }
       const check = document.createElement("input");
@@ -178,7 +181,8 @@ function createTeamFiles(send) {
     filename.value = "quidditch-teams.json";
     action.textContent = importing ? "Import" : usePicker ? "Save as…" : "Download JSON";
     file.value = "";
-    const source = collectionOnly ? catalogue.filter(e => e.players && !e.locked) : teams;
+    const source = collectionOnly ? catalogue.filter(e => e.players && !e.locked)
+      : teams.filter(t => !teamEntry(t, catalogue).locked);
     draft = importing ? [] : source.map(team => ({
       name: team.name, players: team.players, badge: teamEntry(team, catalogue).badge,
     }));
@@ -206,7 +210,8 @@ function createTeamFiles(send) {
             !Array.isArray(team.players) || team.players.length !== 7) throw new Error();
         names.add(teamNameKey(name));
         problem = "Invalid badge for " + name + ". Use a bundled badge ID or an embedded PNG from a team export.";
-        let badge = team.badge;
+        // Earlier exports from cup setup could include an explicit null.
+        let badge = team.badge ?? undefined;
         if (badge !== undefined && !catalogue.some(e => e.id === badge && e.kind !== "custom")) {
           badge = await embeddedBadge(badge);
         }

@@ -1,30 +1,40 @@
 "use strict";
 
-function createCupSetup(send, edit) {
+function createCupView(send, edit) {
   const get = id => document.getElementById(id);
   const setup = get("cup-setup");
   const review = get("cup-review");
   const discard = get("discard-cup");
+  const dashboard = get("cup-dashboard");
+  const stage = get("cup-stage");
+  const start = get("start-cup");
+  const simulate = get("simulate-next");
   const choices = new Map();
   let houses = [];
   let draft;
+  let cup;
   let focusHouse;
 
   function request(action, fields = {}) {
+    if (get("cups-view").inert) return;
     get("cup-error").hidden = true;
-    send({ type: "cup", action, cupId: draft?.cupId, ...fields });
+    send({ type: "cup", action, cupId: cup?.cupId ?? draft?.cupId, ...fields });
+  }
+
+  function crest(slot) {
+    const badge = element("span", "badge");
+    const image = new Image();
+    image.alt = "";
+    showBadge(image, { badge: badgeFor(slot.id, slot.badge) });
+    badge.append(image);
+    return badge;
   }
 
   function houseCard(slot) {
     const card = element("article", "card house-card");
     card.dataset.id = slot.id;
     const heading = element("div", "house-heading");
-    const badge = element("span", "badge");
-    const image = new Image();
-    image.alt = "";
-    showBadge(image, { badge: badgeFor(slot.id, slot.badge) });
-    badge.append(image);
-    heading.append(badge, element("h3", "", slot.name));
+    heading.append(crest(slot), element("h3", "", slot.name));
     if (slot.players) {
       const average = slot.players.reduce((sum, p) => sum + p.skill, 0) / slot.players.length;
       heading.append(element("span", "average", "Avg. skill " + average.toFixed(1)));
@@ -103,6 +113,7 @@ function createCupSetup(send, edit) {
     houses = catalogue.filter(entry => entry.kind === "house");
     if (releasedId) choices.delete(releasedId);
     for (const house of houses) house.cupLinked = false;
+    if (cup) return;
     if (!draft) return renderChoices();
     for (const slot of draft.lineups) {
       if (slot.source !== "linked") continue;
@@ -118,13 +129,121 @@ function createCupSetup(send, edit) {
       ? "Temporary teams · All four lineups stay in this cup."
       : "Edits to saved houses also update My Teams. You can save a new house from its lineup editor.";
     get("cup-lineups").replaceChildren(...draft.lineups.map(reviewCard));
+    const missing = draft.lineups.some(slot => slot.source === "missing");
+    const linked = houses.filter(h => h.cupLinked);
+    const locked = linked.some(h => h.locked);
+    start.disabled = missing || locked;
+    get("kickoff-note").textContent = missing ? "Fill every house slot before starting."
+      : locked ? "Finish the exhibition before starting with a linked house in play."
+      : linked.length ? "Starting fixes all four lineups and locks linked houses in Teams and Exhibition until the cup ends."
+      : "All four lineups will be fixed for the duration of this cup.";
+  }
+
+  function houseLabel(name) {
+    const slot = cup.lineups.find(h => h.name === name);
+    const label = element("span", "cup-house");
+    label.append(crest(slot), name);
+    return label;
+  }
+
+  function renderStandings() {
+    const rows = cup.standings.map((row, i) => {
+      const tr = document.createElement("tr");
+      const house = document.createElement("th");
+      house.scope = "row";
+      house.append(houseLabel(row.name));
+      tr.append(element("td", "", i + 1), house);
+      const played = cup.schedule.filter(game => game.score && [game.team1, game.team2].includes(row.name));
+      const drawn = played.filter(game => game.score[0] === game.score[1]).length;
+      const won = played.filter(game => {
+        const [home, away] = game.score;
+        return game.team1 === row.name ? home > away : away > home;
+      }).length;
+      const diff = row.diff > 0 ? "+" + row.diff : row.diff;
+      for (const value of [played.length, won, drawn, played.length - won - drawn, diff, row.points]) {
+        tr.append(element("td", "", value));
+      }
+      return tr;
+    });
+    get("cup-standings").replaceChildren(...rows);
+  }
+
+  function renderDashboard() {
+    const { nextFixture: next, schedule, champion, lockedIds } = cup;
+    const matchup = get("cup-matchup");
+    const count = schedule.filter(game => game.score).length;
+    get("cup-progress").textContent = count + " of " + schedule.length + " played";
+    const last = schedule[count - 1];
+    get("cup-last").hidden = !last;
+    get("cup-last").textContent = last
+      ? "Full time · " + last.team1 + " " + last.score.join(" – ") + " " + last.team2 : "";
+    get("cup-title").textContent = next ? "House Cup · Match " + next.fixtureNumber + " of " + schedule.length
+      : "House Cup champion";
+    if (next) {
+      matchup.replaceChildren(houseLabel(next.team1), element("span", "cup-vs", "vs"), houseLabel(next.team2));
+    } else {
+      matchup.replaceChildren(houseLabel(champion));
+    }
+    simulate.hidden = !next;
+    get("close-cup").textContent = next ? "Abandon cup" : "Close cup";
+    get("cup-lock-note").textContent = lockedIds.length
+      ? "Linked houses stay locked in Teams and Exhibition until the cup ends."
+      : next ? "These lineups are fixed for this cup only." : "All six matches are complete.";
+    renderStandings();
+    const fixtures = schedule.map(game => {
+      const row = element("li", "cup-game");
+      const current = game.fixtureNumber === next?.fixtureNumber;
+      if (current) row.setAttribute("aria-current", "step");
+      const score = game.score ? game.score.join(" – ") : current ? "Next" : "vs";
+      row.append(element("span", "cup-number", game.fixtureNumber), houseLabel(game.team1),
+        element("span", "cup-score", score), houseLabel(game.team2));
+      return row;
+    });
+    get("cup-schedule").replaceChildren(...fixtures);
+  }
+
+  function showDashboard(data) {
+    const starting = data.action === "start";
+    // Keep the kickoff badges and players even after full time releases the shared teams.
+    const lineups = starting ? structuredClone(draft.lineups) : cup.lineups;
+    cup = { ...data, lineups };
+    if (starting) {
+      draft = null;
+      for (const house of houses) house.cupLinked = false;
+      review.hidden = get("cup-format").hidden = true;
+      dashboard.hidden = stage.hidden = false;
+      get("cup-lineups").replaceChildren();
+      get("frozen-lineups").replaceChildren(...lineups.map(slot => {
+        const card = houseCard(slot);
+        const source = slot.source === "linked" ? "From My Teams" : "Cup only";
+        card.append(element("span", "house-source", source), playerList(slot));
+        return card;
+      }));
+    }
+    renderDashboard();
+    if (get("cups-view").hidden) return;
+    if (starting) window.scrollTo(0, 0);
+    (cup.nextFixture ? simulate : get("cup-matchup")).focus({ preventScroll: true });
+  }
+
+  function clearCup() {
+    cup = null;
+    draft = null;
+    dashboard.hidden = stage.hidden = review.hidden = true;
+    setup.hidden = get("cup-format").hidden = false;
+    get("cup-title").textContent = "House Cup";
+    get("cup-squads").open = false;
+    for (const id of ["cup-lineups", "frozen-lineups", "cup-standings", "cup-schedule", "cup-matchup", "cup-last"]) {
+      get(id).replaceChildren();
+    }
   }
 
   function accept(data, catalogue) {
-    draft = data.action === "discard" ? null : { cupId: data.cupId, mode: data.mode, lineups: data.lineups };
+    if (data.schedule) return showDashboard(data);
+    if (data.action === "discard") clearCup();
+    else draft = { cupId: data.cupId, mode: data.mode, lineups: data.lineups };
     setup.hidden = !!draft;
     review.hidden = !draft;
-    if (!draft) get("cup-lineups").replaceChildren();
     setTeams(catalogue);
     if (get("cups-view").hidden) return;
     if (!draft) setup.querySelector(":checked").focus();
@@ -138,18 +257,30 @@ function createCupSetup(send, edit) {
     const linkedIds = Array.from(setup.querySelectorAll("input[type=checkbox]:checked"), input => input.value);
     request("setup", { mode: setup.elements.mode.value, linkedIds });
   });
-  get("reset-cup").onclick = () => discard.showModal();
+  start.onclick = () => request("start");
+  simulate.onclick = event => {
+    // The worker can reply between the two clicks of a double click.
+    if (event.detail <= 1 && cup?.nextFixture) request("simulate-next", { fixtureNumber: cup.nextFixture.fixtureNumber });
+  };
+  function confirmDiscard() {
+    const action = !cup ? "Change setup" : cup.nextFixture ? "Abandon cup" : "Close cup";
+    get("discard-title").textContent = action + "?";
+    get("confirm-discard").textContent = cup ? action : "Discard setup";
+    get("discard-note").textContent = !cup
+      ? "This discards the cup-only lineups. Changes already saved to My Teams will stay."
+      : "This removes the cup, its results and its private lineups. Teams saved in My Teams will stay.";
+    discard.showModal();
+  }
+  get("reset-cup").onclick = get("close-cup").onclick = confirmDiscard;
   discard.addEventListener("submit", event => {
-    if (event.submitter.value === "discard") request("discard");
+    if (event.submitter.value === "discard") request("discard", { confirmed: true });
   });
   return {
     setTeams, accept,
     reset() {
       choices.clear();
-      draft = null;
-      setup.hidden = false;
-      review.hidden = get("cup-error").hidden = true;
-      get("cup-lineups").replaceChildren();
+      clearCup();
+      get("cup-error").hidden = true;
     },
     setBusy(value) { get("cups-view").inert = value; },
     showError() { get("cup-error").hidden = false; },

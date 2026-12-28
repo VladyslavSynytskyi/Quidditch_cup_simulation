@@ -1,7 +1,7 @@
 # Quidditch Cup Simulation
 
-Play an exhibition match with countries, houses or your own teams in
-the browser. Use the command line to create teams and run full tournaments.
+Play an exhibition match or run the House Cup in the browser.
+The command line also supports World Cups with 16, 32 or 64 teams.
 Both interfaces use the same Python match engine.
 
 See the [development roadmap](ROADMAP.md) for completed milestones and upcoming work.
@@ -45,11 +45,9 @@ Leaving a live match or replay pauses it. Return to **Exhibition** and
 select **Resume** to continue. Navigation keeps your matchup, report tab,
 highlight filter and directory search in the current session.
 
-### Prepare a House Cup
+### Play a House Cup
 
 Open [**Cups**](http://127.0.0.1:8000/web/#cups) to set up the four houses.
-This preview covers setup and editing. Playing the tournament in the
-browser is the next milestone.
 
 - **Use My Teams** selects available saved houses by default. Uncheck any
   you want to generate afresh. You can also start with no saved houses.
@@ -63,9 +61,21 @@ select **Save to My Teams** to link a new lineup. Confirm before replacing
 an existing team. Linked edits update My Teams and any matching Exhibition
 lineup. Removing or renaming a linked house leaves a slot to fill in Cups.
 
-Switching tabs keeps the setup. **Change setup** discards private lineups
-after confirmation and keeps changes already saved to My Teams. Reloading
-the browser clears the session.
+**Start cup** fixes the four lineups. Linked houses can still play an
+exhibition, but their lineups and badges stay locked in every view until
+the tournament ends. Finish any exhibition or replay involving a linked
+house before kickoff. Unrelated teams remain editable.
+
+Select **Simulate next** to play one fixture at a time. Each house plays
+the other three once. A win earns one point and a draw earns half a point.
+Ties in the standings are broken by score difference, then total points
+scored, then the original house order. **View cup lineups** shows the
+original players and badges even after the sixth game unlocks the teams.
+
+Switching tabs keeps the setup, schedule and standings. **Change setup**
+before kickoff, **Abandon cup** during play and **Close cup** after the
+final match all ask for confirmation. They discard the cup and keep your
+saved teams and exhibition. Reloading the browser clears the session.
 
 ### Use the keyboard
 

@@ -26,16 +26,23 @@ function requestUpdate(request, label) {
 }
 const teamFiles = createTeamFiles(request => requestUpdate(request, "Import"));
 const editor = createLineupEditor(request => requestUpdate(request, "Lineup update"));
-const cupView = createCupSetup(request => requestUpdate(request, "Cup setup"), editor.openCup);
+const cupView = createCupView(request => requestUpdate(request, "House Cup"), editor.openCup);
 const picker = createTeamPicker(ids => {
   document.getElementById("selection-error").hidden = true;
   requestUpdate({ type: "select", ids }, "Team selection");
 });
 
+function updateLocks(cupIds) {
+  for (const entry of catalogue) {
+    if (cupIds) entry.cupLocked = cupIds.includes(entry.id);
+    entry.locked = entry.cupLocked || (playing && fixture.some(t => t.catalogueId === entry.id));
+  }
+}
+
 function setPlaying(value) {
   playing = value;
   worker.postMessage({ type: "lock", value });
-  for (const team of fixture) teamEntry(team, catalogue).locked = value;
+  updateLocks();
   cupView.setTeams(catalogue);
   setBusy(false);
   navigationView.setCatalogue(catalogue);
@@ -158,6 +165,7 @@ function start() {
           picker.setTeams(fixture, catalogue);
           matchView.prepare(fixture, catalogue);
         }
+        if (data.lockedIds) updateLocks(data.lockedIds);
         setBusy(false);
         editor.setTeams(fixture, catalogue);
         if (data.type === "cup") cupView.accept(data, catalogue);

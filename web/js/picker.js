@@ -120,7 +120,7 @@ function createTeamPicker(onSelect) {
     button.dataset.id = entry.id;
     button.disabled = current || opponent;
     if (current) button.setAttribute("aria-current", "true");
-    appendTeamLabel(button, entry, current ? "Selected" : opponent ? "Opponent" : "");
+    appendTeamLabel(button, entry, current ? "Selected" : opponent ? "Opponent" : entry.cupLocked ? "House Cup · Lineup locked" : "");
     return button;
   }
 

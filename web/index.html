@@ -13,17 +13,17 @@
   <link rel="stylesheet" href="css/lineup.css?v=9">
   <link rel="stylesheet" href="css/team-files.css?v=8">
   <link rel="stylesheet" href="css/navigation.css?v=10">
-  <link rel="stylesheet" href="css/cups.css">
+  <link rel="stylesheet" href="css/cups.css?v=2">
   <script defer src="js/playback.js?v=4"></script>
   <!-- Version changed assets so cached visits use the scripts for this page. -->
   <script defer src="js/identity.js?v=6"></script>
-  <script defer src="js/team-files.js?v=11"></script>
+  <script defer src="js/team-files.js?v=12"></script>
   <script defer src="js/match.js?v=6"></script>
-  <script defer src="js/picker.js?v=9"></script>
-  <script defer src="js/lineup.js?v=11"></script>
-  <script defer src="js/navigation.js?v=10"></script>
-  <script defer src="js/cups.js"></script>
-  <script defer src="js/app.js?v=12"></script>
+  <script defer src="js/picker.js?v=10"></script>
+  <script defer src="js/lineup.js?v=12"></script>
+  <script defer src="js/navigation.js?v=11"></script>
+  <script defer src="js/cups.js?v=2"></script>
+  <script defer src="js/app.js?v=13"></script>
 </head>
 <body>
   <div id="startup">
@@ -91,8 +91,13 @@
     </section>
     <section id="cups-view" aria-labelledby="cup-title" hidden>
       <div class="pitch cup-banner">
-        <p class="eyebrow">4 houses · 6 matches</p>
+        <p class="eyebrow" id="cup-format">4 houses · 6 matches</p>
         <h2 id="cup-title">House Cup</h2>
+        <div id="cup-stage" hidden>
+          <div id="cup-matchup" role="status" tabindex="-1" aria-atomic="true"></div>
+          <button id="simulate-next">Simulate next</button>
+          <p id="cup-last" role="status" hidden></p>
+        </div>
       </div>
       <div class="wrap content">
         <form id="cup-setup" autocomplete="off">
@@ -122,6 +127,45 @@
           </div>
           <p id="cup-summary" role="status"></p>
           <div class="house-grid" id="cup-lineups"></div>
+          <div class="cup-actions">
+            <p id="kickoff-note" role="status"></p>
+            <button id="start-cup" aria-describedby="kickoff-note">Start cup <span aria-hidden="true">→</span></button>
+          </div>
+        </div>
+        <div id="cup-dashboard" hidden>
+          <div class="cup-columns">
+            <section class="card" aria-labelledby="standings-title">
+              <div class="card-heading"><h2 id="standings-title">Standings</h2></div>
+              <table id="cup-table" aria-labelledby="standings-title">
+                <thead><tr>
+                  <th scope="col" aria-label="Rank">#</th><th scope="col">House</th>
+                  <th scope="col" title="Played" aria-label="Played">P</th>
+                  <th scope="col" title="Won" aria-label="Won">W</th>
+                  <th scope="col" title="Drawn" aria-label="Drawn">D</th>
+                  <th scope="col" title="Lost" aria-label="Lost">L</th>
+                  <th scope="col" title="Score difference" aria-label="Score difference">+/−</th>
+                  <th scope="col" title="Points" aria-label="Points">Pts</th>
+                </tr></thead>
+                <tbody id="cup-standings"></tbody>
+              </table>
+              <p class="cup-scoring">Win 1 point · Draw ½ point · Loss 0 points</p>
+            </section>
+            <section class="card" aria-labelledby="schedule-title">
+              <div class="card-heading">
+                <h2 id="schedule-title">Schedule</h2>
+                <span id="cup-progress"></span>
+              </div>
+              <ol id="cup-schedule"></ol>
+            </section>
+          </div>
+          <details id="cup-squads">
+            <summary>View cup lineups</summary>
+            <div class="house-grid" id="frozen-lineups"></div>
+          </details>
+          <div class="cup-actions">
+            <p id="cup-lock-note"></p>
+            <button id="close-cup" aria-haspopup="dialog">Abandon cup</button>
+          </div>
         </div>
         <p id="cup-error" role="alert" hidden>Could not update the cup. Check that the selected houses are available and try again.</p>
       </div>
