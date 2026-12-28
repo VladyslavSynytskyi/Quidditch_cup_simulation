@@ -14,7 +14,7 @@ match first, so the development phase numbers differ from the original ones.
 | 3. Visual foundation | In place | Exhibition and Teams share responsive navigation. Add Cups when playable. |
 | 4. Match simulator | Complete for exhibitions | Reuse playback for tournament fixtures. |
 | 5. Team manager | Complete for exhibitions | Reuse saved teams and badges in cup setup. |
-| 6. Tournament interface | House Cup worker ready | Connect team setup and build the browser screens. |
+| 6. Tournament interface | House Cup engine and lineup management ready | Build the setup and tournament screens. |
 | 7. Visual polish | Partial | The pitch, shields and theme exist. Add tournament presentation and final accessibility polish. |
 | 8. Testing and release | Partial | Python tests, browser checks and a static ZIP exist. Verify the hosted build and publish when approved. |
 
@@ -145,7 +145,7 @@ Planned commits
   next fixture and recordings available by fixture number. Test all six
   pairings, reject duplicate advances and compare the packaged results
   with Python using controlled randomness in tests only.
-- [ ] **2. Manage linked and temporary lineups.** Implement the two setup
+- [x] **2. Manage linked and temporary lineups.** Implement the two setup
   modes, explicit saving, shared updates and tournament locks. Test no
   saved houses, partial reuse, full reuse and independent same-name teams.
 - [ ] **3. Build the setup screen.** Show the mode choice and house

@@ -4,48 +4,166 @@ import json
 
 from engine.catalogue import HOUSE_NAMES
 from engine.tournaments import Tournament, ranked_names
-from web.python.bridge import random_roster
+from models import Team
+from web.python.bridge import checked_roster, random_roster
+
+
+HOUSES = {"house:" + name.lower(): name for name in HOUSE_NAMES}
 
 
 class HouseCupSession:
     """Keep tournament progress separate from the exhibition fixture."""
 
-    def __init__(self):
-        self.cup = None
+    def __init__(self, fixture):
+        self.fixture = fixture
         self.cup_id = 0
+        self.mode = None
+        self.private = {}
+        self.frozen = None
+        self.cup = None
 
     def command_json(self, payload):
         request = json.loads(payload)
         if not isinstance(request, dict):
             raise ValueError("Expected a House Cup command.")
+        return json.dumps(self._command(request))
+
+    def _command(self, request):
         action = request.get("action")
-        if action == "start":
-            if self.cup and self.cup.next_fixture:
-                raise ValueError("A House Cup is already in progress.")
-            self.cup = Tournament({name: random_roster(name) for name in HOUSE_NAMES})
-            self.cup_id += 1
-        elif self.cup is None:
-            raise ValueError("Start a House Cup first.")
-        elif action in ("simulate-next", "recording"):
-            # A delayed click must match both the cup and the one-based fixture.
-            cup_id = request.get("cupId")
-            number = request.get("fixtureNumber")
-            if type(cup_id) is not int or cup_id != self.cup_id:
-                raise ValueError("This request belongs to a different cup.")
-            if type(number) is not int or number < 1:
-                raise ValueError("Choose a valid fixture number.")
-            results = self.cup.rounds[0].results
-            if action == "recording":
-                if number > len(results):
-                    raise ValueError("This fixture has not been played.")
-                return json.dumps({"cupId": cup_id, "fixtureNumber": number,
-                                   "recording": results[number - 1].to_dict()})
-            if not self.cup.next_fixture or number != len(results) + 1:
-                raise ValueError("Only the next scheduled fixture can be played.")
-            self.cup.simulate_next()
-        elif action != "status":
-            raise ValueError("Unknown House Cup command.")
-        return json.dumps(self._summary())
+        if action == "setup":
+            return self._setup(request)
+        if self.mode is None:
+            raise ValueError("Set up a House Cup first.")
+        if action == "status":
+            return self._summary() if self.cup else self._draft()
+        cup_id = request.get("cupId")
+        if type(cup_id) is not int or cup_id != self.cup_id:
+            raise ValueError("This request belongs to a different cup.")
+        if action == "discard":
+            if self.cup and self.cup.next_fixture and request.get("confirmed") is not True:
+                raise ValueError("Confirm before abandoning a live cup.")
+            self.fixture.cup_locked = False
+            self.fixture.cup_links.clear()
+            self.private.clear()
+            self.cup = self.frozen = self.mode = None
+            return {"cupId": cup_id, "lockedIds": []}
+        if not self.cup:
+            if action == "start":
+                return self._start()
+            if action in ("choose", "edit"):
+                return self._change_house(request)
+            raise ValueError("Start the cup before playing a fixture.")
+        if action == "lineups":
+            return {"cupId": cup_id, "mode": self.mode, "lineups": self.frozen}
+        if action not in ("simulate-next", "recording"):
+            raise ValueError("Lineups are fixed after kickoff.")
+        number = request.get("fixtureNumber")
+        if type(number) is not int or number < 1:
+            raise ValueError("Choose a valid fixture number.")
+        results = self.cup.rounds[0].results
+        if action == "recording":
+            if number > len(results):
+                raise ValueError("This fixture has not been played.")
+            return {"cupId": cup_id, "fixtureNumber": number, "recording": results[number - 1].to_dict()}
+        if not self.cup.next_fixture or number != len(results) + 1:
+            raise ValueError("Only the next scheduled fixture can be played.")
+        self.cup.simulate_next()
+        if not self.cup.next_fixture:
+            self.fixture.cup_locked = False
+            self.fixture.cup_links.clear()
+        return self._summary()
+
+    def _setup(self, request):
+        if self.mode is not None:
+            raise ValueError("Discard the current cup before creating another.")
+        mode = request.get("mode")
+        links = request.get("linkedIds", [])
+        if mode not in ("mine", "temporary") or not isinstance(links, list):
+            raise ValueError("Choose a setup mode and a list of houses.")
+        if mode == "temporary" and links:
+            raise ValueError("Temporary teams cannot use My Teams.")
+        for key in links:
+            self._check_link(key)
+        if len(links) != len(set(links)):
+            raise ValueError("Choose each house once.")
+        self.private = {key: (random_roster(name), None) for key, name in HOUSES.items() if key not in links}
+        self.fixture.cup_links.update(links)
+        self.mode = mode
+        self.cup_id += 1
+        return self._draft()
+
+    def _check_link(self, key):
+        if not isinstance(key, str) or key not in HOUSES or key not in self.fixture.rosters:
+            raise ValueError("Choose a saved house.")
+        self.fixture._check_unlocked(key)
+
+    def _draft(self):
+        # Resolve links on every read so imports and edits in other views are visible.
+        lineups = []
+        for key, name in HOUSES.items():
+            if key in self.fixture.cup_links:
+                team, badge = self.fixture.rosters[key], self.fixture.house_badges.get(key)
+                source = "linked"
+            elif key in self.private:
+                team, badge = self.private[key]
+                source = "private"
+            else:
+                team, badge = None, None
+                source = "missing"
+            lineups.append({"id": key, "name": name, "source": source, "badge": badge,
+                            "players": team.to_dict()["players"] if team else None})
+        return {"cupId": self.cup_id, "mode": self.mode, "lineups": lineups}
+
+    def _change_house(self, request):
+        key = request.get("id")
+        if not isinstance(key, str) or key not in HOUSES:
+            raise ValueError("Choose one of the four houses.")
+        if request["action"] == "choose":
+            if request.get("source") == "private":
+                self.private[key] = (random_roster(HOUSES[key]), None)
+                self.fixture.cup_links.discard(key)
+            elif request.get("source") == "linked" and self.mode == "mine":
+                self._check_link(key)
+                self.fixture.cup_links.add(key)
+                self.private.pop(key, None)
+            else:
+                raise ValueError("Choose an available lineup source.")
+            return self._draft()
+
+        linked = key in self.fixture.cup_links
+        if not linked and key not in self.private:
+            raise ValueError("Choose a lineup for this house first.")
+        save = request.get("save", False)
+        if type(save) is not bool or (save and self.mode != "mine"):
+            raise ValueError("Temporary teams cannot be saved to My Teams.")
+        badge = self.fixture.checked_badge(request.get("badge"))
+        players = request.get("players")
+        if linked or save:
+            # Saving a generated house uses the same replacement and lock checks
+            # as creating a team with an existing name in My Teams.
+            change = self.fixture.save_lineup({
+                "id": key if linked else None, "name": HOUSES[key], "save": True,
+                "players": players, "badge": badge, "replaceId": request.get("replaceId"),
+            })
+            change["entry"]["badge"] = badge
+            self.fixture.cup_links.add(key)
+            self.private.pop(key, None)
+            return {**self._draft(), **change}
+        team = checked_roster(HOUSES[key], players)
+        self.private[key] = (team, badge)
+        return self._draft()
+
+    def _start(self):
+        for key in self.fixture.cup_links:
+            self._check_link(key)
+        lineups = self._draft()["lineups"]
+        if any(slot["source"] == "missing" for slot in lineups):
+            raise ValueError("Replace the missing house before kickoff.")
+        self.cup = Tournament({slot["name"]: Team.from_dict(slot) for slot in lineups})
+        self.frozen = lineups
+        self.private.clear()
+        self.fixture.cup_locked = True
+        return self._summary()
 
     def _summary(self):
         # The single group remains available after current_round becomes None.
@@ -59,6 +177,7 @@ class HouseCupSession:
             schedule.append({"fixtureNumber": number, "team1": home, "team2": away, "score": score})
         return {
             "cupId": self.cup_id,
+            "lockedIds": sorted(self.fixture.cup_links),
             "schedule": schedule,
             "nextFixture": schedule[len(group.results)] if self.cup.next_fixture else None,
             "standings": [{"name": name, **group.standings[name]} for name in ranked_names(group.standings)],

@@ -1112,7 +1112,7 @@ async function checkSessionRoundTrip() {
 
 async function checkHouseCupWorker() {
   // Exercise the worker protocol directly until the Cups screen is available.
-  const worker = new Worker("../web/js/worker.js?v=8", { type: "module" });
+  const worker = new Worker("../web/js/worker.js?v=9", { type: "module" });
   function send(message) {
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => reject(new Error("House Cup worker timed out")), 95000);
@@ -1132,15 +1132,34 @@ async function checkHouseCupWorker() {
   try {
     await send({ type: "init" });
     const selection = { type: "select", ids: ["house:gryffindor", "house:slytherin"] };
+    const [home, away] = (await send(selection)).teams;
+    const badge = document.createElement("canvas").toDataURL("image/png");
+    home.players[0].name = "Saved captain";
+    await send({ type: "import-teams", teams: [{ ...home, badge }], collectionOnly: true });
+    const draft = await send({ type: "cup", action: "setup", mode: "mine", linkedIds: [home.catalogueId] });
+    const request = { type: "cup", cupId: draft.cupId };
+    const [linked, generated] = draft.lineups;
+    check(linked.source === "linked" && linked.badge === badge && linked.players[0].name === "Saved captain" &&
+          generated.source === "private", "Cup setup mixes a saved house and its PNG with fresh lineups");
+    linked.players[0].name = "Cup captain";
+    const shared = await send({ ...request, action: "edit", id: linked.id, players: linked.players, badge });
+    check(shared.entry.players[0].name === "Cup captain" && shared.teams[0].players[0].name === "Cup captain",
+          "A linked edit updates My Teams and Exhibition");
+    const lineup = { id: linked.id, players: home.players, badge: "country:KOR", save: true };
+    await send({ type: "save-lineup", lineup });
+    const updated = await send({ ...request, action: "status" });
+    check(updated.lineups[0].players[0].name === "Saved captain" && updated.lineups[0].badge === lineup.badge,
+          "Exhibition edits update the linked cup lineup and badge");
     const exhibition = await send(selection);
-    let cup = await send({ type: "cup", action: "start" });
+    let cup = await send({ ...request, action: "start" });
+    check(cup.lockedIds.length === 1 && cup.lockedIds[0] === linked.id,
+          "Only the linked house is locked outside the cup");
     check(cup.schedule.length === 6 && cup.standings.length === 4 &&
           cup.schedule.every(game => game.score === null), "House Cup opens with six unplayed fixtures");
     for (let fixtureNumber = 1; fixtureNumber <= 6; fixtureNumber++) {
-      const request = { type: "cup", cupId: cup.cupId, fixtureNumber };
-      cup = await send({ ...request, action: "simulate-next" });
+      cup = await send({ ...request, action: "simulate-next", fixtureNumber });
       const game = cup.schedule[fixtureNumber - 1];
-      const { recording } = await send({ ...request, action: "recording" });
+      const { recording } = await send({ ...request, action: "recording", fixtureNumber });
       check(game.team1 === recording.team1 && game.team2 === recording.team2 &&
             game.score.join() === recording.events.at(-1).score.join() &&
             cup.standings.reduce((sum, row) => sum + row.points, 0) === fixtureNumber,
@@ -1155,6 +1174,22 @@ async function checkHouseCupWorker() {
     const status = await send({ type: "cup", action: "status" });
     check(status.champion === cup.champion && JSON.stringify(status.schedule) === JSON.stringify(cup.schedule),
           "Playing an exhibition preserves the finished cup");
+    worker.postMessage({ type: "lock", value: false });
+    await send({ type: "save-lineup", lineup: { ...lineup, badge } });
+    const frozen = await send({ ...request, action: "lineups" });
+    check(!cup.lockedIds.length && frozen.lineups[0].badge === lineup.badge,
+          "Full time releases the shared team and preserves the cup badge");
+    await send({ ...request, action: "discard" });
+    const temporary = await send({ type: "cup", action: "setup", mode: "temporary" });
+    const local = { type: "cup", cupId: temporary.cupId };
+    const privatePlayers = temporary.lineups[0].players;
+    privatePlayers[0].name = "Private captain";
+    await send({ ...local, action: "edit", id: linked.id, players: privatePlayers, badge: away.catalogueId });
+    const independent = await send({ ...local, action: "start" });
+    const unchanged = await send(selection);
+    check(!independent.lockedIds.length && unchanged.teams[0].players[0].name === "Saved captain" &&
+          temporary.lineups.every(slot => slot.source === "private" && !slot.badge),
+          "Temporary cup edits stay separate from saved and selected houses");
   } finally {
     worker.terminate();
   }

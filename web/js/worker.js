@@ -1,4 +1,4 @@
-import { loadEngine } from "./engine.js?v=8";
+import { loadEngine } from "./engine.js?v=9";
 
 const runtimeURL = "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/";
 let engine;

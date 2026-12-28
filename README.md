@@ -282,8 +282,9 @@ and look for **All checks passed**.
   reload the embedded simulator. They import the unchanged file and play
   again. The test page simulates file dialogs and holds the export in memory.
   It leaves your own simulator tab and Downloads folder untouched. A separate
-  worker runs all six House Cup fixtures and checks the table, champion,
-  recordings and independence from Exhibition.
+  worker checks linked and temporary House Cup lineups, shared edits, badges
+  and locks. It runs all six fixtures and checks the table, champion and
+  recordings.
 
 Open the [badge gallery](http://127.0.0.1:8000/tests/badges.html) to inspect
 the four house emblems, the custom team shield and every country badge.

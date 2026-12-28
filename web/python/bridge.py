@@ -2,6 +2,7 @@
 
 import json
 import random
+import re
 import unicodedata
 from dataclasses import asdict
 from itertools import count
@@ -47,6 +48,9 @@ class MatchSetup:
         self._custom_ids = count(1)
         self.rosters = {}
         self.locked = False
+        self.house_badges = {}
+        self.cup_links = set()
+        self.cup_locked = False
         countries = [entry.id for entry in self.catalogue.values() if entry.kind == "country"]
         self.ids = random.sample(countries, 2)
         self.teams = tuple(random_roster(self.catalogue[key].name) for key in self.ids)
@@ -97,8 +101,22 @@ class MatchSetup:
         return known[key]
 
     def _check_unlocked(self, key):
+        if self.cup_locked and key in self.cup_links:
+            raise ValueError("This house is playing in the House Cup.")
         if self.locked and key in self.ids:
             raise ValueError("This team is playing. Finish the match first.")
+
+    def checked_badge(self, badge):
+        # The page decodes uploads and converts them to square PNGs.
+        if badge is None:
+            return None
+        if isinstance(badge, str):
+            entry = self.catalogue.get(badge)
+            if entry and entry.kind != "custom":
+                return badge
+            if len(badge) <= 300000 and re.fullmatch(r"data:image/png;base64,iVBORw0KGgo[A-Za-z0-9+/]+=*", badge):
+                return badge
+        raise ValueError("Choose a bundled badge or upload a PNG.")
 
     def _rename_target(self, entry, name):
         if entry.id not in self.rosters:
@@ -112,6 +130,9 @@ class MatchSetup:
 
     def _release(self, key):
         del self.rosters[key]
+        self.house_badges.pop(key, None)
+        # A later team with the same name must be explicitly linked again.
+        self.cup_links.discard(key)
         if self.catalogue[key].kind == "custom":
             del self.catalogue[key]
 
@@ -153,7 +174,7 @@ class MatchSetup:
         if self.locked and not collection:
             raise ValueError("Finish the match before changing teams.")
         known = {self._name_key(e.name): e for e in self.catalogue.values()}
-        entries, rosters = {}, {}
+        entries, rosters, badges = {}, {}, {}
         for item in data["teams"]:
             if not isinstance(item, dict):
                 raise ValueError("Every team needs a name.")
@@ -163,6 +184,8 @@ class MatchSetup:
                 raise ValueError("Duplicate team name.")
             entries[entry.id] = entry
             rosters[entry.id] = checked_roster(entry.name, item.get("players"))
+            if entry.kind == "house":
+                badges[entry.id] = self.checked_badge(item.get("badge"))
 
         ids = self.ids.copy() if collection else list(entries)[:2]
         if len(ids) == 1:
@@ -174,6 +197,7 @@ class MatchSetup:
                 raise ValueError("Choose two different teams.")
         self.catalogue.update(entries)
         self.rosters.update(rosters)
+        self.house_badges.update(badges)
         changed = not collection or bool(entries.keys() & set(ids))
         if changed:
             self._select(ids)
@@ -187,8 +211,10 @@ class MatchSetup:
         return json.dumps([p.skill for p in create_random_team("").players])
 
     def save_lineup_json(self, payload):
+        return json.dumps(self.save_lineup(json.loads(payload)))
+
+    def save_lineup(self, data):
         """Save one shared roster, or apply an edit only to the current temporary side."""
-        data = json.loads(payload)
         if not isinstance(data, dict) or "id" not in data:
             raise ValueError("Choose a team.")
         key = data["id"]
@@ -215,14 +241,16 @@ class MatchSetup:
             raise ValueError("Keep each position in its original slot.")
         released = key if entry.id != key else None
         if save or key in self.rosters:
+            if entry.kind == "house":
+                self.house_badges[entry.id] = self.checked_badge(data.get("badge"))
             if released:
                 self._release(key)
             self.catalogue[entry.id] = entry
             self.rosters[entry.id] = updated
         if active:
             self._replace_side(key, entry.id, updated)
-        return json.dumps({"entry": self._entry(entry), "releasedId": released,
-                           "teams": self._lineups() if active else None})
+        return {"entry": self._entry(entry), "releasedId": released,
+                "teams": self._lineups() if active else None}
 
 
 def simulate_match_json(teams):

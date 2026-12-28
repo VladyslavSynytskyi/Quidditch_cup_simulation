@@ -348,7 +348,7 @@ function createLineupEditor(send) {
       dialog.close();
       return;
     }
-    send({ type: "save-lineup", lineup: { id: entry.id, name, players, save, replaceId } });
+    send({ type: "save-lineup", lineup: { id: entry.id, name, players, badge, save, replaceId } });
   }
   function showError() {
     error.textContent = "Could not update the lineup. Check the names and skills and try again.";

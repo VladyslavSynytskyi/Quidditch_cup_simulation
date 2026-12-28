@@ -277,7 +277,10 @@ function createTeamFiles(send) {
     error.hidden = true;
     pendingImport = collectionOnly && conflict.value === "keep" ? selected.filter(t => !t.existing?.players) : selected;
     if (!pendingImport.length) return showError("All these teams are already saved. Choose Replace existing to update them.");
-    send({ type: "import-teams", teams: pendingImport.map(({ name, players }) => ({ name, players })), side, collectionOnly });
+    // Only the four house badges need to cross into Python for cup snapshots.
+    const rosters = pendingImport.map(({ name, players, badge, existing }) =>
+      ({ name, players, badge: existing?.kind === "house" ? badge : undefined }));
+    send({ type: "import-teams", teams: rosters, side, collectionOnly });
   });
 
   function accept(entries) {

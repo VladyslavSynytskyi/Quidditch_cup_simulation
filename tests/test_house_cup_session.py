@@ -4,21 +4,209 @@ import unittest
 from itertools import combinations
 
 from engine.catalogue import HOUSE_NAMES
+from web.python.bridge import MatchSetup, random_roster
 from web.python.house_cup import HouseCupSession
+
+
+IDS = ["house:" + name.lower() for name in HOUSE_NAMES]
 
 
 class HouseCupSessionTests(unittest.TestCase):
     def setUp(self):
+        self.addCleanup(random.setstate, random.getstate())
+        self.fixture = MatchSetup()
         state = random.getstate()
-        self.addCleanup(random.setstate, state)
-        self.session = HouseCupSession()
+        self.session = HouseCupSession(self.fixture)
         self.assertEqual(random.getstate(), state)
 
     def command(self, action, **fields):
         return json.loads(self.session.command_json(json.dumps(dict(action=action, **fields))))
 
+    def start_temporary(self):
+        draft = self.command("setup", mode="temporary")
+        return self.command("start", cupId=draft["cupId"])
+
+    def save_houses(self, count=4):
+        teams = [dict(random_roster(name).to_dict(), badge="country:DNK") for name in HOUSE_NAMES[:count]]
+        for team in teams:
+            team["players"][0]["name"] = "Captain"
+        self.fixture.import_teams_json(json.dumps({"teams": teams, "collectionOnly": True}))
+        return teams
+
+    def test_no_saved_houses_can_start_private_then_save_one(self):
+        draft = self.command("setup", mode="mine")
+        self.assertEqual([slot["source"] for slot in draft["lineups"]], ["private"] * 4)
+        self.assertFalse(self.fixture.rosters)
+        slot = draft["lineups"][0]
+        slot["players"][0].update(name="First", skill=10)
+        change = self.command("edit", cupId=draft["cupId"], id=slot["id"], players=slot["players"],
+                              save=True, badge="country:KOR")
+        self.assertIsNone(change["teams"])
+        self.assertEqual(change["entry"]["badge"], "country:KOR")
+        self.assertEqual(change["lineups"][0]["source"], "linked")
+        self.assertEqual(list(self.fixture.rosters), [slot["id"]])
+        self.command("discard", cupId=draft["cupId"])
+        self.assertEqual(self.fixture.rosters[slot["id"]].players[0].name, "First")
+        self.assertFalse(self.fixture.cup_links)
+
+    def test_partial_reuse_syncs_edits_in_both_directions_and_confirms_replacement(self):
+        teams = self.save_houses(2)
+        self.fixture.select_json(json.dumps(IDS[:2]))
+        draft = self.command("setup", mode="mine", linkedIds=IDS[:1])
+        cup_id = draft["cupId"]
+        first, second = draft["lineups"][:2]
+        self.assertEqual(first["players"], teams[0]["players"])
+        self.assertEqual(first["badge"], "country:DNK")
+        self.assertEqual(second["players"][0]["name"], "Chaser 1")
+        self.assertIsNone(second["badge"])
+        first["players"][0]["name"] = "Cup edit"
+        changed = self.command("edit", cupId=cup_id, id=IDS[0], players=first["players"], badge=IDS[3])
+        self.assertEqual(changed["teams"][0]["players"], first["players"])
+        self.assertIs(self.fixture.teams[0], self.fixture.rosters[IDS[0]])
+        first["players"][0]["name"] = "Exhibition edit"
+        self.fixture.save_lineup_json(json.dumps(dict(id=IDS[0], players=first["players"], badge=IDS[2])))
+        current = self.command("status")["lineups"][0]
+        self.assertEqual(current["players"], first["players"])
+        self.assertEqual(current["badge"], IDS[2])
+        self.save_houses(1)
+        self.assertEqual(self.command("status")["lineups"][0]["players"][0]["name"], "Captain")
+
+        payload = dict(cupId=cup_id, id=IDS[1], players=second["players"], save=True)
+        before = self.fixture.setup_json()
+        for invalid in (None, IDS[0]):
+            with self.assertRaises(ValueError):
+                self.command("edit", **payload, replaceId=invalid)
+            self.assertEqual(self.fixture.setup_json(), before)
+            self.assertEqual(self.command("status")["lineups"][1], second)
+        saved = self.command("edit", **payload, replaceId=IDS[1])
+        self.assertEqual(saved["lineups"][1]["source"], "linked")
+        self.assertIsNone(saved["lineups"][1]["badge"])
+        self.assertEqual(saved["teams"][1]["players"], second["players"])
+        self.assertEqual(self.command("start", cupId=cup_id)["lockedIds"], sorted(IDS[:2]))
+
+    def test_temporary_teams_never_touch_matching_saved_or_exhibition_teams(self):
+        teams = self.save_houses(1)
+        self.fixture.select_json(json.dumps(IDS[:2]))
+        self.fixture.teams[1].players[0].name = "Exhibition only"
+        self.fixture.locked = True
+        before = self.fixture.setup_json()
+        draft = self.command("setup", mode="temporary")
+        self.assertTrue(all(slot["players"][0]["name"] == "Chaser 1" for slot in draft["lineups"]))
+        cup_id = draft["cupId"]
+        players = draft["lineups"][0]["players"]
+        players[0]["name"] = "Private"
+        payload = dict(cupId=cup_id, id=IDS[0], players=players, badge=IDS[2])
+        changed = self.command("edit", **payload)
+        with self.assertRaises(ValueError):
+            self.command("edit", **payload, save=True, replaceId=IDS[0])
+        with self.assertRaises(ValueError):
+            self.command("choose", cupId=cup_id, id=IDS[0], source="linked")
+        self.assertEqual(self.fixture.setup_json(), before)
+        self.assertFalse(self.command("start", cupId=cup_id)["lockedIds"])
+        self.fixture.locked = False
+        self.fixture.remove_team_json(json.dumps(dict(id=IDS[0])))
+        self.fixture.import_teams_json(json.dumps(dict(collectionOnly=True, teams=teams)))
+        self.assertEqual(self.command("lineups", cupId=cup_id), changed)
+        self.assertEqual(self.session.cup.teams[HOUSE_NAMES[0]].players[0].name, "Private")
+        with self.assertRaises(ValueError):
+            self.command("edit", **payload)
+        self.command("discard", cupId=cup_id, confirmed=True)
+        self.assertEqual(self.command("setup", mode="temporary")["lineups"][0]["players"][0]["name"], "Chaser 1")
+
+    def test_deleted_or_renamed_links_require_a_new_choice_even_after_reimport(self):
+        teams = self.save_houses(2)
+        cup_id = self.command("setup", mode="mine", linkedIds=IDS[:2])["cupId"]
+        self.fixture.remove_team_json(json.dumps(dict(id=IDS[0])))
+        self.fixture.save_lineup_json(json.dumps(dict(id=IDS[1], name="New club", players=teams[1]["players"])))
+        self.save_houses(2)
+        for slot in self.command("status")["lineups"][:2]:
+            self.assertEqual(slot["source"], "missing")
+            self.assertIsNone(slot["players"])
+        with self.assertRaises(ValueError):
+            self.command("start", cupId=cup_id)
+        self.command("choose", cupId=cup_id, id=IDS[0], source="private")
+        self.command("choose", cupId=cup_id, id=IDS[1], source="linked")
+        self.assertEqual(self.command("start", cupId=cup_id)["lockedIds"], [IDS[1]])
+
+    def test_full_reuse_locks_every_write_until_final_and_preserves_original_lineups(self):
+        teams = self.save_houses()
+        state = random.getstate()
+        draft = self.command("setup", mode="mine", linkedIds=IDS[::-1])
+        cup_id = draft["cupId"]
+        self.assertEqual([slot["id"] for slot in draft["lineups"]], IDS)
+        self.command("start", cupId=cup_id)
+        self.assertEqual(random.getstate(), state)
+        self.fixture.select_json(json.dumps(IDS[:2]))
+        self.fixture.locked = True
+        self.fixture.locked = False
+        club = dict(teams[0], name="Other club")
+        for i, key in enumerate(IDS):
+            with self.assertRaises(ValueError):
+                self.fixture.draft_json(key)
+            with self.assertRaises(ValueError):
+                self.fixture.remove_team_json(json.dumps(dict(id=key)))
+            for fields in (dict(id=key), dict(id=key, name="New club"), dict(id=None, replaceId=key)):
+                with self.assertRaises(ValueError):
+                    self.fixture.save_lineup_json(json.dumps(dict(teams[i], save=True, **fields)))
+            with self.assertRaises(ValueError):
+                self.fixture.import_teams_json(json.dumps(dict(collectionOnly=True, teams=[club, teams[i]])))
+            self.assertFalse(any(e.name == club["name"] for e in self.fixture.catalogue.values()))
+        self.fixture.import_teams_json(json.dumps(dict(collectionOnly=True, teams=[club])))
+        self.assertEqual(len(self.fixture.rosters), 5)
+        for number in range(1, 7):
+            self.assertEqual(self.command("status")["lockedIds"], sorted(IDS))
+            self.command("simulate-next", cupId=cup_id, fixtureNumber=number)
+        self.assertEqual(self.command("status")["lockedIds"], [])
+        self.fixture.remove_team_json(json.dumps(dict(id=IDS[0])))
+        self.assertEqual(self.command("lineups", cupId=cup_id), draft)
+        with self.assertRaises(ValueError):
+            self.command("choose", cupId=cup_id, id=IDS[0], source="private")
+
+    def test_exhibition_lock_survives_abandonment_and_blocks_linked_changes(self):
+        teams = self.save_houses(1)
+        self.fixture.select_json(json.dumps(IDS[:2]))
+        self.fixture.locked = True
+        with self.assertRaises(ValueError):
+            self.command("setup", mode="mine", linkedIds=IDS[:1])
+        self.fixture.locked = False
+        draft = self.command("setup", mode="mine", linkedIds=IDS[:1])
+        cup_id = draft["cupId"]
+        self.fixture.locked = True
+        with self.assertRaises(ValueError):
+            self.command("edit", cupId=cup_id, id=IDS[0], players=teams[0]["players"])
+        with self.assertRaises(ValueError):
+            self.command("start", cupId=cup_id)
+        self.fixture.locked = False
+        self.command("start", cupId=cup_id)
+        with self.assertRaises(ValueError):
+            self.command("discard", cupId=cup_id)
+        self.assertEqual(self.command("status")["lockedIds"], IDS[:1])
+        self.fixture.locked = True
+        self.command("discard", cupId=cup_id, confirmed=True)
+        with self.assertRaises(ValueError):
+            self.fixture.remove_team_json(json.dumps(dict(id=IDS[0])))
+        self.fixture.locked = False
+        self.fixture.remove_team_json(json.dumps(dict(id=IDS[0])))
+
+    def test_invalid_setup_and_edits_do_not_mutate_state(self):
+        self.save_houses(1)
+        state = random.getstate()
+        for mode, links in (("bad", []), ("temporary", IDS[:1]), ("mine", [IDS[0]] * 2),
+                            ("mine", IDS), ("mine", ["country:DNK"]), ("mine", None)):
+            with self.assertRaises(ValueError):
+                self.command("setup", mode=mode, linkedIds=links)
+        self.assertEqual(random.getstate(), state)
+        draft = self.command("setup", mode="mine")
+        slot = draft["lineups"][0]
+        for fields in (dict(players=[]), dict(badge="bad"), dict(id="country:DNK"), dict(cupId=0)):
+            payload = dict(cupId=draft["cupId"], id=slot["id"], players=slot["players"])
+            payload.update(fields)
+            with self.assertRaises(ValueError):
+                self.command("edit", **payload)
+            self.assertEqual(self.command("status"), draft)
+
     def test_schedule_and_recordings_through_full_time(self):
-        cup = self.command("start")
+        cup = self.start_temporary()
         pairs = [frozenset((f["team1"], f["team2"])) for f in cup["schedule"]]
         self.assertCountEqual(pairs, map(frozenset, combinations(HOUSE_NAMES, 2)))
         self.assertEqual([row["name"] for row in cup["standings"]], list(HOUSE_NAMES))
@@ -48,7 +236,8 @@ class HouseCupSessionTests(unittest.TestCase):
         self.assertEqual(self.command("status"), cup)
         self.assertEqual(random.getstate(), state)
 
-        new_cup = self.command("start")
+        self.command("discard", cupId=cup["cupId"])
+        new_cup = self.start_temporary()
         self.assertNotEqual(cup["cupId"], new_cup["cupId"])
         for action in ("simulate-next", "recording"):
             with self.assertRaises(ValueError):
@@ -58,7 +247,7 @@ class HouseCupSessionTests(unittest.TestCase):
     def test_invalid_commands_and_duplicate_advances_leave_cup_and_rng_untouched(self):
         with self.assertRaises(ValueError):
             self.command("status")
-        cup_id = self.command("start")["cupId"]
+        cup_id = self.start_temporary()["cupId"]
         state = random.getstate()
         for fields in ({"cupId": True, "fixtureNumber": 1}, {"fixtureNumber": 1},
                        {"cupId": cup_id}, {"cupId": cup_id, "fixtureNumber": True}):

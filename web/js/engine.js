@@ -26,7 +26,7 @@ import json
 from web.python.bridge import MatchSetup, random_roster, simulate_match_json
 from web.python.house_cup import HouseCupSession
 fixture = MatchSetup()
-house_cup = HouseCupSession()
+house_cup = HouseCupSession(fixture)
 fixture.setup_json()
 `);
   return {

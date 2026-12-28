@@ -87,10 +87,12 @@ class WebPackageTests(unittest.TestCase):
 import json, random, sys
 sys.path.insert(0, ".")
 from web.python.house_cup import HouseCupSession
+from web.python.bridge import MatchSetup
 
+session = HouseCupSession(MatchSetup())
 random.seed(123)
-session = HouseCupSession()
-cup = json.loads(session.command_json('{"action": "start"}'))
+draft = json.loads(session.command_json('{"action": "setup", "mode": "temporary"}'))
+cup = json.loads(session.command_json(json.dumps(dict(action="start", cupId=draft["cupId"]))))
 while cup["nextFixture"]:
     request = {"cupId": cup["cupId"], "fixtureNumber": cup["nextFixture"]["fixtureNumber"]}
     cup = json.loads(session.command_json(json.dumps(dict(request, action="simulate-next"))))
