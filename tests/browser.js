@@ -1866,7 +1866,9 @@ function checkFinalGroups(count, places) {
     const records = new Map();
     for (const game of games) {
       const score = game.querySelector("strong").textContent.split(" – ").map(Number);
-      if (score.length !== 2 || !score.every(Number.isFinite)) throw new Error("Incomplete score in Group " + group);
+      if (score.length !== 2 || !score.every(Number.isFinite) || !game.querySelector(".cup-replay")) {
+        throw new Error("Missing score or replay in Group " + group);
+      }
       game.querySelectorAll(".cup-house").forEach((team, side) => {
         const name = team.textContent;
         const record = records.get(name) || { wins: 0, draws: 0, losses: 0, diff: 0 };
@@ -1903,7 +1905,7 @@ function checkCompletedBracket(qualifiers) {
         const teams = [...card.querySelectorAll(".cup-house")].map(label => label.textContent);
         const scores = [...card.querySelectorAll(".bracket-score")].map(score => Number(score.textContent));
         const winner = card.querySelector(".winner .cup-house")?.textContent;
-        if (teams.length !== 2 || scores.length !== 2 || !teams.includes(winner) ||
+        if (teams.length !== 2 || scores.length !== 2 || !card.querySelector(".cup-replay") || !teams.includes(winner) ||
             scores[teams.indexOf(winner)] < Math.max(...scores)) throw new Error("Invalid knockout winner");
         if (scores[0] === scores[1] && !card.textContent.includes("Snitch")) throw new Error("Missing tie-break");
         names.push(...teams);
@@ -1927,9 +1929,27 @@ function checkCompletedBracket(qualifiers) {
 }
 
 async function checkWorldCupSetup() {
+  const timed = { team1: "Peru", team2: "Ghana", team1_score: 150, team2_score: 150, snitch_catcher: null };
+  const tied = { ...timed, snitch_catcher: "Ghana" };
+  const outcome = (result, stage) => app.contentWindow.matchOutcome(result, new Map(), stage);
+  check(outcome(timed) === "Draw · Time expired" && outcome({ ...timed, team1_score: 160 }) === "Peru wins · Time expired",
+        "A timed Canon group game can end in a draw or a win without a catch");
+  check(outcome(tied).startsWith("Draw") && outcome(tied, "knockout").includes("Ghana advances") &&
+        outcome(tied, "final").includes("Ghana wins the World Cup"), "The Snitch decides tied knockouts only");
   const button = id => get(id).click();
   const option = (name, value) => find('#world-setup [name="' + name + '"][value="' + value + '"]')[0].click();
   const rows = () => [...find("#world-groups .world-country")];
+  const game = id => get("world-game-" + id);
+  const matchReport = () => ["score", "outcome", "events", "stats", "rosters", "factors"]
+    .map(id => game(id).textContent).join("\n");
+  const startReplay = async origin => {
+    origin.click();
+    await waitFor(() => !get("world-viewer").hidden, "World Cup replay");
+    game("pause").click();
+    check(get("world-progress").hidden && get("world-banner").hidden && !get("world-exit-replay").hidden &&
+          game("score").textContent === "0 – 0" && !find("#world-game-events .event").length,
+          "Replay hides the original score, table, bracket and champion");
+  };
   const send = async id => {
     button(id);
     await waitFor(() => !get("cups-view").inert, id);
@@ -1991,6 +2011,7 @@ async function checkWorldCupSetup() {
   button("show-house");
   check(get("cup-lineups").textContent === houses, "The House Cup draft survives a World Cup draw");
   await send("start-cup");
+  const houseSchedule = get("cup-schedule").textContent;
   button("show-world");
   check(rows()[60].textContent.includes("Temporary captain") && get("world-filter").value === "16" && rows()[60].open,
         "Cancelled redraw and switching cups preserve private edits and the selected group");
@@ -2047,7 +2068,28 @@ async function checkWorldCupSetup() {
   button("world-next-group");
   check(get("world-group").value === "2" && !next() && !get("world-current").hidden &&
         get("world-matchup").textContent === opener, "Browsing a future group keeps the next match unchanged");
-  await send("world-next");
+  await send("world-watch");
+  check(get("world-watch-title").textContent.includes("Group 1") && game("score").textContent === "0 – 0" &&
+        get("world-count").textContent === "0 of 27 played" && get("world-progress").hidden &&
+        get("world-banner").hidden && get("world-exit-replay").hidden && find("#world-game-rosters .player").length === 14,
+        "Watch next opens the scheduled group game with both lineups and no early result");
+  button("show-house");
+  check(!get("cup-dashboard").hidden && get("cup-schedule").textContent === houseSchedule &&
+        game("phase").textContent.startsWith("Paused"),
+        "Switching tournaments pauses the World Cup and preserves the House Cup schedule");
+  button("show-world");
+  game("pause").click();
+  await navigate("teams");
+  check(saved().disabled && game("phase").textContent.startsWith("Paused"), "Leaving Cups pauses playback and keeps country locks");
+  await navigate("cups");
+  check(get("cups-view").getAttribute("aria-labelledby") === "world-watch-title", "Returning to the viewer restores its heading");
+  await fit(320);
+  await fit(1280);
+  await send("world-game-skip");
+  const openingReport = matchReport();
+  check(!get("world-back").disabled && get("world-progress").hidden && game("phase").textContent.startsWith("Full time") &&
+        app.contentDocument.activeElement === get("world-back"), "Full time keeps the report open until Back to cup");
+  button("world-back");
   check(get("world-count").textContent === "1 of 27 played" && get("world-group").value === "1" &&
         next() === get("world-schedule").children[1] && totals(2) === 2 && totals(6) === 0 &&
         find("#world-standings .provisional").length === 1 && !find("#world-standings .qualified").length,
@@ -2068,6 +2110,14 @@ async function checkWorldCupSetup() {
         get("world-stage").textContent.includes("Group 2") && find("#world-standings .qualified").length === 1 &&
         !next() && get("world-ties").getAttribute("aria-pressed") === "true",
         "Finishing a group leaves its confirmed winner visible and stops before the next group");
+  const firstReplay = find("#world-schedule .cup-replay")[0];
+  await startReplay(firstReplay);
+  button("world-game-skip");
+  check(matchReport() === openingReport, "The original World Cup report and kickoff lineups replay exactly");
+  await send("world-back");
+  check(app.contentDocument.activeElement === firstReplay && get("world-group").value === "1" &&
+        get("world-ties").getAttribute("aria-pressed") === "true" && get("world-count").textContent === "6 of 27 played",
+        "A replay returns to its original group, tie-break tab and fixture without advancing");
   button("world-current");
   button("world-record");
   check(get("world-group").value === "2" && totals(2) === 0 && next() &&
@@ -2137,7 +2187,11 @@ async function checkWorldCupSetup() {
   check([...find(".bracket-column")].filter(col => col.clientWidth).length === 1,
         "A phone shows the selected knockout round");
   await fit(1280);
-  await send("world-next");
+  await send("world-watch");
+  check(!find(".bracket-game .cup-replay").length && !find(".bracket-score").length &&
+        get("world-watch-title").textContent.includes("Round of 32"), "Watching a knockout leaves the next pairing undecided");
+  await send("world-game-skip");
+  button("world-back");
   const winner = find(".bracket-game .winner .cup-house")[0].textContent;
   check(find('[data-fixture="113"] .cup-house')[0].textContent === winner &&
         find('[data-fixture="113"] .bracket-placeholder').length === 1 &&
@@ -2158,8 +2212,33 @@ async function checkWorldCupSetup() {
   }
   check(get("world-round").hidden && get("world-finish").hidden && get("world-next").textContent === "Simulate final",
         "The final has a single simulation control");
-  await send("world-next");
+  await send("world-watch");
+  check(get("world-watch-title").textContent.includes("Final") && get("world-new").hidden &&
+        !get("world-live").classList.contains("champion"), "The champion stays hidden until the watched final ends");
+  await send("world-game-skip");
+  const finalReport = matchReport();
+  button("world-back");
+  check(get("world-watch").hidden && app.contentDocument.activeElement === get("world-stage"),
+        "Returning from the final focuses the champion");
   checkCompletedBracket(qualifiers);
+  const finalReplay = find(".bracket-final .cup-replay")[0];
+  await startReplay(finalReplay);
+  button("world-game-skip");
+  check(matchReport() === finalReport, "Replaying the final preserves the full report");
+  await send("world-back");
+  check(app.contentDocument.activeElement === finalReplay, "Back to cup returns to the final card");
+  find("#bracket-rounds button")[0].click();
+  button("bracket-next");
+  const earlier = find('[data-fixture="101"] .cup-replay')[0];
+  await startReplay(earlier);
+  await send("world-exit-replay");
+  check(app.contentDocument.activeElement === earlier && get("bracket-range").textContent === "Page 2 of 4" &&
+        get("world-count").textContent === "127 of 127 played", "Leaving a replay early restores the original bracket page and card");
+  await startReplay(find('[data-fixture="115"] .cup-replay')[0]);
+  await fit(375);
+  await send("world-exit-replay");
+  check(app.contentDocument.activeElement === find('.selected [data-fixture="115"] .cup-replay')[0],
+        "Narrowing the screen during a replay brings the original knockout round into view on return");
   await fit(320);
   await fit(768);
   await fit(1280);

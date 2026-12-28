@@ -9,7 +9,7 @@ function cupCrest(slot) {
   return badge;
 }
 
-function createCupView(send, edit, getFixture) {
+function createCupView(send, edit, getFixture, pauseWorld) {
   const get = id => document.getElementById(id);
   const setup = get("cup-setup");
   const review = get("cup-review");
@@ -22,7 +22,9 @@ function createCupView(send, edit, getFixture) {
   const finish = get("finish-cup");
   const newCup = get("new-cup");
   const viewer = get("cup-viewer");
-  const player = createCupPlayer(finishWatched);
+  const player = createCupPlayer(finishWatched, {
+    viewer, prefix: "cup-game-", titleId: "watch-title", backId: "back-to-cup",
+  });
   const back = get("back-to-cup");
   const exitReplay = get("exit-replay");
   const choices = new Map();
@@ -35,11 +37,13 @@ function createCupView(send, edit, getFixture) {
 
   function showFormat(world) {
     if (world) player.pause();
+    else pauseWorld();
     get("show-house").setAttribute("aria-pressed", String(!world));
     get("show-world").setAttribute("aria-pressed", String(world));
     get("house-view").hidden = world;
     get("world-view").hidden = !world;
-    get("cups-view").setAttribute("aria-labelledby", world ? "world-title" : viewer.hidden ? "cup-title" : "watch-title");
+    const worldTitle = get("world-viewer").hidden ? "world-title" : "world-watch-title";
+    get("cups-view").setAttribute("aria-labelledby", world ? worldTitle : viewer.hidden ? "cup-title" : "watch-title");
   }
   get("show-house").onclick = () => showFormat(false);
   get("show-world").onclick = () => showFormat(true);
@@ -199,17 +203,6 @@ function createCupView(send, edit, getFixture) {
     get("cup-standings").replaceChildren(...rows);
   }
 
-  function replayControl(game) {
-    const button = element("button", "cup-replay");
-    const icon = element("span", "", "↻");
-    icon.setAttribute("aria-hidden", "true");
-    button.append(icon, element("span", "replay-label", "Replay"));
-    button.title = "Replay " + game.team1 + " vs " + game.team2;
-    button.setAttribute("aria-label", button.title);
-    button.onclick = () => request("replay", { fixtureNumber: game.fixtureNumber });
-    return button;
-  }
-
   function renderDashboard() {
     const { nextFixture: next, schedule, champion, lockedIds } = cup;
     const matchup = get("cup-matchup");
@@ -246,7 +239,7 @@ function createCupView(send, edit, getFixture) {
       const score = game.score ? game.score.join(" – ") : current ? "Next" : "vs";
       row.append(element("span", "cup-number", game.fixtureNumber), houseLabel(game.team1),
         element("span", "cup-score", score), houseLabel(game.team2));
-      if (game.score) row.append(replayControl(game));
+      if (game.score) row.append(cupReplayButton(game, fixtureNumber => request("replay", { fixtureNumber })));
       return row;
     });
     get("cup-schedule").replaceChildren(...fixtures);

@@ -10,7 +10,15 @@ function createWorldCupView(send, edit) {
   const groupSelect = get("world-group");
   const ties = get("world-ties");
   const confirmation = get("world-confirm");
-  const bracket = createWorldBracket(participant);
+  const bracket = createWorldBracket(participant, replay);
+  const watch = get("world-watch");
+  const viewer = get("world-viewer");
+  const player = createCupPlayer(finishWatched, {
+    viewer, prefix: "world-game-", titleId: "world-watch-title", backId: "world-back",
+  });
+  const back = get("world-back");
+  const exitReplay = get("world-exit-replay");
+  let replayOrigin;
   let draft, cup, pending, focusId;
   let rounds = [];
   let countries = new Map();
@@ -18,6 +26,7 @@ function createWorldCupView(send, edit) {
 
   function request(action, fields = {}) {
     if (get("cups-view").inert) return;
+    if (!viewer.hidden && action !== "finish-watched" && action !== "end-replay") return;
     get("world-error").hidden = true;
     send({ type: "world-cup", action, cupId: draft?.cupId ?? cup?.cupId, ...fields });
   }
@@ -236,6 +245,7 @@ function createWorldCupView(send, edit) {
       if (next) row.setAttribute("aria-current", "step");
       const score = game.score ? game.score.join(" – ") : next ? "Next" : "vs";
       row.append(participant(game.team1), element("strong", "", score), participant(game.team2));
+      if (game.score) row.append(cupReplayButton(game, replay));
       if (game.score && !game.catcher) row.append(element("small", "", "Time limit · " + game.duration + " min"));
       return row;
     });
@@ -296,7 +306,8 @@ function createWorldCupView(send, edit) {
     get("world-record-summary").hidden = !!next;
     get("world-record-summary").textContent = next ? "" : championRecord();
     get("world-new").hidden = !!next;
-    get("world-next").hidden = !next;
+    watch.hidden = get("world-next").hidden = !next;
+    watch.querySelector("b").textContent = next && round.fixtures.length === 1 ? "Watch final" : "Watch next";
     get("world-next").textContent = next && round.fixtures.length === 1 ? "Simulate final" : "Simulate next";
     get("world-round").hidden = !next || (!inGroups && round.fixtures.length === 1);
     get("world-round").textContent = inGroups ? "Finish group " + cup.currentRound : "Finish round";
@@ -318,7 +329,67 @@ function createWorldCupView(send, edit) {
     bracket.update(cup);
   }
 
+  function replay(fixtureNumber, button) {
+    if (!viewer.hidden || get("cups-view").inert) return;
+    // Keep the actual row or card, including the visitor's group, tab and bracket page.
+    replayOrigin = { fixtureNumber, button };
+    request("replay", { fixtureNumber });
+  }
+
+  function showMatch({ action, recording, fixtureNumber }, visible) {
+    const replaying = action === "replay";
+    const round = cup.rounds.find(r => r.fixtures.some(game => game.fixtureNumber === fixtureNumber));
+    const final = round.fixtures.length === 1;
+    const stage = final ? "Final" : round.title;
+    const title = get("world-watch-title");
+    title.textContent = (replaying ? "Replay" : "World Cup") + " · " + stage + " · Match " + fixtureNumber;
+    get("world-banner").hidden = progress.hidden = true;
+    viewer.hidden = false;
+    exitReplay.hidden = !replaying;
+    back.disabled = true;
+    back.textContent = "Back to cup";
+    if (!get("world-view").hidden) get("cups-view").setAttribute("aria-labelledby", title.id);
+    const teams = [frozen.get(recording.team1), frozen.get(recording.team2)];
+    player.prepare(teams, teams);
+    player.play(recording, replaying, round.standings ? null : final ? "final" : "knockout");
+    if (visible) window.scrollTo(0, 0);
+    else player.pause();
+  }
+
+  function allowReturn() {
+    back.disabled = false;
+    exitReplay.hidden = true;
+    if (!get("cups-view").hidden && !get("world-view").hidden) back.focus({ preventScroll: true });
+  }
+
+  function finishWatched() {
+    if (replayOrigin) return allowReturn();
+    back.disabled = true;
+    request("finish-watched", { fixtureNumber: cup.nextFixture.fixtureNumber });
+  }
+
+  function hideMatch() {
+    player.stop();
+    viewer.hidden = exitReplay.hidden = true;
+    get("world-banner").hidden = progress.hidden = false;
+    get("world-watch-title").textContent = "";
+    if (!get("world-view").hidden) get("cups-view").setAttribute("aria-labelledby", "world-title");
+    replayOrigin = null;
+  }
+
+  back.onclick = exitReplay.onclick = () => {
+    if (replayOrigin) {
+      player.pause();
+      return request("end-replay", { fixtureNumber: replayOrigin.fixtureNumber });
+    }
+    if (!get("world-error").hidden) return finishWatched();
+    hideMatch();
+    window.scrollTo(0, 0);
+    (cup.nextFixture ? watch : get("world-stage")).focus({ preventScroll: true });
+  };
+
   function reset() {
+    hideMatch();
     draft = cup = focusId = null;
     rounds = [];
     groupSelect.replaceChildren();
@@ -340,6 +411,13 @@ function createWorldCupView(send, edit) {
 
   function accept(data, catalogue) {
     const visible = !get("cups-view").hidden && !get("world-view").hidden;
+    if (data.action === "watch-next" || data.action === "replay") return showMatch(data, visible);
+    if (data.action === "end-replay") {
+      const { button, fixtureNumber } = replayOrigin;
+      hideMatch();
+      if (visible) bracket.focusReplay(button, fixtureNumber);
+      return;
+    }
     if (data.action === "discard") {
       reset();
       setTeams(catalogue);
@@ -382,6 +460,7 @@ function createWorldCupView(send, edit) {
       get("world-format").hidden = true;
     }
     renderProgress(viewed);
+    if (data.action === "finish-watched") return allowReturn();
     if (visible && (data.action === "start" || !cup.nextFixture)) {
       window.scrollTo(0, 0);
       get("world-stage").focus({ preventScroll: true });
@@ -394,6 +473,9 @@ function createWorldCupView(send, edit) {
   get("change-world").onclick = () => confirmAction("Change setup?", discardNote, "Discard draw", "discard");
   get("redraw-world").onclick = () => confirmAction("Draw new groups?", "All countries will be drawn again. " + discardNote, "Redraw groups", "redraw");
   get("start-world").onclick = () => request("start");
+  watch.onclick = () => {
+    if (cup?.nextFixture && viewer.hidden) request("watch-next", { fixtureNumber: cup.nextFixture.fixtureNumber });
+  };
   get("world-next").onclick = event => {
     if (event.detail <= 1 && cup?.nextFixture) request("simulate-next", { fixtureNumber: cup.nextFixture.fixtureNumber });
   };
@@ -427,11 +509,18 @@ function createWorldCupView(send, edit) {
     cup.nextFixture ? "Abandon cup" : "New cup", "discard");
 
   return {
-    reset, setTeams, accept,
-    showError() {
+    reset, setTeams, accept, pause: player.pause, stop: player.stop,
+    showError(action) {
       const error = get("world-error");
       error.hidden = false;
-      error.textContent = "Could not update the World Cup. Check your lineup choices and try again.";
+      if (action === "replay") replayOrigin = null;
+      if (action === "finish-watched") {
+        error.textContent = "Could not record full time. Retry to update the World Cup.";
+        back.textContent = "Retry full time";
+        back.disabled = false;
+      } else {
+        error.textContent = "Could not update the World Cup. Check the current fixture or lineup and try again.";
+      }
       error.scrollIntoView({ block: "center" });
     },
   };

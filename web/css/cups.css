@@ -165,8 +165,8 @@ label.house-choice { cursor: pointer; color: #145748; font-weight: 600; }
 #cup-matchup .cup-house:only-child { font-size: clamp(2.4rem, 5vw, 3.7rem); width: auto; flex-direction: row; }
 #champion-record { color: #fff3d4; margin: -.25rem 0 1.15rem; }
 #cup-table .champion { background: #fbf0ce; box-shadow: inset 4px 0 #d9aa53; }
-#cup-viewer { position: relative; }
-#exit-replay {
+.cup-viewer { position: relative; }
+.exit-replay {
   position: absolute;
   left: max(10%, (100% - 920px) / 2);
   top: .55rem;
@@ -175,7 +175,7 @@ label.house-choice { cursor: pointer; color: #145748; font-weight: 600; }
   font-size: .9rem;
   padding: .6rem;
 }
-#exit-replay:hover { background: #154e48; }
+.exit-replay:hover { background: #154e48; }
 .watch-title {
   padding-top: 1.1rem;
   font: 600 .8rem system-ui, sans-serif;
@@ -183,10 +183,10 @@ label.house-choice { cursor: pointer; color: #145748; font-weight: 600; }
   text-transform: uppercase;
   letter-spacing: .16em;
 }
-#cup-viewer .fixture { padding-top: 1rem; min-height: 285px; }
-#cup-viewer .content { padding-bottom: 0; }
-#cup-viewer .match-outcome { overflow-wrap: anywhere; }
-#cup-viewer .roster .card-heading { display: flex; }
+.cup-viewer .fixture { padding-top: 1rem; min-height: 285px; }
+.cup-viewer .content { padding-bottom: 0; }
+.cup-viewer .match-outcome { overflow-wrap: anywhere; }
+.cup-viewer .roster .card-heading { display: flex; }
 #cup-last { margin: .85rem 0 0; color: #fff3d4; font-size: .9rem; }
 .cup-columns { display: grid; grid-template-columns: 1.1fr 1fr; gap: 1.2rem; }
 .cup-columns h2 { font-size: 1.45rem; }
@@ -260,8 +260,10 @@ label.house-choice { cursor: pointer; color: #145748; font-weight: 600; }
   .house-source { margin-top: -.5rem; text-align: left; padding-left: 1rem; }
   #reset-cup { padding-inline: .55rem; font-size: .83rem; }
 }
+@media (max-width: 780px) {
+  .exit-replay { position: static; width: 100%; background: #092328; border-radius: 0; }
+}
 @media (max-width: 640px) {
-  #exit-replay { position: static; width: 100%; background: #092328; border-radius: 0; }
   #cup-controls button { padding: .72rem .8rem; font-size: .9rem; }
   #cup-matchup { gap: .6rem; }
   #cup-matchup .cup-house, #cup-matchup .cup-house:first-child:not(:only-child) {

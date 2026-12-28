@@ -86,6 +86,46 @@ class WorldCupSessionTests(unittest.TestCase):
     def save(self, *teams):
         self.fixture.import_teams_json(json.dumps({"teams": teams, "collectionOnly": True}))
 
+    def test_watch_commits_only_the_pending_fixture_once(self):
+        before = self.send("start", size=16, rules="canon")
+        key = dict(cupId=before["cupId"], fixtureNumber=1)
+        for action in ("finish-watched", "replay", "end-replay"):
+            with self.assertRaises(ValueError):
+                self.send(action, **key)
+        recording = self.send("watch-next", **key)["recording"]
+        state = random.getstate()
+        for action in ("watch-next", "simulate-next", "simulate-round", "simulate-groups",
+                       "finish-cup", "discard", "recording", "replay"):
+            with self.assertRaises(ValueError):
+                self.send(action, **key, confirmed=True)
+        for number in (True, 2):
+            with self.assertRaises(ValueError):
+                self.send("finish-watched", cupId=key["cupId"], fixtureNumber=number)
+        self.assertEqual(self.send("status"), before)
+        after = self.send("finish-watched", **key, recording={"team1_score": -1})
+        self.assertEqual(after["played"], 1)
+        self.assertEqual(self.send("recording", **key)["recording"], recording)
+        with self.assertRaises(ValueError):
+            self.send("finish-watched", **key)
+        self.assertEqual(self.send("status"), after)
+        self.assertEqual(random.getstate(), state)
+
+    def test_replays_across_rounds_preserve_progress_and_randomness(self):
+        cup_id = self.send("start", size=16, rules="fifa")["cupId"]
+        self.send("simulate-groups", cupId=cup_id, fixtureNumber=1)
+        before = self.send("simulate-round", cupId=cup_id, fixtureNumber=25)
+        state = random.getstate()
+        for number in (1, 24, 25, 28):
+            key = dict(cupId=cup_id, fixtureNumber=number)
+            original = self.send("recording", **key)
+            self.assertEqual(self.send("replay", **key), original)
+            for action in ("watch-next", "simulate-next", "finish-cup", "discard", "end-replay"):
+                with self.assertRaises(ValueError):
+                    self.send(action, cupId=cup_id, fixtureNumber=29, confirmed=True)
+            self.send("end-replay", **key)
+            self.assertEqual(self.send("status"), before)
+        self.assertEqual(random.getstate(), state)
+
     def test_draw_survives_edits_and_kickoff_without_rerolling(self):
         for size in (16, 32, 64):
             for rules in ("fifa", "canon"):
@@ -169,9 +209,19 @@ class WorldCupSessionTests(unittest.TestCase):
         for action in ("choose", "edit", "redraw"):
             with self.assertRaises(ValueError):
                 self.send(action, cupId=cup_id, id=key, source="private", players=first["players"], confirmed=True)
-        final = self.send("finish-cup", cupId=cup_id, fixtureNumber=25, confirmed=True)
+        semis = self.send("simulate-round", cupId=cup_id, fixtureNumber=25)
+        game = dict(cupId=cup_id, fixtureNumber=27)
+        report = self.send("watch-next", **game)
+        self.assertEqual(self.send("status"), semis)
+        self.assertEqual(semis["lockedIds"], locked)
+        self.assertIsNone(semis["champion"])
+        final = self.send("finish-watched", **game)
+        self.assertEqual(final["champion"], final["rounds"][-1]["fixtures"][0]["winner"])
         self.assertFalse(final["lockedIds"])
         self.save(dict(first, badge=None))
+        self.assertEqual(self.send("replay", **game), report)
+        self.send("end-replay", **game)
+        self.assertEqual(self.send("status"), final)
         self.assertEqual(self.send("lineups", cupId=cup_id)["lineups"], saved["lineups"])
 
     def test_deleted_link_stays_missing_and_redraw_invalidates_old_commands(self):

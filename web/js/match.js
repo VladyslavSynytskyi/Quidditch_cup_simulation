@@ -25,15 +25,24 @@ function playerList(team) {
   return list;
 }
 
-// Build the second player before Exhibition receives any teams or recordings.
+function cupReplayButton(game, onReplay) {
+  const button = element("button", "cup-replay");
+  const icon = element("span", "", "↻");
+  icon.setAttribute("aria-hidden", "true");
+  button.append(icon, element("span", "replay-label", "Replay"));
+  button.title = "Replay " + game.team1 + " vs " + game.team2;
+  button.setAttribute("aria-label", button.title);
+  button.onclick = () => onReplay(game.fixtureNumber, button);
+  return button;
+}
+
+// Build cup players before Exhibition receives any teams or recordings.
 // Each instance keeps its own clock, filters, report and accessible control IDs.
-function createCupPlayer(onFinish) {
-  const viewer = document.getElementById("cup-viewer");
-  const prefix = "cup-game-";
+function createCupPlayer(onFinish, { viewer, prefix, titleId, backId }) {
   const copy = document.getElementById("exhibition-view").cloneNode(true);
   for (const node of copy.querySelectorAll(".change-team, .file-actions, #selection-error")) node.remove();
   const back = element("button", "", "Back to cup");
-  back.id = "back-to-cup";
+  back.id = backId;
   const actions = copy.querySelector("#actions");
   actions.replaceChildren();
   for (const attr of ["id", "aria-controls", "aria-labelledby"]) {
@@ -43,12 +52,27 @@ function createCupPlayer(onFinish) {
   }
   actions.append(back);
   const title = element("h2", "watch-title");
-  title.id = "watch-title";
+  title.id = titleId;
   copy.querySelector(".pitch").prepend(title);
   viewer.append(...copy.children);
   return createMatchView(playing => {
     if (!playing) onFinish();
   }, prefix);
+}
+
+function matchOutcome(match, seekers, knockout) {
+  const { team1, team2, team1_score: left, team2_score: right, snitch_catcher: catcher } = match;
+  const winner = left === right ? null : (left > right ? team1 : team2);
+  const outcome = winner ? winner + " wins" : "Draw";
+  if (!catcher) return outcome + " · Time expired";
+  if (knockout && !winner) {
+    return catcher + (knockout === "final" ? " wins the World Cup" : " advances") + " on the Snitch tiebreak";
+  }
+  const seeker = seekers.get(catcher);
+  if (catcher === winner) {
+    return seeker ? outcome + " · " + seeker + " caught the Snitch" : winner + " catches the Snitch and wins";
+  }
+  return outcome + " · " + (seeker ? seeker + " caught the Snitch for " + catcher : catcher + " caught the Snitch");
 }
 
 function createMatchView(setPlaying, prefix = "") {
@@ -61,6 +85,7 @@ function createMatchView(setPlaying, prefix = "") {
   const seekers = new Map();
   let currentMatch;
   let replaying = false;
+  let knockout = null;
 
   function showView(id) {
     for (const button of views) {
@@ -210,10 +235,11 @@ function createMatchView(setPlaying, prefix = "") {
     });
   }
 
-  function play(match, replay = false) {
+  function play(match, replay = false, knockoutStage = null) {
     // Keep the fixture locked even when paused or watching a recording.
     setPlaying(true);
     replaying = replay;
+    knockout = knockoutStage;
     get("actions").hidden = true;
     get("playback").hidden = false;
     get("views").hidden = false;
@@ -277,20 +303,9 @@ function createMatchView(setPlaying, prefix = "") {
     get("playback").hidden = true;
     get("actions").hidden = false;
     if (exhibition) get("replay").hidden = false;
-    const { team1, team2, team1_score: left, team2_score: right } = match;
     get("phase").textContent = "Full time · " + match.duration + " min";
-    get("score").textContent = left + " – " + right;
-    const winner = left === right ? null : (left > right ? team1 : team2);
-    const outcome = winner ? winner + " wins" : "Draw";
-    const catcher = match.snitch_catcher;
-    const seeker = seekers.get(catcher);
-    let result = outcome + " · Time expired";
-    if (catcher && catcher === winner) {
-      result = seeker ? outcome + " · " + seeker + " caught the Snitch" : winner + " catches the Snitch and wins";
-    } else if (catcher) {
-      result = outcome + " · " + (seeker ? seeker + " caught the Snitch for " + catcher : catcher + " caught the Snitch");
-    }
-    get("outcome").textContent = result;
+    get("score").textContent = match.team1_score + " – " + match.team2_score;
+    get("outcome").textContent = matchOutcome(match, seekers, knockout);
     get("outcome").hidden = false;
     if (exhibition) get("simulate").querySelector("b").textContent = "Rematch";
     renderStats(match);

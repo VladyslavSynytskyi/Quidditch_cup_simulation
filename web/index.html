@@ -13,22 +13,22 @@
   <link rel="stylesheet" href="css/lineup.css?v=9">
   <link rel="stylesheet" href="css/team-files.css?v=9">
   <link rel="stylesheet" href="css/navigation.css?v=10">
-  <link rel="stylesheet" href="css/cups.css?v=6">
-  <link rel="stylesheet" href="css/world-cup.css?v=3">
-  <link rel="stylesheet" href="css/bracket.css">
+  <link rel="stylesheet" href="css/cups.css?v=7">
+  <link rel="stylesheet" href="css/world-cup.css?v=4">
+  <link rel="stylesheet" href="css/bracket.css?v=2">
   <script defer src="js/playback.js?v=4"></script>
   <!-- Version changed assets so cached visits use the scripts for this page. -->
   <script defer src="js/identity.js?v=7"></script>
   <script defer src="js/team-files.js?v=15"></script>
-  <script defer src="js/match.js?v=7"></script>
+  <script defer src="js/match.js?v=8"></script>
   <script defer src="js/picker.js?v=11"></script>
   <script defer src="js/lineup.js?v=13"></script>
   <script defer src="js/navigation.js?v=13"></script>
   <script defer src="js/cup-files.js?v=2"></script>
-  <script defer src="js/cups.js?v=9"></script>
-  <script defer src="js/bracket.js"></script>
-  <script defer src="js/world-cup.js?v=4"></script>
-  <script defer src="js/app.js?v=17"></script>
+  <script defer src="js/cups.js?v=10"></script>
+  <script defer src="js/bracket.js?v=2"></script>
+  <script defer src="js/world-cup.js?v=5"></script>
+  <script defer src="js/app.js?v=18"></script>
 </head>
 <body>
   <div id="startup">
@@ -123,8 +123,8 @@
           <p id="cup-last" role="status" hidden></p>
         </div>
       </div>
-      <div id="cup-viewer" hidden>
-        <button id="exit-replay" hidden>← Back to cup</button>
+      <div id="cup-viewer" class="cup-viewer" hidden>
+        <button id="exit-replay" class="exit-replay" hidden>← Back to cup</button>
       </div>
       <div class="wrap content">
         <div id="cup-tools" class="section-title">
@@ -212,7 +212,10 @@
       </div>
       </div>
       <div id="world-view" hidden>
-        <div class="pitch cup-banner">
+        <div id="world-viewer" class="cup-viewer" hidden>
+          <button id="world-exit-replay" class="exit-replay" hidden>← Back to cup</button>
+        </div>
+        <div class="pitch cup-banner" id="world-banner">
           <p class="eyebrow" id="world-format"></p>
           <h2 id="world-title">World Cup</h2>
           <div class="wrap world-match" id="world-live" hidden>
@@ -220,6 +223,7 @@
             <div id="world-matchup" role="status"></div>
             <p id="world-record-summary" hidden></p>
             <div class="world-actions">
+              <button id="world-watch"><span aria-hidden="true">▶</span> <b>Watch next</b></button>
               <button id="world-next">Simulate next</button>
               <button id="world-round" aria-haspopup="dialog">Finish group</button>
               <button id="world-groups-finish" aria-haspopup="dialog">Finish group stage</button>

@@ -25,9 +25,12 @@ function requestUpdate(request, label) {
 }
 const teamFiles = createTeamFiles(request => requestUpdate(request, "Import"));
 const editor = createLineupEditor(request => requestUpdate(request, "Lineup update"));
-const cupView = createCupView(request => requestUpdate(request, "House Cup"), editor.openCup, () => fixture);
 const worldView = createWorldCupView(request => requestUpdate(request, "World Cup"), editor.openCup);
-const navigationView = createNavigation(matchView.pause, cupView.pause, entry => editor.openDirectory(entry));
+const cupView = createCupView(request => requestUpdate(request, "House Cup"), editor.openCup, () => fixture, worldView.pause);
+const navigationView = createNavigation(matchView.pause, () => {
+  cupView.pause();
+  worldView.pause();
+}, entry => editor.openDirectory(entry));
 const picker = createTeamPicker(ids => {
   document.getElementById("selection-error").hidden = true;
   requestUpdate({ type: "select", ids }, "Team selection");
@@ -67,6 +70,7 @@ function fail(check, explanation, canRetry = true) {
   worker = null;
   matchView.stop();
   cupView.stop();
+  worldView.stop();
   statusHeading.textContent = matchPage.hidden ? "Startup interrupted" : "Match interrupted";
   matchPage.hidden = true;
   startup.hidden = false;
@@ -198,7 +202,7 @@ function start() {
           clearTimeout(timer);
           setBusy(false);
           if (document.getElementById("lineup-editor").open) editor.showError();
-          else if (data.phase === "world-cup") worldView.showError();
+          else if (data.phase === "world-cup") worldView.showError(data.action);
           else cupView.showError(data.action);
         } else if (data.phase === "import") {
           clearTimeout(timer);

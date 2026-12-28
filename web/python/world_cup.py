@@ -17,6 +17,7 @@ class WorldCupSession:
                             if entry.kind == "country"}
         self.cup = None
         self.cup_id = 0
+        self.pending = self.replaying = None
 
     def command_json(self, payload):
         request = json.loads(payload)
@@ -69,6 +70,10 @@ class WorldCupSession:
         cup_id = request.get("cupId")
         if type(cup_id) is not int or cup_id != self.cup_id:
             raise ValueError("This request belongs to a different World Cup.")
+        if self.pending is not None and action not in ("finish-watched", "lineups"):
+            raise ValueError("Finish watching the current match first.")
+        if self.replaying is not None and action not in ("end-replay", "lineups"):
+            raise ValueError("Return to the World Cup before continuing.")
         if action == "discard":
             if self.cup and self.cup.next_fixture and request.get("confirmed") is not True:
                 raise ValueError("Confirm before abandoning a live World Cup.")
@@ -93,10 +98,17 @@ class WorldCupSession:
         number = request.get("fixtureNumber")
         if type(number) is not int or number < 1:
             raise ValueError("Choose a valid fixture number.")
-        if action == "recording":
+        if action == "end-replay":
+            if self.replaying != number:
+                raise ValueError("This replay is not active.")
+            self.replaying = None
+            return {"cupId": cup_id}
+        if action in ("recording", "replay"):
             index = number - 1
             for round_ in self.cup.rounds:
                 if index < len(round_.results):
+                    if action == "replay":
+                        self.replaying = number
                     return {"cupId": cup_id, "fixtureNumber": number,
                             "recording": round_.results[index].to_dict()}
                 index -= len(round_.results)
@@ -104,7 +116,16 @@ class WorldCupSession:
 
         if not self.cup.next_fixture or number != self._played() + 1:
             raise ValueError("Only the next scheduled fixture can be played.")
-        if action == "simulate-next":
+        if action == "watch-next":
+            self.pending = self.cup.generate_next_result()
+            return {"cupId": cup_id, "fixtureNumber": number, "recording": self.pending.to_dict()}
+        if action == "finish-watched":
+            if self.pending is None:
+                raise ValueError("There is no match awaiting full time.")
+            # Only the worker's original result can change the table or bracket.
+            self.cup.record_result(self.pending)
+            self.pending = None
+        elif action == "simulate-next":
             self.cup.simulate_next()
         elif action == "simulate-round":
             self.cup.simulate_round()

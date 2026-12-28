@@ -78,11 +78,14 @@
   gap: .5rem;
 }
 .bracket-label {
+  flex-wrap: wrap;
   background: #e7ece3;
   color: #49645c;
   font-weight: 600;
   font-size: .77rem;
 }
+#bracket-tree .bracket-label .cup-replay { background: #fffef9; padding: .35rem .5rem; }
+#bracket-tree .bracket-label .cup-replay:hover { background: #cbe4d6; }
 .bracket-game[aria-current] { border-color: #cca04a; box-shadow: 0 0 0 1px #cca04a; }
 .bracket-game[aria-current] .bracket-label { background: #f9e3ac; color: #66410f; }
 .bracket-team { font-size: .92rem; min-height: 2.45rem; line-height: 1.25; }

@@ -23,7 +23,7 @@ function knockoutRounds(cup) {
   return rounds;
 }
 
-function createWorldBracket(participant) {
+function createWorldBracket(participant, onReplay) {
   const get = id => document.getElementById(id);
   const tree = get("bracket-tree");
   const controls = get("bracket-rounds");
@@ -58,6 +58,7 @@ function createWorldBracket(participant) {
     if (game.score) {
       const tied = game.score[0] === game.score[1];
       header.append(element("span", "", tied ? "Decided by Snitch" : "Full time"));
+      header.append(cupReplayButton(game, onReplay));
     }
     card.append(header);
     [game.team1, game.team2].forEach((name, side) => {
@@ -110,11 +111,20 @@ function createWorldBracket(participant) {
     tree.replaceChildren(...columns);
   }
 
-  function selectRound(index) {
+  function selectRound(index, fixtureNumber = nextNumber) {
     selected = index;
-    const upcoming = rounds[index].fixtures.findIndex(game => game.fixtureNumber === nextNumber);
-    offset = Math.max(0, Math.floor(upcoming / 4)) * 4;
+    const position = rounds[index].fixtures.findIndex(game => game.fixtureNumber === fixtureNumber);
+    offset = Math.max(0, Math.floor(position / 4)) * 4;
     render();
+  }
+
+  function focusReplay(button, fixtureNumber) {
+    // A wide screen can show a neighbouring round that a phone hides.
+    if (tree.contains(button) && !button.getClientRects().length) {
+      selectRound(rounds.findIndex(r => r.fixtures.some(game => game.fixtureNumber === fixtureNumber)), fixtureNumber);
+      button = tree.querySelector('[data-fixture="' + fixtureNumber + '"] .cup-replay');
+    }
+    button.focus();
   }
 
   previous.onclick = () => { offset -= 4; render(); };
@@ -144,5 +154,5 @@ function createWorldBracket(participant) {
     selectRound(cup.champion ? rounds.length - 1 : rounds.findIndex(r => r.roundNumber === cup.currentRound));
   }
 
-  return { update, reset };
+  return { update, reset, focusReplay };
 }

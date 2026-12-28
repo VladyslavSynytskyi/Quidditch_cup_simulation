@@ -73,6 +73,7 @@ order unchanged. **Go to Group** returns to the current group.
 
 | Control | Where play stops |
 | --- | --- |
+| **Watch next** | At full time, with the match report open. Choose **Back to cup** to see the updated table. |
 | **Simulate next** | After the match in the banner. |
 | **Finish group** | After the numbered group's sixth match. Its final table stays visible. |
 | **Finish group stage** | Before the first knockout match. In the last group, **Finish group** does the same job. |
@@ -108,8 +109,25 @@ That record counts a knockout decided by the Snitch as a win for the
 advancing team. **New World Cup** asks before clearing results. Saved
 teams and the House Cup stay intact.
 
-World Cup progress lasts for the current browser session. Match playback
-and World Cup files are planned in [Phase 6](ROADMAP.md).
+### Watch and replay World Cup matches
+
+Choose **Watch next** or **Watch final** to follow the match in the same
+viewer as Exhibition. Pause, change speed, step to the next highlight or
+skip to the end. Switching to another tab in the simulator or to the
+House Cup pauses playback. Return and choose **Resume** to continue.
+
+The table, bracket and champion update only at full time. If a Canon
+group match reaches 240 minutes without a catch, the score decides the
+result, including a possible draw. A tied knockout names the team that
+caught the Snitch as the winner.
+
+Choose **Replay** (↻) on a completed fixture in a group or the bracket.
+Replays use the original players, badges, events and statistics, even
+after a linked team changes. **Back to cup** returns to the same fixture
+at any point during a replay. Replaying a game leaves the cup unchanged.
+
+World Cup progress lasts for the current browser session. World Cup
+files are planned in [Phase 6](ROADMAP.md).
 
 ### Play a House Cup
 
@@ -459,8 +477,11 @@ and look for **All checks passed**.
   restores it, finishes the remaining games and reopens the completed cup.
   The same worker runs all six World Cup formats, retrieves each final
   and verifies that the archived House Cup stays intact. It also checks
-  redraws, linked country edits, imported badges and lineup locks. The two 64-country
-  runs report elapsed time from draw to final and the final summary size.
+  redraws, linked country edits, imported badges and lineup locks. The
+  browser watches group and knockout fixtures, compares replay reports
+  and checks that leaving a replay restores the original group or bracket
+  page. The two 64-country runs report elapsed time from draw to final
+  and the final summary size.
 
 Open the [badge gallery](http://127.0.0.1:8000/tests/badges.html) to inspect
 the four house emblems, the custom team shield and every country badge.
@@ -573,6 +594,10 @@ continue across groups and knockout rounds.
 | Action | Behaviour |
 | --- | --- |
 | `status` | Read the schedule, scores, ranked tables, confirmed qualifiers, knockout winners and current progress. |
+| `watch-next` | Generate the next recording and hold its result until full time. |
+| `finish-watched` | Record the pending match once using its original fixture number. |
+| `replay` | Open a completed recording by fixture number without drawing any new random values. |
+| `end-replay` | Close the matching replay, including when leaving early. |
 | `simulate-next` | Play one match. |
 | `simulate-round` | Finish the current group or knockout round. |
 | `simulate-groups` | Finish the group stage and stop before the first knockout game. |
@@ -580,6 +605,9 @@ continue across groups and knockout rounds.
 | `lineups` | Read the original players, badges, catalogue IDs and lineup sources frozen at kickoff. |
 | `recording` | Fetch a completed game's full report by `fixtureNumber` without playing it again. |
 | `discard` | Close the World Cup. An unfinished cup requires `confirmed: true`. |
+
+During playback, the worker accepts only `status`, `lineups` and the
+matching `finish-watched` or `end-replay` command.
 
 ### House Cup checkpoints in the browser worker
 
