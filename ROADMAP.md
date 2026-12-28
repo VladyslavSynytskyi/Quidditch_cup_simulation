@@ -13,8 +13,8 @@ match first, so the development phase numbers differ from the original ones.
 | 2. Browser integration | Complete | Keep the static package and Pyodide worker in sync. |
 | 3. Visual foundation | In place | Keep Exhibition, Teams and Cups usable across screen sizes. |
 | 4. Match simulator | Exhibition and House Cup playback, including restored replays | Support timed World Cup games and knockouts. |
-| 5. Team manager | House Cup and World Cup drafts share lineup rules and lock linked teams independently | Expose country lineup choices in World Cup setup and file imports. |
-| 6. Tournament interface | House Cup complete, World Cup engine connected to the worker | Add World Cup setup, group tables, knockouts, playback and files. |
+| 5. Team manager | Both cup setup screens support private and linked lineups with independent locks | Offer the same choices during World Cup file imports. |
+| 6. Tournament interface | House Cup complete, World Cup setup and basic simulation available | Add group tables, a knockout bracket, playback and World Cup files. |
 | 7. Visual polish | Partial | The pitch, shields and theme exist. Add tournament presentation and final accessibility polish. |
 | 8. Testing and release | Partial | Python tests, browser checks and a static ZIP exist. Verify the hosted build and publish when approved. |
 
@@ -220,7 +220,7 @@ no clock limit. The Snitch catcher advances on a tied score.
   Support temporary squads and optional My Teams links, editing, badges,
   replacement confirmation and shared locks. Preserve the exhibition and
   House Cup when a draft is cancelled.
-- [ ] **3. Build World Cup setup.** Add a format choice under Cups. Explain
+- [x] **3. Build World Cup setup.** Add a format choice under Cups. Explain
   the two rulesets, preview the weighted draw, allow a redraw and make all
   groups and lineups easy to review on a phone.
 - [ ] **4. Play the group stage.** Show the next fixture, group selector,
@@ -268,7 +268,20 @@ through kickoff for all six formats. Closing one cup left the other cup's
 locks intact. The packaged ZIP passed 427 integration checks, 25 playback
 checks and 242 badge loads in each of Chrome, Edge and Firefox. Worker tests
 covered a redraw, imported PNG, shared edits, lock release and frozen badges.
-The World Cup setup screen follows in commit 3.
+
+#### Commit 3 verification
+
+The Cups switcher keeps both tournaments in memory. The World Cup draw
+supports group filtering, lineup editing, links and confirmed redraws.
+Basic simulation controls arrived early so a draw can be played through
+the final. Scores are available by round. Standings and the bracket follow
+in commits 4 and 5.
+
+All 96 Python tests passed. Chrome, Edge and Firefox each passed 456
+integration checks and 25 playback checks and loaded all 242 badges from
+the packaged site. Tests covered all six fixture counts, 64 countries at
+320, 768 and 1280 pixels, shared edits, simultaneous locks and completing a
+27-match Cannon cup while the House Cup remained active.
 
 Done when all sizes and both rulesets complete in the browser, including
 timed group games, tie-breaks and replays, with the same results as Python

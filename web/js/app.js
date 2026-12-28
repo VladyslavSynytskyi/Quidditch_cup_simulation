@@ -26,15 +26,16 @@ function requestUpdate(request, label) {
 const teamFiles = createTeamFiles(request => requestUpdate(request, "Import"));
 const editor = createLineupEditor(request => requestUpdate(request, "Lineup update"));
 const cupView = createCupView(request => requestUpdate(request, "House Cup"), editor.openCup, () => fixture);
+const worldView = createWorldCupView(request => requestUpdate(request, "World Cup"), editor.openCup);
 const navigationView = createNavigation(matchView.pause, cupView.pause, entry => editor.openDirectory(entry));
 const picker = createTeamPicker(ids => {
   document.getElementById("selection-error").hidden = true;
   requestUpdate({ type: "select", ids }, "Team selection");
 });
 
-function updateLocks(cupIds) {
+function updateLocks(cupIds, kind) {
   for (const entry of catalogue) {
-    if (cupIds) entry.cupLocked = cupIds.includes(entry.id);
+    if (cupIds && entry.kind === kind) entry.cupLocked = cupIds.includes(entry.id);
     entry.locked = entry.cupLocked || (playing && fixture.some(t => t.catalogueId === entry.id));
   }
 }
@@ -44,6 +45,7 @@ function setPlaying(value) {
   worker.postMessage({ type: "lock", value });
   updateLocks();
   cupView.setTeams(catalogue);
+  worldView.setTeams(catalogue);
   setBusy(false);
   navigationView.setCatalogue(catalogue);
 }
@@ -145,12 +147,14 @@ function start() {
       case "team-removed":
       case "lineup-saved":
       case "cup":
+      case "world-cup":
         clearTimeout(timer);
         engine.dataset.state = "done";
         if (data.type === "ready") {
           catalogue = data.catalogue;
           playing = false;
           cupView.reset();
+          worldView.reset();
         }
         const previous = data.entry && catalogue.find(e => e.id === data.entry.id);
         const showSaved = data.type === "imported" || (data.entry?.players &&
@@ -169,11 +173,15 @@ function start() {
           picker.setTeams(fixture, catalogue);
           matchView.prepare(fixture, catalogue);
         }
-        if (data.lockedIds) updateLocks(data.lockedIds);
+        if (data.lockedIds) updateLocks(data.lockedIds, data.type === "world-cup" ? "country" : "house");
         setBusy(false);
         editor.setTeams(fixture, catalogue);
         if (data.type === "cup") cupView.accept(data, catalogue);
-        else cupView.setTeams(catalogue, data.releasedId);
+        else if (data.type === "world-cup") worldView.accept(data, catalogue);
+        else {
+          cupView.setTeams(catalogue, data.releasedId);
+          worldView.setTeams(catalogue, data.releasedId);
+        }
         document.getElementById("selection-error").hidden = true;
         startup.hidden = true;
         matchPage.hidden = false;
@@ -186,10 +194,11 @@ function start() {
         matchView.play(data.result);
         break;
       case "error":
-        if (data.phase === "cup") {
+        if (data.phase === "cup" || data.phase === "world-cup") {
           clearTimeout(timer);
           setBusy(false);
           if (document.getElementById("lineup-editor").open) editor.showError();
+          else if (data.phase === "world-cup") worldView.showError();
           else cupView.showError(data.action);
         } else if (data.phase === "import") {
           clearTimeout(timer);

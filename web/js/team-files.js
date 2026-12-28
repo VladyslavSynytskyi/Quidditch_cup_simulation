@@ -138,7 +138,7 @@ function createTeamFiles(send) {
     if (!importing) {
       summary.textContent = "Select teams to save with their players, skills and custom badges.";
       if (playing) summary.textContent += " Teams in play are excluded until full time.";
-      if (catalogue.some(e => e.cupLocked)) summary.textContent += " Linked houses are excluded until the House Cup ends.";
+      if (catalogue.some(e => e.cupLocked)) summary.textContent += " Locked teams are excluded until their cup ends.";
       if (!usePicker) note.textContent = "Your browser’s download settings determine where the file is saved.";
     } else if (draft.length) {
       summary.textContent = selected.length + " of " + draft.length + " selected";
@@ -155,9 +155,13 @@ function createTeamFiles(send) {
         note.textContent += " Already saved — " + names + more + ".";
       }
       if (active) note.textContent += " Replacing a participant also updates Exhibition.";
-      if (conflicts.some(team => team.existing.cupLinked)) note.textContent += " Replacing a linked house also updates the House Cup.";
+      const linked = conflicts.filter(team => team.existing.cupLinked);
+      for (const name of new Set(linked.map(team => cupName(team.existing)))) {
+        note.textContent += " Replacing a linked team also updates the " + name + ".";
+      }
       if ((!collectionOnly || active) && !get("replay").hidden) note.textContent += " Changing the matchup clears the replay.";
-      if (selected.some(team => team.existing?.cupLocked)) showError("Uncheck linked houses or finish the House Cup before importing them.");
+      const locked = selected.find(team => team.existing?.cupLocked);
+      if (locked) showError("Uncheck locked teams or finish the " + cupName(locked.existing) + " before importing them.");
       else if (selected.some(team => team.existing?.locked)) showError("Uncheck teams in play or finish the match before importing them.");
     }
   }
@@ -177,7 +181,7 @@ function createTeamFiles(send) {
       name.textContent = team.name;
       if (team.existing?.locked) {
         const status = document.createElement("small");
-        status.textContent = team.existing.cupLocked ? "House Cup · Locked" : "In play · Locked";
+        status.textContent = team.existing.cupLocked ? cupName(team.existing) + " · Locked" : "In play · Locked";
         name.append(status);
       }
       const check = document.createElement("input");

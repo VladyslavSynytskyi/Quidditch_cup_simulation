@@ -1,5 +1,14 @@
 "use strict";
 
+function cupCrest(slot) {
+  const badge = element("span", "badge");
+  const image = new Image();
+  image.alt = "";
+  showBadge(image, { badge: badgeFor(slot.id, slot.badge) });
+  badge.append(image);
+  return badge;
+}
+
 function createCupView(send, edit, getFixture) {
   const get = id => document.getElementById(id);
   const setup = get("cup-setup");
@@ -22,7 +31,18 @@ function createCupView(send, edit, getFixture) {
   let cup;
   let focusHouse;
   let activeReplay;
-  const files = createCupFiles(request, () => cup, getFixture, crest);
+  const files = createCupFiles(request, () => cup, getFixture, cupCrest);
+
+  function showFormat(world) {
+    if (world) player.pause();
+    get("show-house").setAttribute("aria-pressed", String(!world));
+    get("show-world").setAttribute("aria-pressed", String(world));
+    get("house-view").hidden = world;
+    get("world-view").hidden = !world;
+    get("cups-view").setAttribute("aria-labelledby", world ? "world-title" : viewer.hidden ? "cup-title" : "watch-title");
+  }
+  get("show-house").onclick = () => showFormat(false);
+  get("show-world").onclick = () => showFormat(true);
 
   function updateTools() {
     const hidden = !!draft || !viewer.hidden;
@@ -40,20 +60,11 @@ function createCupView(send, edit, getFixture) {
     send({ type: "cup", action, cupId: cup?.cupId ?? draft?.cupId, ...fields });
   }
 
-  function crest(slot) {
-    const badge = element("span", "badge");
-    const image = new Image();
-    image.alt = "";
-    showBadge(image, { badge: badgeFor(slot.id, slot.badge) });
-    badge.append(image);
-    return badge;
-  }
-
   function houseCard(slot) {
     const card = element("article", "card house-card");
     card.dataset.id = slot.id;
     const heading = element("div", "house-heading");
-    heading.append(crest(slot), element("h3", "", slot.name));
+    heading.append(cupCrest(slot), element("h3", "", slot.name));
     if (slot.players) {
       const average = slot.players.reduce((sum, p) => sum + p.skill, 0) / slot.players.length;
       heading.append(element("span", "average", "Avg. skill " + average.toFixed(1)));
@@ -161,7 +172,7 @@ function createCupView(send, edit, getFixture) {
   function houseLabel(name) {
     const slot = cup.lineups.find(h => h.name === name);
     const label = element("span", "cup-house");
-    label.append(crest(slot), name);
+    label.append(cupCrest(slot), name);
     return label;
   }
 
@@ -419,6 +430,7 @@ function createCupView(send, edit, getFixture) {
     reset() {
       choices.clear();
       clearCup();
+      showFormat(false);
       get("cup-error").hidden = true;
     },
     setBusy(value) {

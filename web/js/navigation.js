@@ -20,11 +20,11 @@ function createNavigation(pauseMatch, pauseCup, editTeam) {
       if (hasExact && !index) button.dataset.exact = "true";
       button.className = "card";
       button.disabled = !!entry.locked;
-      button.title = entry.cupLocked ? "Finish the House Cup to edit this team"
+      button.title = entry.cupLocked ? "Finish the " + cupName(entry) + " to edit this team"
         : entry.locked ? "Finish the match to edit this team" : entry.players ? "Edit team" : "Create team";
       button.setAttribute("aria-haspopup", "dialog");
       button.addEventListener("click", () => editTeam(entry));
-      appendTeamLabel(button, entry, entry.cupLocked ? "House Cup · Locked" : entry.locked ? "In match · Locked" : "");
+      appendTeamLabel(button, entry, entry.cupLocked ? cupName(entry) + " · Locked" : entry.locked ? "In match · Locked" : "");
       row.append(button);
       return row;
     });

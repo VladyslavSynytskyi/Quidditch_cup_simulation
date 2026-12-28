@@ -2,6 +2,10 @@
 
 const neutralBadge = "assets/neutral.svg";
 
+function cupName(entry) {
+  return entry.kind === "country" ? "World Cup" : "House Cup";
+}
+
 function teamNameKey(name) {
   return name.trim().normalize("NFC").toLowerCase();
 }

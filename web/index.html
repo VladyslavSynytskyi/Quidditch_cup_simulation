@@ -14,17 +14,19 @@
   <link rel="stylesheet" href="css/team-files.css?v=9">
   <link rel="stylesheet" href="css/navigation.css?v=10">
   <link rel="stylesheet" href="css/cups.css?v=6">
+  <link rel="stylesheet" href="css/world-cup.css">
   <script defer src="js/playback.js?v=4"></script>
   <!-- Version changed assets so cached visits use the scripts for this page. -->
-  <script defer src="js/identity.js?v=6"></script>
-  <script defer src="js/team-files.js?v=14"></script>
+  <script defer src="js/identity.js?v=7"></script>
+  <script defer src="js/team-files.js?v=15"></script>
   <script defer src="js/match.js?v=7"></script>
-  <script defer src="js/picker.js?v=10"></script>
-  <script defer src="js/lineup.js?v=12"></script>
-  <script defer src="js/navigation.js?v=12"></script>
+  <script defer src="js/picker.js?v=11"></script>
+  <script defer src="js/lineup.js?v=13"></script>
+  <script defer src="js/navigation.js?v=13"></script>
   <script defer src="js/cup-files.js?v=2"></script>
-  <script defer src="js/cups.js?v=8"></script>
-  <script defer src="js/app.js?v=16"></script>
+  <script defer src="js/cups.js?v=9"></script>
+  <script defer src="js/world-cup.js"></script>
+  <script defer src="js/app.js?v=17"></script>
 </head>
 <body>
   <div id="startup">
@@ -91,6 +93,19 @@
       <p id="directory-empty" hidden>No teams found. Try another name or filter.</p>
     </section>
     <section id="cups-view" aria-labelledby="cup-title" hidden>
+      <div id="cup-switch" role="group" aria-label="Tournament">
+        <button id="show-house" aria-pressed="true" aria-controls="house-view">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path d="M12 2 3.5 5v6c0 5 4 9 8.5 11 4.5-2 8.5-6 8.5-11V5Z M12 2v20 M4 11h16"/>
+          </svg>House Cup
+        </button>
+        <button id="show-world" aria-pressed="false" aria-controls="world-view">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4.5" ry="10"/><path d="M2 12h20"/>
+          </svg>World Cup
+        </button>
+      </div>
+      <div id="house-view">
       <div id="cup-banner" class="pitch cup-banner">
         <p class="eyebrow" id="cup-format">4 houses · 6 matches</p>
         <h2 id="cup-title">House Cup</h2>
@@ -193,7 +208,101 @@
         </div>
         <p id="cup-error" role="alert" hidden>Could not update the cup. Check that the selected houses are available and try again.</p>
       </div>
+      </div>
+      <div id="world-view" hidden>
+        <div class="pitch cup-banner">
+          <p class="eyebrow" id="world-format"></p>
+          <h2 id="world-title">World Cup</h2>
+        </div>
+        <div class="wrap content">
+          <p id="world-error" role="alert" hidden></p>
+          <form id="world-setup" autocomplete="off">
+            <fieldset>
+              <legend>Tournament size</legend>
+              <div class="cup-modes world-sizes">
+                <label class="card"><input type="radio" name="size" value="16" checked><span><strong>16 countries</strong>4 groups</span></label>
+                <label class="card"><input type="radio" name="size" value="32"><span><strong>32 countries</strong>8 groups</span></label>
+                <label class="card"><input type="radio" name="size" value="64"><span><strong>64 countries</strong>16 groups</span></label>
+              </div>
+            </fieldset>
+            <fieldset>
+              <legend>Competition rules</legend>
+              <div class="cup-modes">
+                <label class="card"><input type="radio" name="rules" value="fifa" checked>
+                  <span><strong>FIFA</strong>Top two in each group advance. Play until the Snitch is caught. A win earns 1 point and a draw earns ½.</span>
+                </label>
+                <label class="card"><input type="radio" name="rules" value="cannon">
+                  <span><strong>Cannon</strong>Only group winners advance. Group matches last up to 240 minutes. A win earns 2 points plus bonuses and a draw earns 1.</span>
+                </label>
+              </div>
+              <details id="world-rules">
+                <summary>Bonuses, tie-breaks and knockout pairings</summary>
+                <p><b>FIFA</b> group winners face runners-up from a neighbouring group.</p>
+                <p><b>Cannon</b> awards 1, 3 or 5 extra points for a winning margin above 50, 100 or 150 respectively. Tied teams rank by most Snitches caught, then shortest total catching time. Group winners are seeded from highest to lowest, with the highest playing the lowest.</p>
+                <p>Both formats break remaining ties by score difference, points scored and finally draw order. Knockout matches have no time limit. If the score is tied, the team that caught the Snitch advances.</p>
+              </details>
+            </fieldset>
+            <fieldset>
+              <legend>Team lineups</legend>
+              <div class="cup-modes">
+                <label class="card"><input type="radio" name="mode" value="mine" checked>
+                  <span><strong>Use My Teams</strong>Choose saved countries after the draw or save new lineups. Linked teams share edits with My Teams.</span>
+                </label>
+                <label class="card"><input type="radio" name="mode" value="temporary">
+                  <span><strong>Temporary teams</strong>Generate fresh lineups. All your changes stay in this cup.</span>
+                </label>
+              </div>
+            </fieldset>
+            <div class="cup-actions">
+              <p>Countries are drawn by continent, weighted by population. You can redraw before kickoff.</p>
+              <button id="draw-world" class="world-primary">Draw groups <span aria-hidden="true">→</span></button>
+            </div>
+          </form>
+          <div id="world-review" hidden>
+            <div class="section-title">
+              <h2 id="world-review-title" tabindex="-1">Group draw</h2>
+              <div class="world-actions">
+                <button id="change-world" aria-haspopup="dialog">Change setup</button>
+                <button id="redraw-world" aria-haspopup="dialog">Redraw groups</button>
+              </div>
+            </div>
+            <div class="world-filter">
+              <p id="world-summary" role="status"></p>
+              <select id="world-filter" aria-label="Show group"></select>
+            </div>
+            <div id="world-groups"></div>
+            <div class="cup-actions">
+              <p id="world-note" role="status"></p>
+              <button id="start-world" class="world-primary" aria-describedby="world-note">Start cup <span aria-hidden="true">→</span></button>
+            </div>
+          </div>
+          <div id="world-progress" hidden>
+            <div class="section-title">
+              <h2 id="world-stage" tabindex="-1"></h2>
+              <button id="close-world" aria-haspopup="dialog">Abandon cup</button>
+            </div>
+            <div class="card world-match">
+              <p id="world-count"></p>
+              <div id="world-matchup" role="status"></div>
+              <div class="world-actions">
+                <button id="world-next" class="world-primary">Simulate next</button>
+                <button id="world-finish" aria-haspopup="dialog">Finish cup</button>
+              </div>
+            </div>
+            <p id="world-last" role="status"></p>
+            <div id="world-results"></div>
+          </div>
+        </div>
+      </div>
     </section>
+    <dialog id="world-confirm" aria-labelledby="world-confirm-title" aria-describedby="world-confirm-note">
+      <h2 id="world-confirm-title"></h2>
+      <p id="world-confirm-note"></p>
+      <form method="dialog" class="editor-footer">
+        <button value="cancel" autofocus>Go back</button>
+        <button value="confirm" id="world-confirm-action"></button>
+      </form>
+    </dialog>
     <dialog id="cup-files" class="json-dialog" aria-labelledby="cup-files-title">
       <h2 id="cup-files-title"></h2>
       <div id="cup-import-source">

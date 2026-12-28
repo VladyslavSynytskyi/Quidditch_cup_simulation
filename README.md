@@ -1,7 +1,7 @@
 # Quidditch Cup Simulation
 
-Play an exhibition match or run the House Cup in the browser.
-The command line also supports World Cups with 16, 32 or 64 teams.
+Play an exhibition match, run a House Cup or draw a World Cup with
+16, 32 or 64 countries in the browser or on the command line.
 Both interfaces use the same Python match engine.
 
 See the [development roadmap](ROADMAP.md) for completed milestones and upcoming work.
@@ -45,6 +45,31 @@ Use the header or your browser's Back and Forward buttons to switch views.
 Leaving a live match or replay pauses it. Return to **Exhibition** or **Cups** and
 select **Resume** to continue. Navigation keeps your matchup, report tab,
 highlight filter and directory search in the current session.
+
+### Draw a World Cup
+
+1. Open [**Cups**](http://127.0.0.1:8000/web/#cups) and choose **World Cup**.
+   You can switch between both cups without losing either draw or match results.
+2. Select 16, 32 or 64 countries. **FIFA** sends the top two from each
+   group into the knockouts. **Cannon** advances group winners only and
+   limits group games to 240 minutes. Expand the rules for bonuses and tie-breaks.
+3. Choose **Use My Teams** or **Temporary teams**, then **Draw groups**.
+   Countries are selected by continent with population weighting.
+   Every country starts with a fresh lineup. Use the group filter to
+   focus on four teams at a time.
+4. Expand a country to see its players and select **Edit lineup** to
+   change names, skills or its badge. In **Use My Teams** mode, choose
+   **Use saved lineup** to link an existing team, or **Save to My Teams**
+   in the editor to share a new one. Linked edits apply everywhere.
+   **Redraw groups** replaces the draw and cup-only edits. Saved changes stay.
+5. **Start cup** fixes the lineups and locks each linked country until the
+   cup finishes or you abandon it. **Simulate next** plays one fixture.
+   **Finish cup** plays through the final after confirmation. Expand a
+   completed group or round to read the scores.
+
+World Cup progress lasts for the current browser session. Standings,
+bracket views, match playback and World Cup files are planned in
+[Phase 6](ROADMAP.md).
 
 ### Play a House Cup
 
@@ -297,7 +322,7 @@ play, even those hidden by a filter. **Skip to end** opens the final report.
 
 During playback, including pauses and replays, you can review **Conditions**
 and **Lineups**. At full time, the exhibition releases its locks. Any
-linked houses in an ongoing House Cup stay locked until the cup ends.
+teams linked to an active tournament stay locked until their cup ends.
 Penalty commentary names the Chaser who scored or the Keeper who saved
 the shot. Regular goals and saves count toward the team.
 
@@ -473,8 +498,8 @@ not rerun any matches.
 
 ### World Cup commands in the browser worker
 
-The Cups screen currently offers the House Cup. The worker also supports
-World Cup drafts. Send `type: "world-cup"`, `action: "setup"`, a `size` of
+The World Cup screen requests a draft with `type: "world-cup"`,
+`action: "setup"`, a `size` of
 16, 32 or 64, `rules` set to `"fifa"` or `"cannon"` and a lineup `mode`.
 The response lists groups of four country IDs and lineups in draw order.
 Normal play uses fresh randomness for the weighted draw, skills and games.

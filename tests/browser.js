@@ -1854,6 +1854,137 @@ async function checkTournamentFiles() {
   app.width = 1280;
 }
 
+async function checkWorldCupSetup() {
+  const button = id => get(id).click();
+  const option = (name, value) => find('#world-setup [name="' + name + '"][value="' + value + '"]')[0].click();
+  const rows = () => [...find("#world-groups .world-country")];
+  const send = async id => {
+    button(id);
+    await waitFor(() => !get("cups-view").inert, id);
+    if (!get("world-error").hidden) throw new Error(id + " failed");
+  };
+  const confirm = async id => {
+    button(id);
+    if (!get("world-confirm").open) throw new Error("Missing confirmation for " + id);
+    await send("world-confirm-action");
+  };
+  const fit = async width => {
+    app.width = width;
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    check(app.contentDocument.documentElement.scrollWidth <= app.clientWidth &&
+          [...find("#world-view .card")].every(card => card.scrollWidth <= card.clientWidth),
+          "World Cup " + (get("world-setup").hidden ? get("world-title").textContent : "setup") + " fits at " + width + "px");
+  };
+  await navigate("cups");
+  button("new-cup");
+  await send("confirm-discard");
+  find('#cup-setup [value="mine"]')[0].click();
+  for (const input of find("#cup-choices input")) if (!input.checked) input.click();
+  await send("prepare-cup");
+  const houses = get("cup-lineups").textContent;
+  button("show-world");
+  check(get("house-view").hidden && !get("world-view").hidden && get("show-world").getAttribute("aria-pressed") === "true" &&
+        get("cups-view").getAttribute("aria-labelledby") === "world-title", "Cups switches to World Cup setup");
+  get("world-rules").open = true;
+  await fit(320);
+  await fit(1280);
+  for (const [size, fifa, cannon] of [[16, 31, 27], [32, 63, 55], [64, 127, 111]]) {
+    option("size", size);
+    for (const [rules, total] of [["fifa", fifa], ["cannon", cannon]]) {
+      option("rules", rules);
+      check(get("world-format").textContent === size + " countries · " + total + " matches",
+            size + "-country " + rules + " setup previews the correct match count");
+    }
+  }
+  option("mode", "temporary");
+  await send("draw-world");
+  check(rows().length === 64 && find(".world-group").length === 16 && find(".world-country .player").length === 448 &&
+        app.contentDocument.activeElement === get("world-review-title"), "The 64-country draw shows 16 groups and all 448 players");
+  rows()[0].open = true;
+  await fit(320);
+  await fit(768);
+  await fit(1280);
+  select("world-filter", "16");
+  check(find(".world-group:not([hidden])").length === 1 && !find(".world-group")[15].hidden,
+        "Filtering the draw isolates the last group");
+  rows()[60].open = true;
+  rows()[60].querySelector(".world-edit").click();
+  check(get("save-team").hidden && get("rename-team").hidden, "A temporary country's lineup stays private");
+  get("player-name-0").value = "Temporary captain";
+  await send("save-lineup");
+  button("redraw-world");
+  find('#world-confirm [value="cancel"]')[0].click();
+  button("show-house");
+  check(get("cup-lineups").textContent === houses, "The House Cup draft survives a World Cup draw");
+  await send("start-cup");
+  button("show-world");
+  check(rows()[60].textContent.includes("Temporary captain") && get("world-filter").value === "16" && rows()[60].open,
+        "Cancelled redraw and switching cups preserve private edits and the selected group");
+  await confirm("redraw-world");
+  check(!get("world-filter").value && rows().length === 64 && !get("world-groups").textContent.includes("Temporary captain"),
+        "Confirmed redraw clears the private draft and resets the group filter");
+  await confirm("change-world");
+  option("size", 16);
+  option("mode", "mine");
+  await send("draw-world");
+  const sideNames = [get("home").textContent, get("away").textContent];
+  const id = rows().find(row => !sideNames.includes(row.querySelector("strong").firstChild.textContent)).dataset.id;
+  const country = () => rows().find(row => row.dataset.id === id);
+  const saved = () => find('#directory [data-id="' + id + '"] button')[0];
+  const house = () => find('#directory [data-id="house:gryffindor"] button')[0];
+  country().open = true;
+  country().querySelector(".world-edit").click();
+  get("player-name-0").value = "World captain";
+  button("change-badge");
+  find('#badge-options [data-id="house:ravenclaw"]')[0].click();
+  await send("save-team");
+  check(country().dataset.source === "linked" && country().textContent.includes("World captain") &&
+        country().querySelector("img").src.endsWith("ravenclaw.svg") &&
+        app.contentDocument.activeElement === country().querySelector(".world-edit"),
+        "Saving a country links the new badge and players and restores keyboard focus");
+  country().querySelector(".world-choose").click();
+  await send("world-confirm-action");
+  check(country().dataset.source === "private" && !country().textContent.includes("World captain"),
+        "Generating a private lineup leaves a saved country available");
+  country().querySelector(".world-edit").click();
+  button("save-team");
+  check(get("replace-team").open && get("replace-note").textContent.includes("My Teams"),
+        "Replacing a saved country requires confirmation");
+  button("cancel-replace");
+  button("cancel-lineup");
+  country().querySelector(".world-choose").click();
+  await send("world-confirm-action");
+  await navigate("teams");
+  saved().click();
+  check(get("editor-note").textContent.includes("World Cup") && get("player-name-0").value === "World captain",
+        "My Teams warns before editing a World Cup link");
+  get("player-name-0").value = "Shared captain";
+  await send("save-lineup");
+  await navigate("cups");
+  check(country().textContent.includes("Shared captain"), "A shared change reaches the pending draw");
+  await send("start-world");
+  await send("world-next");
+  check(get("world-count").textContent === "1 of 27 played" && find(".world-result").length === 1,
+        "The Cannon draw advances one fixture from kickoff");
+  await navigate("teams");
+  check(saved().disabled && saved().textContent.includes("World Cup") && house().disabled && house().textContent.includes("House Cup"),
+        "Both cups lock their own saved teams simultaneously");
+  await navigate("cups");
+  await confirm("world-finish");
+  check(get("world-stage").textContent.includes("champion") && find(".world-result").length === 27 &&
+        get("world-next").hidden, "Finishing a World Cup shows its champion and all scores");
+  for (const round of find("#world-results details")) round.open = true;
+  await fit(320);
+  await fit(1280);
+  await confirm("close-world");
+  await navigate("teams");
+  check(!saved().disabled && house().disabled, "Closing the World Cup keeps the House Cup lock");
+  await navigate("cups");
+  button("show-house");
+  button("close-cup");
+  await send("confirm-discard");
+}
+
 async function checkWorldCupDraft(send, badge) {
   const type = "world-cup";
   const initial = await send({ type, action: "setup", mode: "mine", size: 16, rules: "cannon" });
@@ -2151,6 +2282,7 @@ async function run() {
   await checkWatchedCup();
   await checkFinishCup();
   await checkTournamentFiles();
+  await checkWorldCupSetup();
   await checkTournamentWorker();
   results.textContent += "\nAll checks passed.";
   results.dataset.state = "passed";
