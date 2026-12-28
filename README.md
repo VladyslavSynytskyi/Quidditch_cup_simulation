@@ -126,8 +126,9 @@ Replays use the original players, badges, events and statistics, even
 after a linked team changes. **Back to cup** returns to the same fixture
 at any point during a replay. Replaying a game leaves the cup unchanged.
 
-World Cup progress lasts for the current browser session. World Cup
-files are planned in [Phase 6](ROADMAP.md).
+The World Cup screen keeps progress for the current browser session.
+The worker can save and restore checkpoints. The file buttons are coming
+in [Phase 6, commit 8](ROADMAP.md).
 
 ### Play a House Cup
 
@@ -444,8 +445,10 @@ engine in isolation and checks all 64 ways to watch or simulate six
 House Cup games. Each combination includes a save and restore after
 game three and must match an uninterrupted cup with the same random draws.
 For World Cups, the suite compares all three sizes under both rulesets
-against native Python. An isolated process also checks that the packaged
-engine reproduces the same draw and scores from a known test seed.
+against native Python. It restores checkpoints at kickoff, during groups,
+during knockouts and after the final, then compares them with uninterrupted
+play using the same random draws. An isolated process also checks that the
+packaged engine reproduces the same draw and scores from a known test seed.
 
 ```bash
 python -m unittest discover -v
@@ -477,7 +480,9 @@ and look for **All checks passed**.
   restores it, finishes the remaining games and reopens the completed cup.
   The same worker runs all six World Cup formats, retrieves each final
   and verifies that the archived House Cup stays intact. It also checks
-  redraws, linked country edits, imported badges and lineup locks. The
+  redraws, linked country edits, imported badges and lineup locks. It saves
+  a World Cup after the first semifinal, rejects an inconsistent file,
+  restores the valid checkpoint and replays that semifinal. The
   browser watches group and knockout fixtures, compares replay reports
   and checks that leaving a replay restores the original group or bracket
   page. The two 64-country runs report elapsed time from draw to final
@@ -604,10 +609,34 @@ continue across groups and knockout rounds.
 | `finish-cup` | Play through the final with `confirmed: true`. |
 | `lineups` | Read the original players, badges, catalogue IDs and lineup sources frozen at kickoff. |
 | `recording` | Fetch a completed game's full report by `fixtureNumber` without playing it again. |
+| `export` | Return a World Cup `snapshot` at kickoff, between matches or after the final. |
+| `preview` | Validate a `snapshot` and return the draw, progress, lineups and available My Teams choices without changing the session. |
+| `restore` | Validate again and open the saved World Cup with a new ID. To replace a draft or cup, include its current `cupId` and `confirmed: true`. |
 | `discard` | Close the World Cup. An unfinished cup requires `confirmed: true`. |
 
 During playback, the worker accepts only `status`, `lineups` and the
 matching `finish-watched` or `end-replay` command.
+
+### World Cup checkpoints in the browser worker
+
+World Cup files use `type: "quidditch-tournament"`, `version: 1` and
+`format: "world-cup"`. The file records the size, rules, original lineup
+mode, players and badges. The order of `lineups` gives the draw, with four
+countries per group. The `results` array holds completed recordings in
+fixture order. Session IDs, locks and random generator state stay out of
+the file.
+
+The worker checks the countries and continent allocation, validates each
+recording, then rebuilds the group tables, qualifiers, knockout fixtures
+and champion. A mismatch with the saved progress returns `fileError` on
+preview or restore and leaves the current cup and My Teams unchanged.
+Reopening the same checkpoint restores the same completed matches.
+Unplayed fixtures use fresh randomness.
+
+Use the preview's `linkOptions` to choose which countries to include in
+the optional `links` object. The choices work like the House Cup options
+below. Omitted teams stay private. Selected teams stay locked until the
+final. Opening a completed tournament adds no locks.
 
 ### House Cup checkpoints in the browser worker
 

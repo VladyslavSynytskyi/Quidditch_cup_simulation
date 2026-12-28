@@ -12,9 +12,9 @@ match first, so the development phase numbers differ from the original ones.
 | 1. Engine refactoring | Complete | Keep the CLI and browser on the same Python rules. |
 | 2. Browser integration | Complete | Keep the static package and Pyodide worker in sync. |
 | 3. Visual foundation | In place | Keep Exhibition, Teams and Cups usable across screen sizes. |
-| 4. Match simulator | Exhibition, House Cup and World Cup playback, including timed games and tied knockouts | Verify restored World Cup replays. |
+| 4. Match simulator | Exhibition, House Cup and World Cup playback, including timed games and tied knockouts | Check restored replays through the World Cup file controls. |
 | 5. Team manager | Both cup setup screens support private and linked lineups with independent locks | Offer the same choices during World Cup file imports. |
-| 6. Tournament interface | House Cup complete, World Cup playable through the final with replays | Add World Cup files. |
+| 6. Tournament interface | House Cup complete, World Cup playable through the final with replays and worker checkpoints | Add World Cup file controls. |
 | 7. Visual polish | Partial | The pitch, shields and theme exist. Add tournament presentation and final accessibility polish. |
 | 8. Testing and release | Partial | Python tests, browser checks and a static ZIP exist. Verify the hosted build and publish when approved. |
 
@@ -233,7 +233,7 @@ no clock limit. The Snitch catcher advances on a tied score.
 - [x] **6. Watch and replay fixtures.** Reuse the match viewer. Keep results
   hidden until full time, handle timed endings and tied knockouts, and
   restore focus to the right group or bracket after replay.
-- [ ] **7. Save and validate World Cup files.** Preserve the draw, rules,
+- [x] **7. Save and validate World Cup files.** Preserve the draw, rules,
   lineups and recordings. Rebuild qualifiers and the bracket from results.
   Reject inconsistent files and keep House Cup files compatible.
 - [ ] **8. Add browser file controls.** Preview, export and resume either
@@ -321,6 +321,19 @@ integration checks and 25 playback checks and loaded all 242 packaged
 badges. Checks covered timed results, tied knockouts, pausing between
 cups, replaying the final and returning to the same group or bracket
 fixture, including after switching to a phone layout.
+
+#### Commit 7 verification
+
+The worker exports, previews and restores version 1 World Cup files.
+It rebuilds the group tables and bracket from the recorded matches
+before applying any My Teams choices. House Cup files keep their
+existing format. Group stage now precedes Knockouts in the navigation.
+
+All 104 Python tests passed, including checkpoint comparisons across
+all six formats, a clock expiry at minute 240 and a tied semifinal.
+Chrome, Edge and Firefox each passed 526 integration checks and 25
+playback checks and loaded all 242 packaged badges. In Chrome, a fresh
+worker reopened a 127-match FIFA archive and exported identical JSON.
 
 Done when all sizes and both rulesets complete in the browser, including
 timed group games, tie-breaks and replays, with the same results as Python

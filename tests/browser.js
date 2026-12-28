@@ -2127,6 +2127,8 @@ async function checkWorldCupSetup() {
         "Both cups lock their own saved teams simultaneously");
   await navigate("cups");
   await confirm("world-groups-finish");
+  check(get("world-show-groups").nextElementSibling === get("world-show-bracket"),
+        "Group stage comes before Knockouts in display and keyboard order");
   check(!get("world-bracket").hidden && get("world-tables").hidden && find(".bracket-game").length === 3 &&
         find(".bracket-final .bracket-placeholder").length === 2, "The Canon semifinals feed an undecided final");
   button("world-show-groups");
@@ -2280,12 +2282,35 @@ async function checkWorldCupDraft(send, badge) {
   check(cup.lockedIds.join() === [first.id, third.id].sort().join() && saved.lineups[2].source === "linked" &&
         cup.rounds.every((group, i) => group.standings.every((row, j) => row.name === draft.lineups[4*i+j].name)),
         "Kickoff preserves the World Cup groups and locks only linked countries");
-  const final = await send({ ...request, action: "finish-cup", confirmed: true, fixtureNumber: 1 });
+  await send({ ...request, action: "simulate-groups", fixtureNumber: 1 });
+  const semi = await send({ ...request, action: "simulate-next", fixtureNumber: 25 });
+  const { snapshot } = await send({ ...request, action: "export" });
+  check(snapshot.format === "world-cup" && snapshot.version === 1 && snapshot.results.length === 25 &&
+        snapshot.lineups[2].badge === badge && !("cupId" in snapshot) && !("lockedIds" in snapshot),
+        "A World Cup checkpoint preserves completed matches and custom images without session locks");
+  const invalid = { ...snapshot, champion: first.name };
+  const rejected = await send({ ...request, action: "restore", confirmed: true, snapshot: invalid });
+  check(rejected.fileError && (await send({ type, action: "status" })).cupId === request.cupId,
+        "An inconsistent World Cup file returns a validation error and leaves the cup open");
+  await send({ ...request, action: "discard", confirmed: true });
+  const { preview } = await send({ type, action: "preview", snapshot });
+  check(preview.linkOptions[first.id] === "link" && preview.linkOptions[second.id] === "save" &&
+        preview.nextFixture.fixtureNumber === 26 && !preview.results, "World Cup preview offers per-country choices and the next semifinal");
+  const restored = await send({ type, action: "restore", snapshot, links: { [third.id]: "link" } });
+  check(restored.cupId !== request.cupId && restored.lockedIds.join() === third.id &&
+        JSON.stringify(restored.rounds) === JSON.stringify(semi.rounds),
+        "Restoring reconstructs the bracket and locks only the selected country");
+  const resumed = { type, cupId: restored.cupId };
+  const replay = await send({ ...resumed, action: "replay", fixtureNumber: 25 });
+  check(JSON.stringify(replay.recording) === JSON.stringify(snapshot.results[24]),
+        "A restored knockout replay keeps every event and statistic");
+  await send({ ...resumed, action: "end-replay", fixtureNumber: 25 });
+  const final = await send({ ...resumed, action: "finish-cup", confirmed: true, fixtureNumber: 26 });
   await send({ type: "save-lineup", lineup: { ...lineup, badge } });
-  const frozen = await send({ ...request, action: "lineups" });
+  const frozen = await send({ ...resumed, action: "lineups" });
   check(!final.lockedIds.length && JSON.stringify(frozen.lineups) === JSON.stringify(saved.lineups),
         "The World Cup final releases the countries and keeps their original lineups and badges");
-  await send({ ...request, action: "discard" });
+  await send({ ...resumed, action: "discard" });
 }
 
 async function checkWorldCupWorker(send) {
@@ -2333,7 +2358,7 @@ async function checkWorldCupWorker(send) {
 
 async function checkTournamentWorker() {
   // Exercise the complete tournament independently of the setup screen.
-  const worker = new Worker("../web/js/worker.js?v=11", { type: "module" });
+  const worker = new Worker("../web/js/worker.js?v=12", { type: "module" });
   function send(message) {
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => reject(new Error("Tournament worker timed out")), 95000);

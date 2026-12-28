@@ -1,8 +1,58 @@
 """Private and shared lineups for a single tournament's fixed draw."""
 
+import json
+
 from engine.tournaments import Tournament
 from models import Team
 from web.python.bridge import checked_roster, random_roster
+
+
+def link_options(fixture, lineups):
+    # Source describes the original kickoff. Every import makes a fresh
+    # choice for each team against the current My Teams collection.
+    options = {}
+    for slot in lineups:
+        key = slot["id"]
+        saved = fixture.rosters.get(key)
+        if fixture.locked and key in fixture.ids:
+            options[key] = "locked"
+        elif saved is None:
+            options[key] = "save"
+        elif (saved.to_dict()["players"] == slot["players"]
+              and fixture.badges.get(key) == slot["badge"]):
+            options[key] = "link"
+        elif key in fixture.cup_locks:
+            options[key] = "locked"
+        else:
+            options[key] = "replace"
+    return options
+
+
+def apply_links(fixture, request, options, active_id):
+    """Recheck consent and update My Teams only after validating the entire file."""
+    if active_id is not None:
+        if (request.get("confirmed") is not True or type(request.get("cupId")) is not int
+                or request["cupId"] != active_id):
+            raise ValueError("Confirm replacement of the current cup.")
+    elif request.get("cupId") is not None:
+        raise ValueError("The previous cup has already closed.")
+
+    # An omitted choice always means use the file's private copy. Recheck
+    # against today's collection even if the caller previewed the file.
+    links = request.get("links", {})
+    if not isinstance(links, dict) or any(
+            choice not in ("link", "save", "replace") or options.get(key) != choice
+            for key, choice in links.items()):
+        raise ValueError("Review the saved lineup choices again before importing.")
+    writes = [slot for slot in request["snapshot"]["lineups"] if links.get(slot["id"]) in ("save", "replace")]
+    changes = {}
+    if writes:
+        # The collection importer checks all locks and rosters before committing.
+        changes = json.loads(fixture.import_teams_json(json.dumps(
+            {"collectionOnly": True, "teams": writes})))
+        for entry in changes["entries"]:
+            entry["badge"] = fixture.badges[entry["id"]]
+    return links, changes
 
 
 class CupLineups:

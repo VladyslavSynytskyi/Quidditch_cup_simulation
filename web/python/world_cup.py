@@ -2,10 +2,11 @@
 
 import json
 
-from engine.tournaments import SCHEDULE_INDICES, draw_world_cup, knockout_winner, ranked_names
+from engine.tournaments import draw_world_cup
 from models import create_random_team
 from web.python.bridge import random_roster
-from web.python.cup_lineups import CupLineups
+from web.python.cup_lineups import CupLineups, apply_links, link_options
+from web.python.world_cup_file import played, progress, restore, snapshot
 
 
 class WorldCupSession:
@@ -19,11 +20,17 @@ class WorldCupSession:
         self.cup_id = 0
         self.pending = self.replaying = None
 
-    def command_json(self, payload):
+    def command_json(self, payload, *, report_file_errors=False):
         request = json.loads(payload)
         if not isinstance(request, dict):
             raise ValueError("Expected a World Cup command.")
-        return json.dumps(self._command(request))
+        try:
+            response = self._command(request)
+        except ValueError as error:
+            if not report_file_errors or request.get("action") not in ("preview", "restore"):
+                raise
+            response = {"fileError": str(error)}
+        return json.dumps(response)
 
     def _setup(self, size, rules, mode, *, roster_factory=random_roster):
         if type(size) is not int or rules not in ("fifa", "canon") or mode not in ("mine", "temporary"):
@@ -51,6 +58,8 @@ class WorldCupSession:
 
     def _command(self, request):
         action = request.get("action")
+        if action in ("preview", "restore"):
+            return self._load_file(request)
         if action == "setup" or (action == "start" and "cupId" not in request):
             if self.lineups:
                 raise ValueError("Close the current World Cup first.")
@@ -94,6 +103,8 @@ class WorldCupSession:
             raise ValueError("Start the World Cup before playing a fixture.")
         if action == "lineups":
             return {"cupId": cup_id, "mode": self.lineups.mode, "lineups": self.frozen}
+        if action == "export":
+            return {"snapshot": snapshot(self.cup, self.lineups.mode, self.frozen)}
 
         number = request.get("fixtureNumber")
         if type(number) is not int or number < 1:
@@ -114,7 +125,7 @@ class WorldCupSession:
                 index -= len(round_.results)
             raise ValueError("This fixture has not been played.")
 
-        if not self.cup.next_fixture or number != self._played() + 1:
+        if not self.cup.next_fixture or number != played(self.cup) + 1:
             raise ValueError("Only the next scheduled fixture can be played.")
         if action == "watch-next":
             self.pending = self.cup.generate_next_result()
@@ -141,42 +152,28 @@ class WorldCupSession:
             self.lineups.unlock()
         return self._summary()
 
-    def _played(self):
-        return sum(len(round_.results) for round_ in self.cup.rounds)
+    def _load_file(self, request):
+        if self.pending is not None or self.replaying is not None:
+            raise ValueError("Return to the World Cup before importing a tournament.")
+        data = request.get("snapshot")
+        candidate = restore(data, self.fixture)
+        lineups = data["lineups"]
+        options = link_options(self.fixture, lineups)
+        if request["action"] == "preview":
+            return {"preview": {**progress(candidate), "mode": data["mode"],
+                                "lineups": lineups, "linkOptions": options}}
+
+        active_id = self.cup_id if self.lineups else None
+        links, changes = apply_links(self.fixture, request, options, active_id)
+        # A replacement draw can have a completely different set of countries.
+        if self.lineups:
+            self.lineups.release()
+        self.lineups = CupLineups(self.fixture, {slot["id"]: slot["name"] for slot in lineups})
+        self.lineups.restore(data["mode"], links if candidate.next_fixture else ())
+        self.cup_id += 1
+        self.cup, self.frozen, self.rules = candidate, lineups, data["rules"]
+        return {**self._summary(), "mode": self.lineups.mode, "lineups": lineups,
+                "selectedIds": sorted(links), **changes}
 
     def _summary(self):
-        cup = self.cup
-        groups = len(cup.teams) // 4
-        places = 2 if cup.fifa_style else 1
-        rounds = []
-        current = next_fixture = None
-        number = 0
-        for position, round_ in enumerate(cup.rounds, 1):
-            fixtures = []
-            for index, (home, away) in enumerate(round_.fixtures):
-                number += 1
-                game = {"fixtureNumber": number, "team1": home, "team2": away, "score": None}
-                if index < len(round_.results):
-                    result = round_.results[index]
-                    game.update(score=[result.team1_score, result.team2_score],
-                                catcher=result.snitch_catcher, duration=result.duration)
-                    if round_.standings is None:
-                        game["winner"] = knockout_winner(result)
-                elif round_ is cup.current_round and index == len(round_.results):
-                    current, next_fixture = position, game
-                fixtures.append(game)
-            summary = {"roundNumber": position, "title": round_.title, "fixtures": fixtures}
-            if round_.standings is not None:
-                ranking = ranked_names(round_.standings)
-                summary["standings"] = [dict(name=name, **round_.standings[name]) for name in ranking]
-                summary["qualifiers"] = ranking[:places] if round_.next_fixture is None else []
-            rounds.append(summary)
-
-        return {
-            "cupId": self.cup_id, "size": len(cup.teams),
-            "rules": self.rules, "lockedIds": self.lineups.locked_ids,
-            "groupTimeLimit": cup.group_time_limit, "qualifiersPerGroup": places,
-            "stage": cup.stage, "currentRound": current, "rounds": rounds,
-            "played": self._played(), "totalFixtures": groups * (len(SCHEDULE_INDICES) + places) - 1,
-            "nextFixture": next_fixture, "champion": cup.champion,
-        }
+        return {"cupId": self.cup_id, "lockedIds": self.lineups.locked_ids, **progress(self.cup)}

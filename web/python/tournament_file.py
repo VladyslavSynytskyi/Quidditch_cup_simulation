@@ -1,4 +1,4 @@
-"""Versioned House Cup files. Loading rebuilds the table without playing a match."""
+"""House Cup files and validation shared by both tournament formats."""
 
 import base64
 import binascii
@@ -71,15 +71,15 @@ def _check_png(badge):
     raise ValueError("The PNG badge is incomplete or damaged.")
 
 
-def _teams(lineups, mode, check_badge):
-    if mode not in ("mine", "temporary") or not isinstance(lineups, list) or len(lineups) != 4:
-        raise ValueError("Choose a House Cup file with four lineups.")
+def checked_teams(lineups, mode, check_badge, names):
+    if mode not in ("mine", "temporary") or not isinstance(lineups, list) or len(lineups) != len(names):
+        raise ValueError(f"Expected a lineup mode and {len(names)} teams.")
     teams = {}
-    for slot, (key, name) in zip(lineups, HOUSES.items()):
+    for slot, (key, name) in zip(lineups, names.items()):
         if (not isinstance(slot, dict) or set(slot) != {"id", "name", "source", "players", "badge"}
                 or slot["id"] != key or slot["name"] != name or slot["source"] not in ("linked", "private")
                 or (mode == "temporary" and slot["source"] != "private")):
-            raise ValueError(f"Invalid house or lineup source for {name}.")
+            raise ValueError(f"Invalid team or lineup source for {name}.")
         team = checked_roster(name, slot["players"])
         if team.to_dict()["players"] != slot["players"]:
             raise ValueError(f"Invalid player data for {name}.")
@@ -132,6 +132,11 @@ def _check_timing(event, previous):
     elif before == "weather_timeout":
         if elapsed or kind not in ("referee_bias", "goal", "save"):
             raise ValueError("Missing attack after a weather break.")
+    elif kind == "time_limit":
+        # A step of 1–5 minutes must cross the limit. The clock is clamped,
+        # so a final attack and the expiry can share minute 240.
+        if not 0 <= elapsed < 5:
+            raise ValueError("Invalid time before the match limit.")
     elif kind == "strategic_timeout":
         if before not in ("goal", "save") or elapsed != event.details["duration"]:
             raise ValueError("Unexpected strategic timeout.")
@@ -144,11 +149,11 @@ def _check_timing(event, previous):
         raise ValueError("Invalid time between plays.")
 
 
-def _recording(data, home, away):
+def _recording(data, home, away, time_limit):
     names = (home.name, away.name)
     teams = (home, away)
     if not isinstance(data, dict) or (data.get("team1"), data.get("team2")) != names:
-        raise ValueError("Results must follow the six fixtures in order.")
+        raise ValueError("Results must follow the scheduled fixtures in order.")
     factors = data.get("random_factors")
     if not isinstance(factors, list) or len(factors) != 9 or not all(map(_text, factors)):
         raise ValueError("Missing or invalid match conditions.")
@@ -163,9 +168,14 @@ def _recording(data, home, away):
             raise ValueError("Invalid match event.")
         event = MatchEvent(**play)
         kind = event.type
-        valid_team = event.team is None if kind == "weather_timeout" else event.team in names
+        valid_team = event.team is None if kind in ("weather_timeout", "time_limit") else event.team in names
         if type(event.minute) is not int or not _text(event.description) or not valid_team:
             raise ValueError("Invalid event time, description or team.")
+        if kind == "time_limit" and event.minute != time_limit:
+            raise ValueError("This match cannot expire at that time.")
+        if time_limit is not None and (event.minute > time_limit or kind == "strategic_timeout"
+                                       or (kind == "weather_timeout" and event.minute == time_limit)):
+            raise ValueError("Invalid play for a timed group match.")
         side = 0 if event.team == names[0] else 1
         other = 1 - side
         _check_details(kind, event.details, teams[side], teams[other])
@@ -180,10 +190,10 @@ def _recording(data, home, away):
         elif kind in ("penalty_scored", "penalty_saved"):
             stats[side].penalties_awarded += 1
             stats[side].penalties_scored += int(kind == "penalty_scored")
-        elif kind not in ("weather_timeout", "strategic_timeout", "referee_bias", "snitch_caught"):
-            raise ValueError("Unknown House Cup event.")
-        if (kind == "snitch_caught") != (len(events) == len(plays) - 1):
-            raise ValueError("Each match must end with exactly one Snitch catch.")
+        elif kind not in ("weather_timeout", "strategic_timeout", "referee_bias", "snitch_caught", "time_limit"):
+            raise ValueError("Unknown match event.")
+        if (kind in ("snitch_caught", "time_limit")) != (len(events) == len(plays) - 1):
+            raise ValueError("A catch or time limit must end the recording.")
         points = 150 if kind == "snitch_caught" else 10 if kind in ("goal", "penalty_scored") else 0
         score[side] += points
         if (type(event.points) is not int or event.points != points or event.score != score
@@ -208,18 +218,26 @@ def restore(data, check_badge):
     if (not isinstance(data, dict) or type(data.get("version")) is not int
             or any(data.get(k) != v for k, v in HEADER.items())):
         raise ValueError("Expected a version 1 House Cup tournament file.")
-    cup = Tournament(_teams(data.get("lineups"), data.get("mode"), check_badge))
+    cup = Tournament(checked_teams(data.get("lineups"), data.get("mode"), check_badge, HOUSES))
+    return restore_progress(data, cup, HEADER, progress)
+
+
+def restore_progress(data, cup, header, summarize):
+    """Rebuild the schedule in engine order and verify every derived field."""
     results = data.get("results")
-    if not isinstance(results, list) or len(results) > len(cup.current_round.fixtures):
-        raise ValueError("Expected zero to six completed matches.")
+    if not isinstance(results, list):
+        raise ValueError("Expected a list of completed matches.")
     for number, result in enumerate(results, 1):
+        if not cup.next_fixture:
+            raise ValueError("Unexpected results after the tournament ended.")
         home, away = cup.next_fixture
+        limit = cup.group_time_limit if cup.stage == "groups" else None
         try:
-            cup.record_result(_recording(result, cup.teams[home], cup.teams[away]))
+            cup.record_result(_recording(result, cup.teams[home], cup.teams[away], limit))
         except ValueError as error:
             raise ValueError(f"Match {number}: {error}") from error
-    expected = progress(cup)
-    if set(data) != set(HEADER) | {"mode", "lineups", "results"} | set(expected):
+    expected = summarize(cup)
+    if set(data) != set(header) | {"mode", "lineups", "results"} | set(expected):
         raise ValueError("Unexpected or missing tournament fields.")
     for key, value in expected.items():
         if data[key] != value or _has_boolean(data[key]):

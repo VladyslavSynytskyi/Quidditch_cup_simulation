@@ -37,7 +37,7 @@ fixture.setup_json()
       runtime.globals.set("cup_request", JSON.stringify(request));
       try {
         const command = request.type === "world-cup"
-          ? "world_cup.command_json(cup_request)"
+          ? "world_cup.command_json(cup_request, report_file_errors=True)"
           : "house_cup.command_json(cup_request, report_file_errors=True)";
         return JSON.parse(runtime.runPython(command));
       } finally {

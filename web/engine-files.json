@@ -11,5 +11,6 @@
   "web/python/cup_lineups.py",
   "web/python/house_cup.py",
   "web/python/world_cup.py",
+  "web/python/world_cup_file.py",
   "web/python/tournament_file.py"
 ]

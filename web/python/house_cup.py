@@ -2,7 +2,7 @@
 
 import json
 
-from web.python.cup_lineups import CupLineups
+from web.python.cup_lineups import CupLineups, apply_links, link_options
 from web.python.tournament_file import HOUSES, progress, restore, snapshot
 
 
@@ -104,58 +104,18 @@ class HouseCupSession:
             self.lineups.unlock()
         return self._summary()
 
-    def _link_options(self, lineups):
-        # Source describes the original kickoff. Every import makes a fresh
-        # choice for each house against the current My Teams collection.
-        options = {}
-        for slot in lineups:
-            key = slot["id"]
-            saved = self.fixture.rosters.get(key)
-            if self.fixture.locked and key in self.fixture.ids:
-                options[key] = "locked"
-            elif saved is None:
-                options[key] = "save"
-            elif (saved.to_dict()["players"] == slot["players"]
-                  and self.fixture.badges.get(key) == slot["badge"]):
-                options[key] = "link"
-            elif key in self.fixture.cup_locks:
-                options[key] = "locked"
-            else:
-                options[key] = "replace"
-        return options
-
     def _load_file(self, request):
         if self.pending is not None or self.replaying is not None:
             raise ValueError("Return to the cup before importing a tournament.")
         data = request.get("snapshot")
         candidate = restore(data, self.fixture.checked_badge)
         lineups = data["lineups"]
-        options = self._link_options(lineups)
+        options = link_options(self.fixture, lineups)
         if request["action"] == "preview":
             return {"preview": {**progress(candidate), "mode": data["mode"],
                                 "lineups": lineups, "linkOptions": options}}
-        if self.lineups.mode is not None:
-            if (request.get("confirmed") is not True or type(request.get("cupId")) is not int
-                    or request["cupId"] != self.cup_id):
-                raise ValueError("Confirm replacement of the current cup.")
-        elif request.get("cupId") is not None:
-            raise ValueError("The previous cup has already closed.")
-
-        # An omitted choice always means use the file's private copy. Recheck
-        # against today's collection even if the caller previewed the file.
-        links = request.get("links", {})
-        if not isinstance(links, dict) or any(
-                choice not in ("link", "save", "replace") or options.get(key) != choice
-                for key, choice in links.items()):
-            raise ValueError("Review the saved lineup choices again before importing.")
-        writes = [slot for slot in lineups if links.get(slot["id"]) in ("save", "replace")]
-        changes = {}
-        if writes:
-            # The collection importer checks all locks and rosters before committing.
-            changes = json.loads(self.fixture.import_teams_json(json.dumps(
-                {"collectionOnly": True, "teams": writes})))
-            for entry in changes["entries"]:
-                entry["badge"] = self.fixture.badges[entry["id"]]
+        active_id = self.cup_id if self.lineups.mode is not None else None
+        links, changes = apply_links(self.fixture, request, options, active_id)
         self.cup_id += 1
         self.cup = candidate
         self.frozen = lineups
