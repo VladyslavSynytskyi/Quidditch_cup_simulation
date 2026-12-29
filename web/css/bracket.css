@@ -69,7 +69,27 @@
   border-top: 0;
   border-bottom: var(--line);
 }
-.bracket-game { width: 100%; }
+/* Color just the branches where a winner has earned the next slot. */
+.bracket-column li:has(.winner)::after,
+.bracket-column li:has(.cup-house)::before { --line: 2px solid #38846b; }
+.bracket-game { width: 100%; scroll-margin-top: 7rem; }
+#world-progress .advance-link {
+  background: transparent;
+  color: var(--action);
+  font-size: inherit;
+  font-weight: 650;
+  line-height: 1.25;
+  min-height: 24px;
+  padding: .2rem 0;
+  text-decoration: underline;
+  text-underline-offset: .18em;
+  text-decoration-color: #82ac9a;
+}
+#world-progress .advance-link:hover { text-decoration-color: currentColor; }
+#match .bracket-team:focus {
+  outline: 2px solid var(--focus);
+  outline-offset: -3px;
+}
 .bracket-label, .bracket-team {
   display: flex;
   align-items: center;

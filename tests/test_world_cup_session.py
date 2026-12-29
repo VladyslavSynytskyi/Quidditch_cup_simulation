@@ -17,6 +17,21 @@ class WorldCupSessionTests(unittest.TestCase):
     def send(self, action, **fields):
         return json.loads(self.session.command_json(json.dumps(dict(action=action, **fields))))
 
+    def test_ranks_before_last_fixture_in_each_group(self):
+        for rules in ("canon", "fifa"):
+            with self.subTest(rules=rules):
+                cup = self.send("start", size=16, rules=rules)
+                key = cup["cupId"]
+                self.assertEqual(cup["previousRanks"], {})
+                expected = {}
+                for number in range(1, 13):
+                    group = cup["rounds"][cup["currentRound"] - 1]
+                    if group["fixtures"][0]["score"]:
+                        expected.update({row["name"]: i for i, row in enumerate(group["standings"], 1)})
+                    cup = self.send("simulate-next", cupId=key, fixtureNumber=number)
+                    self.assertEqual(cup["previousRanks"], expected)
+                self.send("discard", cupId=key, confirmed=True)
+
     def test_all_formats_match_native_play_and_keep_recordings_separate(self):
         exhibition = self.fixture.setup_json()
         for size in (16, 32, 64):

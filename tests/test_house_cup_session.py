@@ -210,13 +210,16 @@ class HouseCupSessionTests(unittest.TestCase):
         pairs = [frozenset((f["team1"], f["team2"])) for f in cup["schedule"]]
         self.assertCountEqual(pairs, map(frozenset, combinations(HOUSE_NAMES, 2)))
         self.assertEqual([row["name"] for row in cup["standings"]], list(HOUSE_NAMES))
+        self.assertEqual(cup["previousRanks"], {})
         recordings = []
         for number in range(1, 7):
             self.assertEqual(cup["nextFixture"], cup["schedule"][number - 1])
             self.assertIsNone(cup["champion"])
             self.assertTrue(all(f["score"] is None for f in cup["schedule"][number - 1:]))
             request = dict(cupId=cup["cupId"], fixtureNumber=number)
+            before = {row["name"]: rank for rank, row in enumerate(cup["standings"], 1)}
             cup = self.command("simulate-next", **request)
+            self.assertEqual(cup["previousRanks"], before if number > 1 else {})
             self.assertNotIn("events", json.dumps(cup))
             self.assertEqual(sum(row["points"] for row in cup["standings"]), number)
             fixture = cup["schedule"][number - 1]

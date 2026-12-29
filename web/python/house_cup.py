@@ -3,7 +3,7 @@
 import json
 
 from web.python.cup_lineups import CupLineups, apply_links, link_options
-from web.python.tournament_file import HOUSES, progress, restore, snapshot
+from web.python.tournament_file import HOUSES, previous_ranks, progress, restore, snapshot
 
 
 class HouseCupSession:
@@ -138,4 +138,5 @@ class HouseCupSession:
         return {"cupId": self.cup_id, "mode": self.lineups.mode, "lineups": self.lineups.draft()}
 
     def _summary(self):
-        return {"cupId": self.cup_id, "lockedIds": self.lineups.locked_ids, **progress(self.cup)}
+        return {"cupId": self.cup_id, "lockedIds": self.lineups.locked_ids,
+                "previousRanks": previous_ranks(self.cup), **progress(self.cup)}

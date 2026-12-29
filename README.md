@@ -97,10 +97,14 @@ also ranks tied teams by most Snitches caught, then fewest total minutes
 spent catching them. Both formats use score difference, points scored
 and finally draw order to settle remaining ties.
 
-Gold **Provisional** rows show who would advance at the current scores.
+From the second match in each group, arrows show how many places a team
+rose or fell in the latest match. Even after simulating several matches
+or importing a cup, the comparison covers just that group's last fixture.
+
+Gold **Provisional** rows above the dashed line show who would advance.
 After six games, green **Qualified** rows confirm the top two under FIFA
-or the group winner under Canon. You can revisit each group's final table
-throughout the knockouts and after the final.
+or the group winner under Canon. Once all groups finish, select
+**Qualified →** to find that country in the opening knockout round.
 
 ### Follow the knockouts
 
@@ -109,10 +113,12 @@ the tables and **Knockouts** to return. The next match has a gold outline.
 A check mark identifies each winner. If scores are level, the team that
 caught the Snitch advances.
 
-On wider screens, follow the lines across up to three rounds. On a phone,
-choose one round at a time. Use the arrows to page through larger rounds.
-Browsing leaves the next fixture unchanged. After a simulation the bracket
-returns to the next scheduled match.
+Select **→ Match** and its number to follow a winner to the next round,
+even while the other slot is undecided. On wider screens, green lines
+trace winners across up to three rounds. On a phone, choose one round at
+a time. Use the arrows to page through larger rounds. Browsing leaves the
+next fixture unchanged. After a simulation the bracket returns to the
+next scheduled match.
 
 **Simulate next** plays one game. **Finish round** plays the remaining
 games in that round after confirmation, then stops before the next round.
@@ -173,6 +179,10 @@ Choose how to play each fixture.
 - **Simulate next** gives you the result and updated standings immediately.
 - **Finish cup** simulates all remaining matches and reveals the champion
   after you confirm. It appears when at least two fixtures remain.
+
+Starting with the second game, arrows show how many places each house
+moved in the most recent fixture. In both cups, **Simulate next** gives
+these arrows a brief movement. With reduced motion they stay still.
 
 Each house plays the other three once. A win earns one point, a draw
 earns half a point and a loss earns zero. The highest total after six

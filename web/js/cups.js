@@ -9,6 +9,35 @@ function cupCrest(slot) {
   return badge;
 }
 
+function rankCell(rank, previous) {
+  const cell = element("td", "rank", rank);
+  if (!previous || previous === rank) return cell;
+  const up = previous > rank;
+  const change = element("span", "rank-change " + (up ? "up" : "down"),
+    (up ? "↑" : "↓") + Math.abs(previous - rank));
+  change.title = (up ? "Up" : "Down") + " from position " + previous + " after the latest match";
+  change.setAttribute("role", "img");
+  change.setAttribute("aria-label", change.title);
+  cell.append(change);
+  return cell;
+}
+
+// Keep the table in its final order. Only the small movement indicators shift.
+function showRankChanges(table) {
+  if (document.hidden || document.documentElement.dataset.motion !== "standard" || !table.getClientRects().length) return;
+  for (const change of table.querySelectorAll(".rank-change")) {
+    const distance = change.classList.contains("up") ? 4 : -4;
+    change.animate([{ transform: "translateY(" + distance + "px)" }, { transform: "translateY(0)" }],
+      { duration: 250, easing: "ease-out" });
+  }
+}
+
+document.addEventListener("reducemotion", () => {
+  for (const change of document.querySelectorAll(".rank-change")) {
+    for (const motion of change.getAnimations()) motion.cancel();
+  }
+});
+
 function createCupView(send, edit, files, pauseWorld) {
   const get = id => document.getElementById(id);
   const setup = get("cup-setup");
@@ -175,7 +204,7 @@ function createCupView(send, edit, files, pauseWorld) {
       const house = document.createElement("th");
       house.scope = "row";
       house.append(houseLabel(row.name));
-      tr.append(element("td", "", i + 1), house);
+      tr.append(rankCell(i + 1, cup.previousRanks[row.name]), house);
       const played = cup.schedule.filter(game => game.score && [game.team1, game.team2].includes(row.name));
       const drawn = played.filter(game => game.score[0] === game.score[1]).length;
       const won = played.filter(game => {
@@ -237,8 +266,8 @@ function createCupView(send, edit, files, pauseWorld) {
     const starting = data.action === "start" || data.action === "restore";
     // Keep the kickoff badges and players even after full time releases the shared teams.
     const lineups = data.lineups || (starting ? structuredClone(draft.lineups) : cup.lineups);
-    const { cupId, schedule, standings, nextFixture, champion, lockedIds } = data;
-    cup = { cupId, schedule, standings, nextFixture, champion, lockedIds, lineups };
+    const { cupId, schedule, standings, previousRanks, nextFixture, champion, lockedIds } = data;
+    cup = { cupId, schedule, standings, previousRanks, nextFixture, champion, lockedIds, lineups };
     if (starting) {
       draft = null;
       setup.hidden = true;
@@ -257,6 +286,7 @@ function createCupView(send, edit, files, pauseWorld) {
       }));
     }
     renderDashboard();
+    if (data.action === "simulate-next") showRankChanges(get("cup-standings"));
     if (data.action === "finish-watched") {
       back.disabled = false;
       if (!get("cups-view").hidden) back.focus({ preventScroll: true });

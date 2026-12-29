@@ -174,7 +174,7 @@ function createWorldCupView(send, edit, files) {
   function renderTable(group) {
     const canon = cup.rules === "canon";
     const showTies = ties.getAttribute("aria-pressed") === "true";
-    const columns = [["#", "Rank"], ["Country", "Country"]];
+    const columns = [["#", "Rank and change since the last match"], ["Country", "Country"]];
     if (showTies) {
       if (canon) columns.push(["SC", "Snitches caught"], ["Min", "Total catching time in minutes"]);
       columns.push(["+/-", "Score difference"], ["For", "Points scored"], ["Ag", "Points conceded"]);
@@ -198,12 +198,15 @@ function createWorldCupView(send, edit, files) {
       name.append(participant(stats.name));
       if (group.qualifiers.includes(stats.name)) {
         tr.className = "qualified";
-        name.append(element("small", "", "Qualified"));
+        const status = element("small");
+        status.append(bracket.advanceLink(stats.name, 0, "Qualified") || "Qualified");
+        name.append(status);
       } else if (played.length && !group.qualifiers.length && index < cup.qualifiersPerGroup) {
         tr.className = "provisional";
         name.append(element("small", "", "Provisional"));
       }
-      tr.append(element("td", "", index + 1), name);
+      if (played.length && index + 1 === cup.qualifiersPerGroup) tr.classList.add("qualification-line");
+      tr.append(rankCell(index + 1, cup.previousRanks[stats.name]), name);
       const diff = stats.diff > 0 ? "+" + stats.diff : stats.diff;
       const cells = [];
       if (showTies) {
@@ -299,6 +302,7 @@ function createWorldCupView(send, edit, files) {
       const status = r.qualifiers.length ? "Complete" : r === round ? "Current" : "Upcoming";
       return new Option(r.title + " · " + status, r.roundNumber);
     }));
+    bracket.update(cup);
     viewGroup(viewed);
     get("world-stage").textContent = inGroups
       ? round.title + " · Match " + (round.fixtures.findIndex(g => !g.score) + 1) + " of " + round.fixtures.length
@@ -331,7 +335,6 @@ function createWorldCupView(send, edit, files) {
       }
     }
     get("world-last").textContent = result;
-    bracket.update(cup);
   }
 
   function replay(fixtureNumber, button) {
@@ -483,6 +486,7 @@ function createWorldCupView(send, edit, files) {
       get("world-format").hidden = true;
     }
     renderProgress(viewed);
+    if (data.action === "simulate-next" && data.stage === "groups") showRankChanges(get("world-standings"));
     if (data.action === "finish-watched") return allowReturn();
     if (visible && (starting || !cup.nextFixture)) {
       window.scrollTo(0, 0);

@@ -166,6 +166,8 @@
 #world-table .qualified small { color: #145748; }
 #world-table .provisional { background: #fdf2d5; box-shadow: inset 4px 0 #d9aa53; }
 #world-table .provisional small { color: #815115; }
+#world-table .qualification-line { border-bottom: 2px dashed #c49a46; }
+#world-table .qualification-line.qualified { border-bottom-color: #619481; }
 #world-view #world-ranking { padding: .8rem; border-top: 1px solid var(--rule); text-align: center; font-size: .85rem; }
 #world-schedule { margin: 0; padding: 0; list-style: none; }
 #world-schedule li {

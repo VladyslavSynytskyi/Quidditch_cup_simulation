@@ -5,7 +5,7 @@ import binascii
 from dataclasses import asdict, fields
 
 from engine.catalogue import HOUSE_NAMES
-from engine.tournaments import Tournament, ranked_names
+from engine.tournaments import Tournament, init_results_table, ranked_names, update_standings
 from results import MatchEvent, MatchResult, MatchStatistics
 from web.python.bridge import checked_roster
 
@@ -17,6 +17,20 @@ HEADER = {
     "type": "quidditch-tournament", "version": 1, "format": "house-cup",
     "rules": "round-robin-1-half-0", "houseOrder": list(HOUSE_NAMES),
 }
+
+
+def previous_ranks(cup):
+    """Compare each group to its last played table, including after a restore."""
+    ranks = {}
+    for group in cup.rounds:
+        # The opening draw order isn't a competitive ranking.
+        if group.standings is None or len(group.results) < 2:
+            continue
+        table = init_results_table(group.standings, cup.fifa_style)
+        for result in group.results[:-1]:
+            update_standings(table, result, cup.fifa_style)
+        ranks.update({name: rank for rank, name in enumerate(ranked_names(table), 1)})
+    return ranks
 
 
 def progress(cup):

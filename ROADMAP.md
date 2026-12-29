@@ -401,7 +401,7 @@ its own controls.
 - [x] **3. Match atmosphere.** Show all five recorded weather conditions
   with still stadium artwork and a labeled icon beside the clock. Preserve
   the weather on replay, including imported tournament recordings.
-- [ ] **4. Tournament progression.** Highlight standings changes,
+- [x] **4. Tournament progression.** Highlight standings changes,
   qualification and advancement through the knockout bracket.
 - [ ] **5. Champions.** Celebrate the winner of each cup and keep the
   final record, standings and replays readily accessible.
@@ -436,6 +436,15 @@ Checks covered all five skies, missing or unfamiliar weather, the House Cup
 viewer and a World Cup recording restored from a file. In Chrome, the
 weather label and clock fit at nine widths from 320 to 1920 pixels with
 reduced motion enabled.
+
+#### Commit 4 verification
+
+All 105 Python tests passed. Chrome, Edge and Firefox each passed 634
+integration checks and 25 playback checks and loaded all 242 badges.
+Tests compared rank changes with earlier tables, checked restored cups
+and followed qualifiers and knockout winners without advancing play.
+In Chrome, switching to reduced motion stopped the arrows immediately.
+The bracket fit six widths from 320 to 1440 pixels.
 
 ### 8. Release · 2–4 hours
 

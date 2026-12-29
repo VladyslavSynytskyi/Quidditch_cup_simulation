@@ -47,7 +47,27 @@ function createWorldBracket(participant, onReplay) {
   bracketButton.onclick = () => showBracket(true);
   groupsButton.onclick = () => showBracket(false);
 
-  function matchCard(game, final) {
+  function advanceLink(name, index, label) {
+    const round = rounds[index];
+    const game = round?.fixtures.find(g => g.team1 === name || g.team2 === name);
+    if (!game) return null;
+    const number = game.fixtureNumber;
+    const button = element("button", "advance-link", label ? label + " →" : "→ Match " + number);
+    button.title = "Follow " + name + " to match " + number;
+    button.setAttribute("aria-label", button.textContent + " · " + button.title);
+    button.onclick = () => {
+      showBracket(true);
+      selectRound(index, number);
+      const card = tree.querySelector('[data-fixture="' + number + '"]');
+      const team = card.querySelectorAll(".bracket-team")[game.team1 === name ? 0 : 1];
+      team.tabIndex = -1;
+      team.focus({ preventScroll: true });
+      card.scrollIntoView({ block: "nearest" });
+    };
+    return button;
+  }
+
+  function matchCard(game, index, final) {
     const card = element("article", "card bracket-game");
     card.dataset.fixture = game.fixtureNumber;
     const current = nextNumber === game.fixtureNumber;
@@ -57,7 +77,9 @@ function createWorldBracket(participant, onReplay) {
     if (current) header.append(element("strong", "", "Next"));
     if (game.score) {
       const tied = game.score[0] === game.score[1];
-      header.append(element("span", "", tied ? "Decided by Snitch" : "Full time"));
+      const link = !final && advanceLink(game.winner, index + 1);
+      if (tied || !link) header.append(element("span", "", tied ? "Decided by Snitch" : "Full time"));
+      if (link) header.append(link);
       header.append(cupReplayButton(game, onReplay));
     }
     card.append(header);
@@ -102,7 +124,7 @@ function createWorldBracket(participant, onReplay) {
       const list = element("ol");
       for (const game of games) {
         const slot = element("li");
-        slot.append(matchCard(game, final));
+        slot.append(matchCard(game, start + depth, final));
         list.append(slot);
       }
       column.append(heading, list);
@@ -160,5 +182,5 @@ function createWorldBracket(participant, onReplay) {
     selectRound(cup.champion ? rounds.length - 1 : rounds.findIndex(r => r.roundNumber === cup.currentRound));
   }
 
-  return { update, reset, focusReplay };
+  return { update, reset, focusReplay, advanceLink };
 }

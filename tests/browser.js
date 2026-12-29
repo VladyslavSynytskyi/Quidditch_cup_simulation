@@ -1445,11 +1445,19 @@ async function checkCupDashboard() {
     await waitFor(() => !get("cup-review").hidden, "lineups before kickoff");
   }
   async function advance(number) {
+    const previous = rows().map(row => row.cells[1].textContent);
     const next = games()[number - 1];
     check(next.hasAttribute("aria-current") && [...next.querySelectorAll(".cup-house")].every(h =>
           get("cup-matchup").textContent.includes(h.textContent)), "Schedule and next matchup agree for game " + number);
     get("simulate-next").click();
     await waitFor(() => completed().length >= number, "fixture " + number);
+    check(rows().every((row, i) => {
+      const before = previous.indexOf(row.cells[1].textContent);
+      const change = row.cells[0].querySelector(".rank-change");
+      if (number === 1 || before === i) return !change;
+      return change?.textContent === (before > i ? "↑" : "↓") + Math.abs(before - i) &&
+        change.getAttribute("aria-label").includes("position " + (before + 1));
+    }), "Rank arrows compare game " + number + " with the previous standings and ignore the opening draw");
     const table = rows().map(row => [...row.cells].slice(2).map(cell => Number(cell.textContent)));
     check(completed().length === number && get("cup-last").textContent.includes(
             completed().at(-1).querySelector(".cup-score").textContent) &&
@@ -2047,6 +2055,8 @@ function checkFinalGroups(count, places) {
     const games = [...find("#world-schedule li")];
     const rows = [...find("#world-standings tr")];
     if (games.length !== 6 || rows.length !== 4 || find("#world-standings .qualified").length !== places ||
+        !rows[places - 1].classList.contains("qualification-line") ||
+        find("#world-standings .qualified .advance-link").length !== places ||
         find("#world-standings .provisional").length) throw new Error("Missing results in Group " + group);
     const records = new Map();
     for (const game of games) {
@@ -2090,6 +2100,10 @@ function checkCompletedBracket(qualifiers) {
         const teams = [...card.querySelectorAll(".cup-house")].map(label => label.textContent);
         const scores = [...card.querySelectorAll(".bracket-score")].map(score => Number(score.textContent));
         const winner = card.querySelector(".winner .cup-house")?.textContent;
+        const link = card.querySelector(".advance-link");
+        if (index === rounds.length - 1 ? link : !link?.title.includes(winner)) {
+          throw new Error("Incorrect next match link for " + winner);
+        }
         if (teams.length !== 2 || scores.length !== 2 || !card.querySelector(".cup-replay") || !teams.includes(winner) ||
             scores[teams.indexOf(winner)] < Math.max(...scores)) throw new Error("Invalid knockout winner");
         if (scores[0] === scores[1] && !card.textContent.includes("Snitch")) throw new Error("Missing tie-break");
@@ -2306,6 +2320,7 @@ async function checkWorldCupSetup() {
   await confirm("world-round");
   check(get("world-count").textContent === "6 of 27 played" && get("world-group").value === "1" &&
         get("world-stage").textContent.includes("Group 2") && find("#world-standings .qualified").length === 1 &&
+        !find("#world-standings .advance-link").length &&
         !next() && get("world-ties").getAttribute("aria-pressed") === "true",
         "Finishing a group leaves its confirmed winner visible and stops before the next group");
   const firstReplay = find("#world-schedule .cup-replay")[0];
@@ -2360,6 +2375,7 @@ async function checkWorldCupSetup() {
   await send("start-world");
   await send("world-next");
   check(totals(7) === 1 && find("#world-standings .provisional").length === 2 &&
+        !find("#world-standings .rank-change").length && find("#world-standings .provisional.qualification-line").length === 1 &&
         find("#world-group option").length === 16, "FIFA allocates one point and two provisional places per group");
   button("world-ties");
   check(!get("world-head").textContent.includes("SC") && totals(3) === totals(4),
@@ -2374,6 +2390,13 @@ async function checkWorldCupSetup() {
   check(get("world-count").textContent === "96 of 127 played" && get("world-stage").textContent === "Round of 32" &&
         [...find("#world-matchup .cup-house")].every(team => qualifiers.has(team.textContent)) &&
         get("world-next-group").disabled, "FIFA keeps every group available at the start of the round of 32");
+  const qualifier = find("#world-standings .qualified .cup-house")[0].textContent;
+  find("#world-standings .advance-link")[0].click();
+  const destination = app.contentDocument.activeElement;
+  check(destination.closest(".bracket-column.selected") && destination.querySelector(".cup-house")?.textContent === qualifier &&
+        get("world-count").textContent === "96 of 127 played", "Following a qualifier opens the right bracket page without playing");
+  find("#bracket-rounds button")[0].click();
+  button("world-show-groups");
   button("world-prev-group");
   button("world-show-bracket");
   check(find("#bracket-rounds button").length === 5 && !get("bracket-pages").hidden &&
@@ -2404,6 +2427,10 @@ async function checkWorldCupSetup() {
         find('[data-fixture="113"] .bracket-placeholder').length === 1 &&
         find(".bracket-game[aria-current]")[0].dataset.fixture === "98",
         "A single result fills one place in the next round and leaves the other undecided");
+  find('[data-fixture="97"] .advance-link')[0].click();
+  const nextSlot = app.contentDocument.activeElement;
+  check(nextSlot.closest(".bracket-game")?.dataset.fixture === "113" && nextSlot.querySelector(".cup-house")?.textContent === winner &&
+        get("world-count").textContent === "97 of 127 played", "Following a winner focuses the next fixture before the opponent is known");
   button("world-show-groups");
   check(get("world-group").value === "15" && find("#world-standings .qualified").length === 2,
         "Playing a knockout fixture preserves the selected final table");

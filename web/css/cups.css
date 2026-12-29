@@ -264,6 +264,20 @@ label.house-choice { cursor: pointer; color: #145748; font-weight: 600; }
 #cup-table :is(th,td):last-child { padding-right: .85rem; font-weight: 700; }
 #cup-table tbody tr { height: 3.35rem; border-top: 1px solid #ebeae1; }
 #cup-table tbody td:last-child { color: #17604e; font-size: 1.06em; }
+.rank { width: 2.7rem; }
+.rank-change {
+  display: block;
+  font-size: .78rem;
+  font-weight: 700;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+.rank-change.up { color: #116045; }
+.rank-change.down { color: #924628; }
+@media (max-width: 640px) {
+  .rank { width: 1.85rem; }
+  .rank-change { font-size: .72rem; }
+}
 #cup-schedule { margin: 0; padding: 0; list-style: none; }
 .cup-game {
   display: grid;

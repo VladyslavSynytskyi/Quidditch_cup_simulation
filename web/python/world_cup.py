@@ -6,6 +6,7 @@ from engine.tournaments import draw_world_cup
 from models import create_random_team
 from web.python.bridge import random_roster
 from web.python.cup_lineups import CupLineups, apply_links, link_options
+from web.python.tournament_file import previous_ranks
 from web.python.world_cup_file import played, progress, restore, snapshot
 
 
@@ -176,4 +177,5 @@ class WorldCupSession:
                 "selectedIds": sorted(links), **changes}
 
     def _summary(self):
-        return {"cupId": self.cup_id, "lockedIds": self.lineups.locked_ids, **progress(self.cup)}
+        return {"cupId": self.cup_id, "lockedIds": self.lineups.locked_ids,
+                "previousRanks": previous_ranks(self.cup), **progress(self.cup)}
