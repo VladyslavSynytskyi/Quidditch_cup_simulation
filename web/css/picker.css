@@ -28,7 +28,7 @@
   border-width: 0 1.5px 1.5px 0;
   transform: rotate(45deg);
 }
-.change-team:hover, #shuffle:hover { text-decoration: underline; text-underline-offset: .25em; }
+.change-team:enabled:hover, #shuffle:enabled:hover { text-decoration: underline; text-underline-offset: .25em; }
 .fixture:has(#playback:not([hidden])) .change-team { display: none; }
 #actions { display: grid; grid-template-columns: auto auto; row-gap: .15rem; }
 #replay[hidden] + #simulate, #shuffle { grid-column: 1 / -1; }
@@ -74,7 +74,7 @@ body:has(.choice-dialog[open]) { overflow: hidden; }
 }
 .search:focus-within { border-color: #207160; box-shadow: 0 0 0 3px #20716020; }
 #match .search input:focus-visible { outline: none; }
-#match .search:has(input:focus-visible) { outline: 3px solid #c18b27; outline-offset: 2px; }
+#match .search:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
 .search input {
   flex: 1;
   padding: .72rem 0;

@@ -1,5 +1,20 @@
 * { box-sizing: border-box; }
 
+:root {
+  --ink: #123631;
+  --muted: #506963;
+  --paper: #f6f4eb;
+  --rule: #dfdfd3;
+  --gold: #efcc86;
+  --focus: #136857;
+  --control-size: .9rem;
+  --control-gap: .55rem;
+  --action: #145748;
+  --action-hover: #0c4036;
+  --soft: #e1efe6;
+  --soft-hover: #cbe4d6;
+}
+
 [hidden] { display: none !important; }
 body { margin: 0; font: 1rem/1.5 system-ui, sans-serif; }
 #startup {
@@ -72,15 +87,13 @@ h2 { font-size: 1.65rem; }
 }
 [data-state="done"]::before { content: "✓"; background: #95debc; border-color: #95debc; color: #082823; }
 [data-state="failed"]::before { content: "!"; color: #ffc4a5; border-color: currentColor; }
-[data-state="loading"]::before {
+[data-state="loading"]::before { border-color: var(--gold); }
+:root[data-motion="standard"] [data-state="loading"]::before {
   border-color: #efcc8655;
   border-top-color: #efcc86;
   animation: spin 1s linear infinite;
 }
 @keyframes spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) {
-  [data-state="loading"]::before { animation: none; border-color: #efcc86; }
-}
 #message, noscript { color: #b7cfca; font-size: .85rem; margin: 0; overflow-wrap: anywhere; }
 button {
   margin-top: 1rem;
@@ -93,9 +106,15 @@ button {
   background: #efcc86;
   color: #082823;
 }
-button:hover { background: #ffdfa3; }
+button:where(:enabled):hover { background: #ffdfa3; }
 button:focus-visible { outline: 2px solid white; outline-offset: 4px; }
 button:disabled { opacity: .6; cursor: wait; }
+/* Only paint changes ease. Focus, disabled states and playback stay immediate. */
+:root[data-motion="standard"] :where(button:enabled:not([aria-pressed]), #main-nav a,
+    .match-speed, .world-country summary, .cup-modes label, .house-choice, #preferences-dialog label) {
+  transition: background-color 140ms ease-out, border-color 140ms ease-out,
+    color 140ms ease-out, box-shadow 140ms ease-out;
+}
 @media (max-height: 820px) {
   #startup { padding-block: 1rem; }
   .crest { height: 65px; width: auto; }

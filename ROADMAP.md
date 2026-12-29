@@ -1,7 +1,7 @@
 # Browser simulator roadmap
 
-**Phase 6 is complete. Phase 7 covers visual polish and accessibility.** Update the
-checklist in the same commit as each completed milestone.
+**Phase 7 is in progress.** Update the checklist in the same commit as each
+completed milestone.
 The original plan grouped work by feature. We built a playable exhibition
 match first, so the development phase numbers differ from the original ones.
 
@@ -384,11 +384,38 @@ All six finished within 358 ms, and summary sizes changed by at most
 workloads varied. These single samples cannot establish a lasting
 performance change.
 
-### 7. Visual polish and accessibility · 3–6 hours
+### 7. Visual polish and accessibility · In progress · 3–6 hours
 
-Add focused scoring feedback, bracket progression and champion celebrations.
-Keep reduced motion, legibility, keyboard navigation and small screens in
-scope throughout development. Recheck them across all modes here.
+Keep the score, controls and results easy to follow at every speed. Avoid
+flashes and overlapping effects. At high speed or when skipping, show the
+latest state and drop any stale effects. Respect reduced motion throughout.
+Keep the simulator silent. Any future sound should be optional and have
+its own controls.
+
+- [x] **1. Visual foundation.** Share control styles, spacing and focus
+  indicators across views. Follow the device by default and let users
+  choose reduced motion in Preferences. Keep playback independent.
+- [ ] **2. Live match feedback.** Use restrained cues for goals, saves,
+  penalties and Snitch catches in Exhibition and both cup viewers.
+- [ ] **3. Match atmosphere.** Reflect match conditions on the pitch
+  while keeping team names, scores and controls easy to read.
+- [ ] **4. Tournament progression.** Highlight standings changes,
+  qualification and advancement through the knockout bracket.
+- [ ] **5. Champions.** Celebrate the winner of each cup and keep the
+  final record, standings and replays readily accessible.
+- [ ] **6. Accessibility and responsive layouts.** Check keyboard paths,
+  screen reader feedback, contrast, zoom and small screens in all modes.
+- [ ] **7. Final verification.** Test the packaged interface across browsers,
+  motion settings and playback speeds. Review performance and update the docs.
+
+#### Commit 1 verification
+
+All 104 Python tests passed. Chrome, Edge and Firefox each passed 604
+integration checks and 25 playback checks and loaded all 242 badges from
+the packaged site. Separate Chrome checks covered live device changes,
+reloading a saved preference, blocked storage and keyboard navigation.
+Repeatedly moving the pointer across Simulate match produced at most one
+shadow transition at a time and none with reduced motion enabled.
 
 ### 8. Release · 2–4 hours
 

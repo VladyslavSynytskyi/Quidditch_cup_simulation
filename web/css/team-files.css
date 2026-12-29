@@ -2,16 +2,16 @@
 .file-actions, .cup-file-actions, :is(.file-actions, .cup-file-actions) button, .badge-actions {
   display: flex;
   align-items: center;
-  gap: .45rem;
+  gap: var(--control-gap);
 }
 :is(.file-actions, .cup-file-actions) button {
   background: #fffef9;
-  color: #145748;
+  color: var(--action);
   border: 1px solid #bdcfc2;
   padding: .42rem .75rem;
-  font-size: .86rem;
+  font-size: var(--control-size);
 }
-:is(.file-actions, .cup-file-actions) button:hover { background: #e1efe6; }
+:is(.file-actions, .cup-file-actions) button:enabled:hover { background: var(--soft); }
 #match:has(#playback:not([hidden])) .file-actions { display: none; }
 .badge-actions { flex-wrap: wrap; gap: .1rem .85rem; }
 .badge-actions button {
@@ -107,8 +107,8 @@ body:has(.json-dialog[open]) { overflow: hidden; }
 .json-dialog :is(#file-note, #cup-file-note) { color: var(--muted); font-size: .86rem; }
 :is(#file-error, #cup-file-error) { color: #a4263d; }
 :is(#cancel-file, #cancel-cup-file) { background: transparent; padding-inline: .5rem; }
-:is(#confirm-file, #confirm-cup-file) { background: #145748; color: white; }
-:is(#confirm-file, #confirm-cup-file):enabled:hover { background: #0c4036; }
+:is(#confirm-file, #confirm-cup-file) { background: var(--action); color: white; }
+:is(#confirm-file, #confirm-cup-file):enabled:hover { background: var(--action-hover); }
 :is(#confirm-file, #confirm-cup-file):disabled { cursor: default; }
 @media (max-width: 555px) {
   .section-title > span { display: none; }

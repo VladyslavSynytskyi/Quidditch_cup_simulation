@@ -176,8 +176,8 @@
 label.house-choice { cursor: pointer; color: #145748; font-weight: 600; }
 .cup-actions { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: 1.4rem; }
 #cup-note, #cup-summary, #kickoff-note, #cup-lock-note, .house-missing { font-size: .92rem; color: var(--muted); margin: 0; }
-#prepare-cup, #start-cup { background: #145748; color: white; padding: .8rem 1.25rem; flex-shrink: 0; }
-#prepare-cup:hover, #start-cup:enabled:hover { background: #0c4036; }
+#prepare-cup, #start-cup { background: var(--action); color: white; padding: .8rem 1.25rem; flex-shrink: 0; }
+#prepare-cup:enabled:hover, #start-cup:enabled:hover { background: var(--action-hover); }
 #prepare-cup span, #start-cup span { margin-left: .4rem; }
 #start-cup:disabled { cursor: default; }
 #cup-summary { margin: -.55rem 0 1.25rem; }
@@ -190,12 +190,12 @@ label.house-choice { cursor: pointer; color: #145748; font-weight: 600; }
 .house-actions { padding: .75rem 1rem 1rem; display: grid; gap: .5rem; margin-top: auto; }
 .house-missing { margin: 1rem; }
 #reset-cup, .house-actions button {
-  background: #e1efe6;
-  color: #145748;
+  background: var(--soft);
+  color: var(--action);
   padding: .6rem .9rem;
-  font-size: .9rem;
+  font-size: var(--control-size);
 }
-#reset-cup:hover, .house-actions button:enabled:hover { background: #cbe4d6; }
+#reset-cup:enabled:hover, .house-actions button:enabled:hover { background: var(--soft-hover); }
 .house-actions button:disabled { cursor: default; }
 #cup-error { color: #983d26; }
 :is(#discard-cup, #finish-dialog) .editor-footer { padding: 1rem 0 0; background: transparent; }
@@ -217,13 +217,7 @@ label.house-choice { cursor: pointer; color: #145748; font-weight: 600; }
 .cup-vs { font: italic 2rem Georgia, serif; color: var(--gold); }
 #cup-controls { display: flex; justify-content: center; flex-wrap: wrap; gap: .75rem; }
 #cup-controls button { padding: .75rem 1.25rem; }
-#watch-next, #back-to-cup, #new-cup {
-  background: linear-gradient(#ffe1a0, #e6b961);
-  border: 1px solid #fbe2a3;
-  box-shadow: 0 4px 12px #041e214d, inset 0 0 0 2px #ad843840;
-}
 #watch-next span { margin-right: .4rem; font-size: .82em; }
-#watch-next:hover, #back-to-cup:hover, #new-cup:hover { filter: brightness(1.08); }
 .cup-banner:has(#champion-record:not([hidden])) h2::before {
   content: "";
   display: block;

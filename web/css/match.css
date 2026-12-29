@@ -1,10 +1,3 @@
-:root {
-  --ink: #123631;
-  --muted: #5b706c;
-  --paper: #f6f4eb;
-  --rule: #dfdfd3;
-  --gold: #efcc86;
-}
 #match {
   min-height: 100svh;
   background: var(--paper);
@@ -13,10 +6,11 @@
 }
 #match * { min-width: 0; }
 #match button { margin: 0; }
-#match button:focus-visible, #match :focus-visible { outline: 3px solid #c18b27; outline-offset: 3px; }
+:is(header, .pitch, #cup-switch, .editor-heading, .exit-replay) { --focus: #ffda87; }
+#match :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
 .wrap { width: min(1080px, 92%); margin: auto; }
 header { background: #071d21; color: #fff6db; border-bottom: 1px solid #bca16355; }
-.masthead, #rules, .section-title, .card-heading, .stat-labels, .team-name {
+.masthead, .masthead button, .section-title, .card-heading, .stat-labels, .team-name {
   display: flex;
   align-items: center;
 }
@@ -32,17 +26,19 @@ h1 span {
   padding-left: 1rem;
   vertical-align: middle;
 }
-#match #rules {
-  margin-left: auto;
-  gap: .55rem;
-  padding: .6rem .25rem;
-  font-size: .88rem;
+#match .masthead button {
+  justify-content: center;
+  gap: var(--control-gap);
+  min-width: 40px;
+  min-height: 40px;
+  padding: .5rem;
+  font-size: var(--control-size);
   font-weight: 500;
   background: none;
   color: #f8eaca;
 }
-#rules svg { color: var(--gold); }
-#rules:hover { text-decoration: underline; }
+.masthead button svg { color: var(--gold); }
+#match .masthead button:hover { background: #183934; }
 .pitch {
   background: url("../assets/pitch.svg") center bottom / max(100%, 1120px) 100% no-repeat,
     radial-gradient(ellipse at 50% 110%, #39786c, #15453f 48%, #092328 95%);
@@ -98,7 +94,7 @@ h1 span {
   width: max-content;
   margin-top: 1.1rem;
   display: flex;
-  gap: .55rem;
+  gap: var(--control-gap);
   justify-content: center;
   align-items: stretch;
 }
@@ -113,7 +109,7 @@ h1 span {
   white-space: nowrap;
 }
 #replay[hidden] + #simulate { padding: .8rem 1.55rem; font-size: 1rem; }
-#simulate, .match-pause {
+#match .gold-action {
   border: 1px solid #fbe2a3;
   background: linear-gradient(#ffe1a0, #e6b961);
   box-shadow: 0 4px 12px #041e214d, inset 0 0 0 2px #ad843840;
@@ -124,7 +120,12 @@ h1 span {
   border-left: 10px solid;
 }
 .match-pause:not(.paused) span { width: 10px; height: 12px; border-inline: 3px solid; }
-#simulate:hover, .match-pause:hover { filter: brightness(1.09); }
+#match .gold-action:enabled:hover {
+  box-shadow: 0 4px 12px #041e214d, inset 0 0 0 2px #fff3cc99;
+}
+#match .gold-action:enabled:active {
+  box-shadow: inset 0 2px 5px #71491c55;
+}
 #match .secondary, .match-speed {
   background: #092c2bdb;
   color: #fff3d4;
@@ -132,7 +133,7 @@ h1 span {
   border-radius: .45rem;
   cursor: pointer;
 }
-#match .secondary:hover, .match-speed:hover { background: #154e48; }
+#match .secondary:enabled:hover, .match-speed:hover { background: #154e48; }
 .match-speed { font-family: inherit; font-weight: 600; padding-inline: .5rem; color-scheme: dark; }
 .match-playback .match-pause { min-width: 7rem; }
 .match-playback .match-skip { padding-inline: .75rem; }
@@ -269,7 +270,6 @@ dialog::backdrop { background: #031c20ad; }
   .masthead img { width: 48px; }
   h1 { font-size: 1.3rem; }
   h1 span { display: none; }
-  #rules { font-size: .8rem; }
   .fixture { width: 100%; grid-template-columns: 1fr 1.05fr 1fr; padding: 1.4rem 2% 1.8rem; }
   .eyebrow { grid-area: 1 / 1 / 2 / 4; margin-bottom: 1rem; font-size: .68rem; }
   .team { grid-row: 2; }

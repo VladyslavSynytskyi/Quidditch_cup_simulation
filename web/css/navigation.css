@@ -22,24 +22,54 @@
 #main-nav a:hover { color: white; }
 #match #main-nav a:focus-visible { outline-offset: -3px; }
 #teams-view :is(button, input, select) { scroll-margin-top: 7rem; }
-#match .masthead #rules { margin-left: 1.5rem; }
+#match .masthead #rules { margin-left: 1rem; }
+
+#preferences-dialog fieldset {
+  display: grid;
+  gap: var(--control-gap);
+  margin: 1rem 0;
+  padding: 0;
+  border: 0;
+}
+#preferences-dialog legend { padding: 0 0 .45rem; font-weight: 650; }
+#preferences-dialog label {
+  display: flex;
+  align-items: baseline;
+  gap: .75rem;
+  padding: .8rem 1rem;
+  border: 1px solid var(--rule);
+  border-radius: .6rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+#preferences-dialog label:hover { background: #eff7f0; }
+#preferences-dialog label:has(:checked) { background: #eef7ef; border-color: var(--action); }
+#preferences-dialog input { flex: none; margin: 0; accent-color: var(--action); }
+#preferences-dialog :is(small, p) {
+  display: block;
+  color: var(--muted);
+  font-size: var(--control-size);
+  font-weight: 400;
+}
+#preferences-dialog button { display: block; margin-left: auto; background: var(--action); color: white; }
+#preferences-dialog button:hover { background: var(--action-hover); }
 
 .collection-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: .55rem;
+  gap: var(--control-gap);
   margin-bottom: 1.2rem;
 }
 .collection-actions button {
-  background: #e1efe6;
-  color: #145748;
+  background: var(--soft);
+  color: var(--action);
   padding: .6rem .9rem;
-  font-size: .9rem;
+  font-size: var(--control-size);
 }
-.collection-actions button:hover { background: #cbe4d6; }
+.collection-actions button:enabled:hover { background: var(--soft-hover); }
 .collection-actions button:disabled, #directory button:disabled { cursor: default; }
-#new-team { background: #145748; color: white; }
-#new-team:hover { background: #0c4036; }
+#new-team { background: var(--action); color: white; }
+#new-team:enabled:hover { background: var(--action-hover); }
 #directory-empty, #directory-note { color: var(--muted); font-size: .9rem; }
 #directory-empty { background: #fffef9; border: 1px dashed #bdcfc2; border-radius: .75rem; padding: 2rem; text-align: center; }
 .directory-heading {
@@ -84,20 +114,21 @@
 #directory .badge { width: 46px; flex-shrink: 0; margin: 0; filter: drop-shadow(0 2px 3px #00181226); }
 #directory small { display: block; font-weight: 400; }
 
-@media (max-width: 945px) {
+@media (max-width: 980px) {
   .masthead h1 span { display: none; }
-  #match .masthead #rules { margin-left: .5rem; }
+  #match .masthead #rules { margin-left: 0; }
 }
 @media (max-width: 760px) {
   .masthead {
     display: grid;
-    grid-template-columns: auto 1fr auto;
+    grid-template-columns: auto 1fr auto auto;
     grid-template-rows: 3.5rem 2.65rem;
     height: auto;
     gap: 0 .4rem;
   }
   .masthead h1 { font-size: clamp(1.05rem, 5vw, 1.3rem); }
-  #match .masthead #rules { grid-area: 1 / 3; margin: 0; }
+  #match .masthead #rules { grid-area: 1 / 3; }
+  #preferences { grid-area: 1 / 4; }
   #main-nav { grid-column: 1 / -1; margin: 0; gap: .5rem; }
   #main-nav a { flex: 1; justify-content: center; font-size: .9rem; }
   .directory-heading { display: grid; grid-template-columns: 1fr auto; gap: .7rem; }
@@ -108,8 +139,11 @@
   #directory .card { padding: .7rem .85rem; }
   #directory .badge { width: 38px; }
 }
+@media (max-width: 420px) {
+  #rules span { display: none; }
+  .masthead img { width: 37px; }
+  #preferences-dialog { padding: 1.1rem; }
+}
 @media (max-width: 375px) {
   .collection-actions button { padding: .55rem .65rem; font-size: .8rem; }
-  .masthead img { width: 37px; }
-  #rules svg { display: none; }
 }

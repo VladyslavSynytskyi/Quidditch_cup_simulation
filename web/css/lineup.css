@@ -3,15 +3,15 @@
   display: inline-flex;
   justify-content: center;
   align-items: center;
-  gap: .4rem;
-  background: #e1efe6;
-  color: #145748;
-  font-size: .86rem;
+  gap: var(--control-gap);
+  background: var(--soft);
+  color: var(--action);
+  font-size: var(--control-size);
   line-height: 1.4;
   padding: .55rem .75rem;
   flex-shrink: 0;
 }
-.edit-lineup:hover, .editor-tools button:hover { background: #cbe4d6; }
+.edit-lineup:enabled:hover, .editor-tools button:enabled:hover { background: var(--soft-hover); }
 #match:has(#playback:not([hidden])) .edit-lineup { display: none; }
 body:has(#lineup-editor[open]) { overflow: hidden; }
 #lineup-editor {
@@ -86,11 +86,10 @@ body:has(#lineup-editor[open]) { overflow: hidden; }
 .editor-footer button { padding: .6rem 1rem; font-size: .93rem; }
 #cancel-lineup { background: transparent; }
 #cancel-lineup:hover { text-decoration: underline; }
-#save-lineup { background: #145748; color: #fffef9; }
-#save-lineup:hover { background: #0c4036; }
-#save-team { background: #145748; color: white; }
-#save-team:hover { background: #0c4036; }
-#save-lineup:has(+ #save-team:not([hidden])) { background: #e1efe6; color: #145748; }
+#save-lineup, #save-team { background: var(--action); color: white; }
+#save-lineup:enabled:hover, #save-team:enabled:hover { background: var(--action-hover); }
+#save-lineup:has(+ #save-team:not([hidden])) { background: var(--soft); color: var(--action); }
+#save-lineup:has(+ #save-team:not([hidden])):enabled:hover { background: var(--soft-hover); }
 #new-team-name { font: inherit; margin: .4rem 0; width: 100%; padding: .35rem; border-radius: .35rem; border: 0; }
 #editor-note.warning { color: #934318; font-weight: 600; overflow-wrap: anywhere; }
 #replace-team, #remove-dialog { padding: 0; overflow-wrap: anywhere; }

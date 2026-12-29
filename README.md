@@ -46,6 +46,18 @@ Leaving a live match or replay pauses it. Return to **Exhibition** or **Cups** a
 select **Resume** to continue. Navigation keeps your matchup, report tab,
 highlight filter and directory search in the current session.
 
+### Motion preferences
+
+Open **Preferences** using the sliders icon beside **Match rules**.
+**Follow device** is the default and responds to changes in your device's
+reduced motion setting. **Always reduce motion** keeps the loading indicator
+still and makes control changes instant. Both options leave match timing,
+playback speed and highlights unchanged.
+
+The browser remembers this preference locally if storage is available.
+If storage is blocked, the setting works until you reload. Teams and cups
+still need to be exported to keep them across sessions.
+
 ### Draw a World Cup
 
 1. Open [**Cups**](http://127.0.0.1:8000/web/#cups) and choose **World Cup**.

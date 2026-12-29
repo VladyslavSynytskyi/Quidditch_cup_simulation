@@ -47,7 +47,7 @@ function cupReplayButton(game, onReplay) {
 function createCupPlayer(onFinish, { viewer, prefix, titleId, backId }) {
   const copy = document.getElementById("exhibition-view").cloneNode(true);
   for (const node of copy.querySelectorAll(".change-team, .file-actions, #selection-error")) node.remove();
-  const back = element("button", "", "Back to cup");
+  const back = element("button", "gold-action", "Back to cup");
   back.id = backId;
   const actions = copy.querySelector("#actions");
   actions.replaceChildren();

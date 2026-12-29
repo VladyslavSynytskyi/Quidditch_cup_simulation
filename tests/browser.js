@@ -50,6 +50,49 @@ async function navigate(page) {
   await waitFor(() => !get(page + "-view").hidden, page + " navigation");
 }
 
+async function checkPreferences() {
+  const win = app.contentWindow;
+  const root = app.contentDocument.documentElement;
+  const dialog = get("preferences-dialog");
+  const button = get("preferences");
+  const original = dialog.querySelector(":checked");
+  const device = win.matchMedia("(prefers-reduced-motion: reduce)");
+  const reduced = original.value === "reduce" || device.matches;
+  const transitionsOff = () => win.getComputedStyle(get("simulate")).transitionDuration === "0s";
+  const spinner = app.contentDocument.createElement("li");
+  spinner.dataset.state = "loading";
+  const spinnerOff = () => win.getComputedStyle(spinner, "::before").animationName === "none";
+  const frame = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  const width = app.width;
+  const fixture = get("rosters").textContent;
+  check(root.dataset.motion === (reduced ? "reduced" : "standard") && transitionsOff() === reduced,
+        "Motion respects the device and any saved preference on startup");
+  app.width = 320;
+  await frame();
+  button.focus();
+  button.click();
+  check(dialog.open && app.contentDocument.activeElement === original &&
+        dialog.scrollWidth <= dialog.clientWidth && root.scrollWidth <= app.clientWidth,
+        "Preferences fits a narrow phone and focuses the selected option");
+  try {
+    get("startup").querySelector("ol").append(spinner);
+    check(spinnerOff() === reduced, "The startup indicator follows the same motion preference");
+    dialog.querySelector('[value="reduce"]').click();
+    check(root.dataset.motion === "reduced" && transitionsOff() && spinnerOff(),
+          "Reducing motion immediately disables control transitions and startup animation");
+    check(get("speed").value === "1" && get("rosters").textContent === fixture,
+          "Changing motion preserves the fixture and playback speed");
+  } finally {
+    spinner.remove();
+    original.click();
+    dialog.querySelector("button").click();
+    app.width = width;
+    await frame();
+  }
+  check(!dialog.open && app.contentDocument.activeElement === button && transitionsOff() === reduced,
+        "Done returns focus to Preferences and keeps the chosen motion setting");
+}
+
 async function checkNavigation() {
   const win = app.contentWindow;
   const active = () => find('#main-nav [aria-current="page"]')[0].hash;
@@ -2762,6 +2805,7 @@ async function run() {
   check(image.src.endsWith("/assets/neutral.svg") && image.onerror === null,
         "Missing artwork falls back once to the neutral shield");
   check(get("speed").value === "1", "Playback defaults to 1×");
+  await checkPreferences();
   await checkNavigation();
   await play();
   check(get("score").textContent === "0 – 0" && !find(".event").length, "No early score or highlights");

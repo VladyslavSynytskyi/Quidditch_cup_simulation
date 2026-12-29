@@ -238,6 +238,44 @@ simulate.addEventListener("click", () => {
   worker.postMessage({ type: "simulate" });
 });
 
+function setupPreferences() {
+  const dialog = document.getElementById("preferences-dialog");
+  const options = dialog.querySelector("form").elements.motion;
+  const device = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const key = "quidditch.reduceMotion";
+
+  function applyMotion() {
+    const reduced = device.matches || options.value === "reduce";
+    document.documentElement.dataset.motion = reduced ? "reduced" : "standard";
+    document.getElementById("device-motion").textContent = device.matches
+      ? "Your device currently reduces motion." : "Your device currently allows animations.";
+  }
+
+  try {
+    if (localStorage.getItem(key) === "true") options.value = "reduce";
+  } catch {
+    // The device preference still works when storage is blocked.
+  }
+  applyMotion();
+  device.addEventListener("change", applyMotion);
+  dialog.addEventListener("change", () => {
+    applyMotion();
+    const warning = document.getElementById("preferences-warning");
+    try {
+      if (options.value === "reduce") localStorage.setItem(key, "true");
+      else localStorage.removeItem(key);
+      warning.hidden = true;
+    } catch {
+      warning.hidden = false;
+    }
+  });
+  document.getElementById("preferences").addEventListener("click", () => {
+    dialog.showModal();
+    dialog.querySelector(":checked").focus();
+  });
+}
+
+setupPreferences();
 document.getElementById("rules").addEventListener("click", () => document.getElementById("rules-dialog").showModal());
 retry.addEventListener("click", start);
 start();
