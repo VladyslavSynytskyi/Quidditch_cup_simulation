@@ -6,6 +6,10 @@ const results = document.querySelector("#results");
 const get = id => app.contentDocument.getElementById(id);
 const find = selector => app.contentDocument.querySelectorAll(selector);
 
+function hasBadge(image, path) {
+  return !!image?.src && new URL(image.src).pathname.endsWith(path);
+}
+
 function check(condition, name) {
   if (!condition) throw new Error(name);
   results.textContent += "\nPASS " + name;
@@ -266,6 +270,41 @@ function checkPlayFeedback() {
     worker.postMessage = post;
     win.setTimeout = timer;
   }
+}
+
+async function checkStartupRecovery() {
+  const worker = app.contentWindow.Worker.prototype;
+  const post = worker.postMessage;
+  let phase = "match";
+  try {
+    worker.postMessage = function (request, ...args) {
+      if (request.type === "init") {
+        this.onmessage({ data: { type: "connected" } });
+        if (phase === "engine") this.onmessage({ data: { type: "python", pythonVersion: "test" } });
+      } else if (request.type !== "simulate") {
+        return post.call(this, request, ...args);
+      }
+      this.onmessage({ data: { type: "error", phase } });
+    };
+    get("simulate").click();
+    check(get("match").hidden && !get("retry").hidden && get("retry").textContent === "Start new session" &&
+          get("message").textContent.includes("exported"), "An interrupted match warns that restarting resets the session");
+    phase = "python";
+    get("retry").click();
+    check(get("python").dataset.state === "failed" && get("message").textContent.includes("cdn.jsdelivr.net") &&
+          get("retry").textContent === "Try again", "A failed Python download identifies the host and offers a retry");
+    phase = "engine";
+    get("retry").click();
+    check(get("engine").dataset.state === "failed" && get("python").dataset.state === "done" &&
+          get("message").textContent.includes("engine or team data"), "Missing engine files have a separate startup error");
+  } finally {
+    worker.postMessage = post;
+  }
+  get("retry").click();
+  await waitFor(() => !get("match").hidden, "a fresh session after retry");
+  check(["browser", "worker", "python", "engine"].every(id => get(id).dataset.state === "done") &&
+        find(".player").length === 14 && !get("simulate").disabled && get("replay").hidden,
+        "Retry starts a working session with two lineups and no stale recording");
 }
 
 async function checkNavigation() {
@@ -812,7 +851,7 @@ async function checkOwnership(preview, confirmImport) {
         "Unchecking a locked team clears its warning and matching-name controls");
   await confirmImport();
   const visitor = Array.from(find("#directory button")).find(button => button.textContent.includes("Visiting Flyers"));
-  check(visitor?.querySelector("img").src.endsWith("/flags/CAN.svg") && directory(id).disabled,
+  check(hasBadge(visitor?.querySelector("img"), "/flags/CAN.svg") && directory(id).disabled,
         "An unrelated selection imports during playback and leaves the participants locked");
   get("new-team").click();
   await waitFor(() => editor.open, "a new custom team");
@@ -853,7 +892,7 @@ async function checkOwnership(preview, confirmImport) {
         "Confirmed collection replacement updates the same side and clears the obsolete replay");
   check(!get("directory").textContent.includes("Excluded Flyers") &&
         Array.from(find("#directory button")).some(button => button.textContent.includes("Visiting Flyers") &&
-          button.querySelector("img").src.endsWith("/flags/CAN.svg")),
+          hasBadge(button.querySelector("img"), "/flags/CAN.svg")),
         "Replace existing leaves unchecked saved and new teams untouched");
 
   select("directory-kind", "country");
@@ -918,7 +957,7 @@ async function checkBadgeChoices(preview, confirmImport) {
         get("editor-note").textContent.includes("My Teams and Exhibition"),
         "An existing name inherits its uploaded image and warns about both affected views");
   typeTeamName("Silver Stars");
-  check(draft.src.endsWith("/neutral.svg"), "A new club starts with a neutral badge");
+  check(hasBadge(draft, "/neutral.svg"), "A new club starts with a neutral badge");
   typeTeamName(name);
   get("change-badge").click();
   check(find("#badge-options button").length === 241 &&
@@ -928,7 +967,7 @@ async function checkBadgeChoices(preview, confirmImport) {
   check(find("#badge-options button").length === 4, "Badge picker filters the four houses");
   choose(house);
   typeTeamName(name.toLowerCase());
-  check(draft.src.endsWith("/houses/ravenclaw.svg") && get("home-badge").src === original,
+  check(hasBadge(draft, "/houses/ravenclaw.svg") && get("home-badge").src === original,
         "An explicit badge survives name edits and stays in the draft");
   get("player-name-0").value = "Replacement player";
   get("save-team").click();
@@ -942,14 +981,14 @@ async function checkBadgeChoices(preview, confirmImport) {
   get("confirm-replace").click();
   await waitFor(() => !get("lineup-editor").open, "the confirmed replacement");
   check(find("#directory li").length === total && get("home").textContent === name &&
-        get("home-badge").src.endsWith("/houses/ravenclaw.svg") &&
+        hasBadge(get("home-badge"), "/houses/ravenclaw.svg") &&
         find(".roster.home")[0].textContent.includes("Replacement player"),
         "Confirmed replacement updates the shared team and creates no duplicate");
 
   get("new-team").click();
   await waitFor(() => get("lineup-editor").open, "another club");
   typeTeamName(name);
-  check(draft.src.endsWith("/houses/ravenclaw.svg"), "A matching name inherits a previously chosen house emblem");
+  check(hasBadge(draft, "/houses/ravenclaw.svg"), "A matching name inherits a previously chosen house emblem");
   typeTeamName("Silver Stars");
   get("change-badge").click();
   find('#badge-filters [data-kind="country"]')[0].click();
@@ -957,10 +996,10 @@ async function checkBadgeChoices(preview, confirmImport) {
   search.value = "DNK";
   search.dispatchEvent(new Event("input"));
   search.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" }));
-  check(draft.src.endsWith("/flags/DNK.svg"), "A country badge can be selected by code for a custom club");
+  check(hasBadge(draft, "/flags/DNK.svg"), "A country badge can be selected by code for a custom club");
   get("change-badge").click();
   get("restore-badge").click();
-  check(draft.src.endsWith("/neutral.svg"), "Use default restores the name's original shield");
+  check(hasBadge(draft, "/neutral.svg"), "Use default restores the name's original shield");
   get("change-badge").click();
   choose(house);
   get("save-team").click();
@@ -987,7 +1026,7 @@ async function checkBadgeChoices(preview, confirmImport) {
   await preview([{ ...clubs[0], name: "Returning club" }]);
   await confirmImport();
   const restored = Array.from(find("#directory button")).find(button => button.textContent.includes("Returning club"));
-  check(restored.querySelector("img").src.endsWith("/houses/ravenclaw.svg"),
+  check(hasBadge(restored.querySelector("img"), "/houses/ravenclaw.svg"),
         "Team files restore a bundled badge independently of the team name");
   await checkTeamManagement();
 }
@@ -1094,7 +1133,7 @@ async function checkTeamManagement() {
   await waitSave();
   select("directory-kind", "house");
   check(card("Ravenclaw") && get("away").textContent === "Ravenclaw" &&
-        get("away-badge").src.endsWith("/houses/ravenclaw.svg") &&
+        hasBadge(get("away-badge"), "/houses/ravenclaw.svg") &&
         find(".roster.away .player-name")[0].textContent === "Chaser 1",
         "The original house badge and a fresh role lineup replace the removed saved team");
   await navigate("exhibition");
@@ -1111,7 +1150,7 @@ async function checkCustomPlayback(home, away) {
     .every(button => button.disabled);
   const tab = id => find('[aria-controls="' + id + '"]')[0].click();
   const original = fixture();
-  check(get("home-badge").src.endsWith("/assets/neutral.svg") && get("away-badge").src.startsWith("data:image/png;"),
+  check(hasBadge(get("home-badge"), "/assets/neutral.svg") && get("away-badge").src.startsWith("data:image/png;"),
         "Two custom teams can use different badge sources");
   await navigate("teams");
   select("directory-kind", "mine");
@@ -1308,7 +1347,7 @@ async function checkSessionRoundTrip() {
   check(focused() === get("badge-search"), "Up from the first row returns to search");
   await resize(320, 540);
   search("badge-search", "Ravenclaw", "Enter");
-  check(focused() === get("change-badge") && get("editor-badge").src.endsWith("/houses/ravenclaw.svg"),
+  check(focused() === get("change-badge") && hasBadge(get("editor-badge"), "/houses/ravenclaw.svg"),
         "Choosing a badge by keyboard returns to the editor");
   get("save-team").click();
   await editorClosed();
@@ -1365,7 +1404,7 @@ async function checkSessionRoundTrip() {
   await Promise.all([get("home-badge").decode(), get("away-badge").decode()]);
   context.drawImage(get("home-badge"), 0, 0);
   check(context.getImageData(80, 80, 1, 1).data.join() === "72,120,172,255" &&
-        get("away-badge").src.endsWith("/houses/ravenclaw.svg"), "The uploaded artwork and house badge survive a reload");
+        hasBadge(get("away-badge"), "/houses/ravenclaw.svg"), "The uploaded artwork and house badge survive a reload");
   await navigate("teams");
   check(find("#directory li").length === 2 && card(home) && card(away), "Only the exported names return to My Teams");
   await navigate("exhibition");
@@ -1416,7 +1455,7 @@ async function checkCupSetup() {
   find('#badge-options [data-id="country:DNK"]')[0].click();
   await save("save-team");
   check(house("gryffindor").textContent.includes("Avery") &&
-        house("gryffindor").querySelector("img").src.endsWith("DNK.svg") &&
+        hasBadge(house("gryffindor").querySelector("img"), "DNK.svg") &&
         house("gryffindor").querySelector(".house-source").textContent === "My Teams",
         "Saving a generated lineup links its players and chosen badge");
   const saved = house("gryffindor").textContent;
@@ -1427,12 +1466,12 @@ async function checkCupSetup() {
   get("change-badge").click();
   get("restore-badge").click();
   get("cancel-lineup").click();
-  check(house("gryffindor").textContent === saved && house("gryffindor").querySelector("img").src.endsWith("DNK.svg"),
+  check(house("gryffindor").textContent === saved && hasBadge(house("gryffindor").querySelector("img"), "DNK.svg"),
         "Cancelling a cup edit preserves the lineup and badge");
   await navigate("teams");
   const savedHouse = () => find('#directory [data-id="house:gryffindor"] button')[0];
   savedHouse().click();
-  check(get("player-name-0").value === "Avery" && get("editor-badge").src.endsWith("DNK.svg") &&
+  check(get("player-name-0").value === "Avery" && hasBadge(get("editor-badge"), "DNK.svg") &&
         get("editor-note").textContent.includes("House Cup"), "My Teams keeps the saved lineup and warns about the link");
   get("player-name-0").value = "Robin";
   setDraftSkills(4, 9);
@@ -1743,7 +1782,7 @@ async function checkWatchedCup() {
         "The House Cup pitch matches the watched game's conditions");
   tab("lineups");
   check(!game("lineups").hidden && game("rosters").textContent.includes("Cup seeker") &&
-        game("away-badge").src.endsWith("KOR.svg"), "The viewer uses the frozen cup players and badge");
+        hasBadge(game("away-badge"), "KOR.svg"), "The viewer uses the frozen cup players and badge");
   tab("overview");
   for (const width of [320, 768, 1280]) {
     app.width = width;
@@ -1779,7 +1818,7 @@ async function checkWatchedCup() {
         get("export-cup").disabled && get("import-cup").disabled, "A paused replay preserves locks and blocks cup files");
   await navigate("cups");
   game("skip").click();
-  check(matchReport() === firstReport && game("away-badge").src.endsWith("KOR.svg"),
+  check(matchReport() === firstReport && hasBadge(game("away-badge"), "KOR.svg"),
         "Replay reproduces the watched report and custom badge");
   get("back-to-cup").click();
   await waitFor(() => get("cup-viewer").hidden, "leaving the mid-cup replay");
@@ -2041,7 +2080,7 @@ async function checkTournamentFiles() {
         get("cup-file-changes").textContent.includes("Exhibition"), "Replacement identifies the saved team and affected exhibition");
   changes().click();
   await accept();
-  check(get("home-badge").src.endsWith("KOR.svg") && get("replay").hidden &&
+  check(hasBadge(get("home-badge"), "KOR.svg") && get("replay").hidden &&
         find("#rosters .home .edit-lineup")[0].disabled, "Confirmed replacement synchronises and locks the exhibition participant");
 
   app.width = 320;
@@ -2142,7 +2181,7 @@ async function checkTournamentFiles() {
       await accept();
       await navigate("teams");
       check(find("#directory li").length === 2 && saved("gryffindor").disabled && saved("slytherin").disabled &&
-            find('#directory [data-id="house:slytherin"] img')[0].src.endsWith("slytherin.svg"),
+            hasBadge(find('#directory [data-id="house:slytherin"] img')[0], "slytherin.svg"),
             "Only selected houses are saved or replaced and locked until the cup ends");
       await navigate("cups");
     }
@@ -2342,7 +2381,7 @@ async function checkWorldCupSetup() {
   await send("save-team");
   check(country().dataset.source === "linked" && country().textContent.includes("World captain") &&
         country().querySelector(".world-rating").textContent === "58" &&
-        country().querySelector("img").src.endsWith("ravenclaw.svg") &&
+        hasBadge(country().querySelector("img"), "ravenclaw.svg") &&
         app.contentDocument.activeElement === country().querySelector(".world-edit"),
         "Saving a country links the new badge and players and restores keyboard focus");
   country().querySelector(".world-choose").click();
@@ -2778,7 +2817,7 @@ async function checkWorldCupFiles() {
   changes().click();
   await accept();
   await navigate("teams");
-  check(saved(first.id).disabled && saved(first.id).querySelector("img").src.endsWith("ravenclaw.svg"),
+  check(saved(first.id).disabled && hasBadge(saved(first.id).querySelector("img"), "ravenclaw.svg"),
         "Confirmed replacement updates My Teams and restores the tournament lock");
   await navigate("cups");
   await preview(completed);
@@ -2802,7 +2841,7 @@ async function checkWorldCupFiles() {
   check(get("world-matchup").textContent === champion && !get("world-new").hidden &&
         app.contentDocument.activeElement === finalButton, "The archived replay returns focus to the final card");
   await navigate("teams");
-  check(!saved(first.id).disabled && saved(first.id).querySelector("img").src.endsWith("ravenclaw.svg"),
+  check(!saved(first.id).disabled && hasBadge(saved(first.id).querySelector("img"), "ravenclaw.svg"),
         "Private import releases old locks and preserves saved changes");
 }
 
@@ -2914,7 +2953,7 @@ async function checkWorldCupWorker(send) {
 
 async function checkTournamentWorker() {
   // Exercise the complete tournament independently of the setup screen.
-  const worker = new Worker("../web/js/worker.js?v=12", { type: "module" });
+  const worker = new Worker("../web/js/worker.js?v=13", { type: "module" });
   function send(message) {
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => reject(new Error("Tournament worker timed out")), 95000);
@@ -3062,12 +3101,12 @@ async function run() {
   for (const [id, file] of [["country:JPN", "flags/JPN"], ["house:ravenclaw", "houses/ravenclaw"]]) {
     showBadge(image, identify({ catalogueId: id }, [{ id }]));
     await image.decode();
-    check(image.src.endsWith("/assets/" + file + ".svg"), "Local artwork loads for " + id);
+    check(hasBadge(image, "/assets/" + file + ".svg"), "Local artwork loads for " + id);
   }
   showBadge(image, identify({ name: "Denmark" }, catalogue));
   image.dispatchEvent(new Event("error"));
   await image.decode();
-  check(image.src.endsWith("/assets/neutral.svg") && image.onerror === null,
+  check(hasBadge(image, "/assets/neutral.svg") && image.onerror === null,
         "Missing artwork falls back once to the neutral shield");
   check(get("speed").value === "1", "Playback defaults to 1×");
   check(get("weather").hidden && !find(".pitch[data-weather]").length,
@@ -3075,6 +3114,7 @@ async function run() {
   await checkPreferences();
   await checkNavigation();
   checkPlayFeedback();
+  await checkStartupRecovery();
   await play();
   check(!get("weather").hidden &&
         find("#factors dd")[0].textContent.startsWith("Weather: " + get("weather").textContent.trim() + " "),

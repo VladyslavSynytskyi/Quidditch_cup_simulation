@@ -1,20 +1,53 @@
 import json
 import random
+import re
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 from zipfile import ZipFile
 from xml.etree import ElementTree
 
 from engine.catalogue import HOUSE_NAMES, load_catalogue
 from engine.tournaments import Tournament, ranked_names
+from tools import build_web
 from tools.build_web import build
 from web.python.bridge import random_roster
 
 
 class WebPackageTests(unittest.TestCase):
+    def test_release_versions_cover_the_page_worker_and_artwork(self):
+        files = build_web.release_files()
+        page = files["web/index.html"]
+        version = re.search(rb'js/app\.js(\?v=[0-9a-f]{16})"', page).group(1)
+        urls = re.findall(rb'(?:src|href)="([^"]+)"', page)
+        for url in urls:
+            if url.startswith(b"#"):
+                continue
+            with self.subTest(url=url):
+                self.assertTrue(url.endswith(version))
+                self.assertIn("web/" + url.split(b"?")[0].decode(), files)
+        self.assertIn(b"js/worker.js" + version, files["web/js/app.js"])
+        self.assertIn(b"./engine.js" + version, files["web/js/worker.js"])
+        for name, body in files.items():
+            if name.endswith(".css"):
+                for url in re.findall(rb'url\("([^"]+)"\)', body):
+                    self.assertTrue(url.endswith(version), url)
+        self.assertEqual(build_web.release_files()["web/index.html"], page)
+
+        # A Python-only release must refresh the browser's worker as well.
+        original = build_web.read_source
+
+        def changed_source(name):
+            return original(name) + (b"\n# test change" if name == "models.py" else b"")
+
+        with patch.object(build_web, "read_source", changed_source):
+            changed = build_web.release_files()
+        self.assertNotEqual(changed["web/index.html"], page)
+        self.assertNotEqual(changed["web/js/worker.js"], files["web/js/worker.js"])
+
     def test_badges_cover_the_catalogue_in_the_archive(self):
         folders = {"country": "flags", "house": "houses"}
         expected = {"field.svg", "shield.svg", "neutral.svg"}

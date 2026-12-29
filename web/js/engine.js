@@ -1,9 +1,12 @@
 // Resolve against the checkout, including when hosted under a project subpath.
 const root = new URL("../../", import.meta.url);
+const version = new URL(import.meta.url).search;
 
 async function fetchFile(path) {
   // Revalidate local engine files so an older Python bridge can't outlive the worker API.
-  const response = await fetch(new URL(path, root), { cache: "no-cache" });
+  const url = new URL(path, root);
+  url.search = version;
+  const response = await fetch(url, { cache: "no-cache" });
   if (!response.ok) throw new Error(`Could not load ${path} (HTTP ${response.status})`);
   return response;
 }

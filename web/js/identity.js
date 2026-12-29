@@ -1,6 +1,7 @@
 "use strict";
 
 const neutralBadge = "assets/neutral.svg";
+const badgeVersion = new URL(document.currentScript.src).search;
 
 function cupName(entry) {
   return entry.kind === "country" ? "World Cup" : "House Cup";
@@ -36,9 +37,9 @@ function showBadge(image, identity) {
   image.onerror = () => {
     image.onerror = null;
     if (identity.badge === neutralBadge) return;
-    image.src = neutralBadge;
+    image.src = neutralBadge + badgeVersion;
   };
-  image.src = identity.badge;
+  image.src = identity.badge.startsWith("data:") ? identity.badge : identity.badge + badgeVersion;
 }
 
 // The directory and match picker share the same search order and badge labels.

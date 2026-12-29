@@ -1,6 +1,6 @@
 # Browser simulator roadmap
 
-**Phase 7 is complete. Phase 8 covers release.** Update the checklist
+**Phase 8 is in progress.** Update the checklist
 in the same commit as each completed milestone.
 
 The original plan grouped work by feature. We built a playable exhibition
@@ -17,7 +17,7 @@ match first, so the development phase numbers differ from the original ones.
 | 5. Team manager | Private and linked lineups, optional import choices and independent locks | Preserve keyboard navigation and lock feedback. |
 | 6. Tournament interface | Both cups complete, including standings, bracket navigation, champions and archived replays | Verify the hosted tournament flows. |
 | 7. Visual polish | Complete | Follow up on spoken match feedback in Narrator. |
-| 8. Testing and release | Partial | Python tests, browser checks and a static ZIP exist. Verify the hosted build and publish when approved. |
+| 8. Testing and release | Static release package verified locally | Automate checks, publish with approval and verify the hosted build. |
 
 Development phase 1 covered the engine. Phase 2 delivered the browser runtime
 and playable exhibition. Phase 3 added team selection, random matchups,
@@ -518,13 +518,37 @@ median increase was 22.5 ms in Firefox under FIFA rules. The small sample
 shows no consistent slowdown across browsers. Including previous ranks
 added 826–874 bytes to each final summary.
 
-### 8. Release · 2–4 hours
+### 8. Release · 2¾–5 hours
 
-Run the Python suite, playback tests, browser integration checks and badge
-gallery against the release build. Verify a cold start, repeat visits and
-worker paths under the project subdirectory. Publish the static build to
-GitHub Pages with approval, then verify the public link and update the README.
-A preview deployment can happen earlier if sharing a link becomes a priority.
+#### Planned commits
+
+- [x] **1. Prepare the static release.** Check the ZIP contents, asset
+  credits and runtime dependency. Verify startup, retries, repeat visits
+  and updates under a project subdirectory.
+- [ ] **2. Automate regression checks.** Run the Python suite, package
+  checks and browser tests in GitHub Actions.
+- [ ] **3. Prepare GitHub Pages deployment.** Deploy the tested static
+  package through a separate workflow. Publish only with approval.
+- [ ] **4. Verify the hosted simulator.** Test the public link, startup,
+  exhibitions, both cups, file transfers and mobile layouts.
+- [ ] **5. Document the release.** Add the verified link, screenshots and
+  release notes. Confirm the release tag before publishing it.
+
+#### Commit 1 verification
+
+All 106 Python tests passed. Headless Chrome, Edge and Firefox each
+passed 672 integration checks and 25 playback checks against the ZIP
+and loaded all 242 badges.
+
+Chrome opened the packaged site under `/project/` with an empty cache,
+then reused the application script on a repeat visit. After an engine-only
+change, the same browser fetched the updated worker, scripts, styles,
+manifest and Python files without a manual cache clear.
+
+Separate Chrome checks interrupted seven requests in turn. The page
+reloaded after a missing application script, badge script or stylesheet.
+Retry recovered after restoring the worker, Pyodide download, engine
+manifest or catalogue module. These checks used a local server.
 
 ## Scope decisions to revisit
 

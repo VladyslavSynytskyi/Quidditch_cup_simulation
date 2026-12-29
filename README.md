@@ -30,9 +30,27 @@ python -m http.server 8000 --bind 127.0.0.1
 ```
 
 Open [the local preview](http://127.0.0.1:8000/web/) in a modern browser.
-The first launch needs internet access to download Pyodide from
-`cdn.jsdelivr.net`. The match runs in a background worker in your browser
-using the same engine as the CLI.
+Press Ctrl+C in the terminal to stop the server when you're done.
+The match runs in a background worker in your browser using the same
+engine as the CLI. The worker loads Pyodide from `cdn.jsdelivr.net`.
+The browser may cache the download, but offline startup isn't guaranteed.
+
+### If the simulator won't start
+
+- **Page could not load** means a script or stylesheet may be missing.
+  Check your connection and select **Reload page**.
+- If **Background worker** fails, check that your browser allows workers.
+  For a local copy, use the HTTP link above. Opening `index.html` directly
+  from disk won't start the simulator.
+- If **Python runtime** fails, check that your network allows downloads
+  from `cdn.jsdelivr.net`, then select **Try again**.
+- If **Match engine** fails, select **Try again**. If you're hosting the
+  simulator, check that you served the entire project or extracted ZIP,
+  including the Python files and team data outside `web/`.
+
+If a running session is interrupted, **Start new session** clears the
+current teams and tournaments. You can import previously exported files.
+Export your progress between matches to keep it across restarts.
 
 ### Navigate the simulator
 
@@ -472,11 +490,6 @@ the shot. Regular goals and saves count toward the team.
 | Manage other teams in **Teams** | Keeps the fixture, report and replay available. |
 | **Export**, cancel or save an unchanged lineup | Keeps the report and replay available. |
 
-If startup fails, check that you opened the HTTP link and that the server
-can access both `web/` and `engine/`. Opening `index.html` directly from disk
-won't start the worker. Check your connection to jsDelivr and select
-**Try again**. Press Ctrl+C in the terminal to stop the server.
-
 ### Command line
 
 ```bash
@@ -512,8 +525,15 @@ Keep the directory structure intact. The browser loads files listed in
 `web/engine-files.json`, including Python modules outside `web/`. Keep
 `.nojekyll` when using [GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/creating-a-github-pages-site)
 so files such as `engine/__init__.py` are served unchanged. Building the
-ZIP does not publish it. Visitors to a hosted copy need a browser and
-access to jsDelivr. They don't need to install Python.
+ZIP does not publish it. Visitors to a hosted copy don't need to install
+Python. The only external runtime download is
+[Pyodide v314.0.8](https://cdn.jsdelivr.net/pyodide/v314.0.8/full/).
+
+The packager derives a shared version from the contents of the release.
+Once the browser gets the updated HTML, it requests the matching scripts,
+styles, artwork, engine and data, even if only a Python file changed.
+Deploy the whole build together and allow the browser to recheck the HTML
+on each visit. Rebuilding unchanged sources keeps the same version.
 
 ## Run the tests
 
@@ -538,9 +558,9 @@ and look for **All checks passed**.
 
 - [Playback tests](http://127.0.0.1:8000/tests/playback.html) check the clock,
   speeds, event order, filters and playback controls without downloading Pyodide.
-- [Browser integration tests](http://127.0.0.1:8000/tests/browser.html) use
-  the real worker and engine to check team management, playback, keyboard
-  focus and layouts from a 320-pixel phone to a 1280-pixel desktop. The
+- [Browser integration tests](http://127.0.0.1:8000/tests/browser.html) simulate
+  startup failures and retry with the real worker. They check team management,
+  playback, keyboard focus and layouts from 320 to 1280 pixels wide. The
   team file checks create clubs, rename and remove teams, play, export and
   reload the embedded simulator. They import the unchanged file and play
   again. The test page simulates file dialogs and holds the export in memory.
@@ -629,9 +649,9 @@ does not change the team's ID or category.
 
 All 237 countries and territories use the same shield frame and local flags from
 [flag-icons 7.10.0](https://github.com/lipis/flag-icons)
-under its [MIT license](web/assets/flags/LICENSE.txt). The four original
-house illustrations live in `web/assets/houses/`. The simulator only
-requests the badges it displays.
+under its [MIT license](web/assets/flags/LICENSE.txt). The ZIP includes
+the license alongside the flags. The four original house illustrations
+live in `web/assets/houses/`. The simulator only requests the badges it displays.
 
 To refresh the bundled flags, download the
 [flag-icons archive](https://registry.npmjs.org/flag-icons/-/flag-icons-7.10.0.tgz)

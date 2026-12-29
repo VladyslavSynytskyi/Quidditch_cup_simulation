@@ -67,19 +67,22 @@ function setBusy(busy) {
 }
 
 function fail(check, explanation, canRetry = true) {
+  const interrupted = !matchPage.hidden;
   clearTimeout(timer);
   worker?.terminate();
   worker = null;
   matchView.stop();
   cupView.stop();
   worldView.stop();
-  statusHeading.textContent = matchPage.hidden ? "Startup interrupted" : "Match interrupted";
+  statusHeading.textContent = interrupted ? "Session interrupted" : "Startup interrupted";
   matchPage.hidden = true;
   startup.hidden = false;
   for (const modal of document.querySelectorAll("dialog[open]")) modal.close();
   check.dataset.state = "failed";
-  message.textContent = explanation;
+  message.textContent = explanation + (interrupted ? " Restarting opens a new session. You can import previously exported teams and cups." : "");
+  retry.textContent = interrupted ? "Start new session" : "Try again";
   retry.hidden = !canRetry;
+  if (canRetry) retry.focus();
 }
 
 function start() {
@@ -91,7 +94,7 @@ function start() {
   python.dataset.state = "waiting";
 
   if (location.protocol === "file:") {
-    fail(browser, "Run python -m http.server 8000 from the project folder, then open http://localhost:8000/web/.", false);
+    fail(browser, "Open the hosted simulator or serve the project folder with python -m http.server 8000 --bind 127.0.0.1 and visit http://127.0.0.1:8000/web/.", false);
     return;
   }
   if (!window.Worker || !window.WebAssembly) {
@@ -102,7 +105,7 @@ function start() {
   browser.dataset.state = "done";
   workerCheck.dataset.state = "loading";
   try {
-    worker = new Worker("js/worker.js?v=12", { type: "module" });
+    worker = new Worker("js/worker.js?v=13", { type: "module" });
   } catch {
     fail(workerCheck, "The browser could not start the worker. Check your site permissions.");
     return;
@@ -111,12 +114,16 @@ function start() {
   const active = worker;
   let pending = workerCheck;
   timer = setTimeout(() => {
-    fail(pending, "Startup took too long. Check your connection and try again.");
+    fail(pending, pending === python
+      ? "The Python download timed out. Check your connection and access to cdn.jsdelivr.net."
+      : "Startup took too long. Check your connection and try again.");
   }, startupTimeout);
 
   active.onerror = () => {
     if (worker === active) {
-      fail(pending, "The background worker stopped unexpectedly. Try starting it again.");
+      fail(pending, pending === workerCheck
+        ? "The background worker could not load. Check your connection and allow this site to run workers."
+        : "The background worker stopped unexpectedly. Try starting it again.");
     }
   };
   active.onmessage = ({ data }) => {
@@ -127,7 +134,7 @@ function start() {
         pending = python;
         python.dataset.state = "loading";
         statusHeading.textContent = "Loading Python…";
-        message.textContent = "The first download may take a moment.";
+        message.textContent = "Downloading Python from jsDelivr. The first visit may take a moment.";
         break;
       case "python":
         python.textContent = "Python " + data.pythonVersion;
@@ -221,7 +228,7 @@ function start() {
         } else if (data.phase === "match") {
           fail(engine, "The match could not finish. Try restarting the engine.");
         } else if (data.phase === "engine") {
-          fail(engine, "Could not load the match engine or teams. Start the server from the project root and try again.");
+          fail(engine, "Could not load the match engine or team data. Check your connection and try again. If this continues, the site may be missing files.");
         } else {
           fail(pending, "Python could not load. Check your connection and access to cdn.jsdelivr.net.");
         }
@@ -278,5 +285,7 @@ function setupPreferences() {
 
 setupPreferences();
 document.getElementById("rules").addEventListener("click", () => document.getElementById("rules-dialog").showModal());
-retry.addEventListener("click", start);
-start();
+if (!document.querySelector("head [data-failed]")) {
+  retry.addEventListener("click", start);
+  start();
+}
