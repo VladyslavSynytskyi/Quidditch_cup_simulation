@@ -17,7 +17,7 @@ match first, so the development phase numbers differ from the original ones.
 | 5. Team manager | Private and linked lineups, optional import choices and independent locks | Preserve keyboard navigation and lock feedback. |
 | 6. Tournament interface | Both cups complete, including standings, bracket navigation, champions and archived replays | Verify the hosted tournament flows. |
 | 7. Visual polish | Complete | Follow up on spoken match feedback in Narrator. |
-| 8. Testing and release | Static release package verified locally | Automate checks, publish with approval and verify the hosted build. |
+| 8. Testing and release | Regression workflow tested locally | Confirm the first Actions run, publish with approval and verify the hosted build. |
 
 Development phase 1 covered the engine. Phase 2 delivered the browser runtime
 and playable exhibition. Phase 3 added team selection, random matchups,
@@ -525,7 +525,7 @@ added 826–874 bytes to each final summary.
 - [x] **1. Prepare the static release.** Check the ZIP contents, asset
   credits and runtime dependency. Verify startup, retries, repeat visits
   and updates under a project subdirectory.
-- [ ] **2. Automate regression checks.** Run the Python suite, package
+- [x] **2. Automate regression checks.** Run the Python suite, package
   checks and browser tests in GitHub Actions.
 - [ ] **3. Prepare GitHub Pages deployment.** Deploy the tested static
   package through a separate workflow. Publish only with approval.
@@ -549,6 +549,19 @@ Separate Chrome checks interrupted seven requests in turn. The page
 reloaded after a missing application script, badge script or stylesheet.
 Retry recovered after restoring the worker, Pyodide download, engine
 manifest or catalogue module. These checks used a local server.
+
+#### Commit 2 verification
+
+The [regression workflow](.github/workflows/checks.yml) passed local
+`actionlint` validation. All 106 Python tests passed. The new headless
+runner tested one ZIP in Chrome, Edge and Firefox on Windows. Each
+browser passed 25 playback checks and 672 integration checks and loaded
+all 242 badges. A temporary ZIP missing `web/js/playback.js` failed the
+playback check in Chrome.
+
+After the branch is pushed, confirm the first Ubuntu run in Actions and
+check that the successful run contains `quidditch-cup.zip`. The deployment
+workflow can call these checks to reuse the tested package.
 
 ## Scope decisions to revisit
 

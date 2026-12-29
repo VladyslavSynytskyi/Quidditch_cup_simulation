@@ -612,6 +612,31 @@ Open the [badge gallery](http://127.0.0.1:8000/tests/badges.html) to inspect
 the four house emblems, the custom team shield and every country badge.
 The gallery checks that the browser can decode each image.
 
+### Automated release checks
+
+The [regression workflow](.github/workflows/checks.yml) runs on pushes,
+pull requests and manual runs. It runs the Python suite, builds one ZIP
+and checks that same ZIP in Chrome, Edge and Firefox. A successful run
+keeps `quidditch-cup.zip` as a downloadable artifact for seven days.
+The workflow has no deployment step.
+
+To reproduce the browser checks locally, build the ZIP and run the
+commands for whichever browsers you have installed. Use Python 3.11
+or newer. No additional Python packages or browser drivers are needed.
+
+```bash
+python tools/build_web.py
+python tools/check_web.py chrome
+python tools/check_web.py edge
+python tools/check_web.py firefox
+```
+
+The runner starts its own local server and a headless browser with a
+temporary profile. It serves the extracted ZIP under `/project/` alongside
+the test pages. The badge and integration checks need access to jsDelivr.
+Use `--executable "path/to/browser"` for a custom browser location.
+Rebuild the ZIP after changing simulator code or assets.
+
 ## Project Structure
 
 - `models.py` – Definitions of `Player` and `Team` with helper functions for random creation.
@@ -630,6 +655,7 @@ The gallery checks that the browser can decode each image.
 - `web/` – Browser interface, playback controls, worker and Python bridge.
 - `web/js/identity.js` – Maps catalogue IDs to bundled badges.
 - `tools/build_web.py` – Builds the static site archive.
+- `tools/check_web.py` – Runs the browser checks against the built archive.
 - `tests/` – Python suite and browser test pages.
 
 ## Team catalogue

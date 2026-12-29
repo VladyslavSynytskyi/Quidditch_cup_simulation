@@ -115,6 +115,11 @@ try {
         "Resume continues the interrupted recording with one timer");
   player.stop();
   output.textContent += "All checks passed.";
+  output.dataset.state = "passed";
+} catch (error) {
+  output.textContent += "Playback stopped: " + error.message;
+  output.dataset.state = "failed";
+  throw error;
 } finally {
   window.setTimeout = originalSet;
   window.clearTimeout = originalClear;
