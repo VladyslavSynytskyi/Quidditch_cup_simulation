@@ -108,7 +108,7 @@ function createPlayFeedback(get) {
 
   function show([left, right], event, team1, timed) {
     clear();
-    // Keep the live region quiet for saves and breaks with an unchanged score.
+    // Keep the score in place for saves and breaks.
     if (score.textContent !== left + " – " + right || !score.children.length) {
       score.replaceChildren(element("span", "", left), " – ", element("span", "", right));
     }
@@ -149,6 +149,7 @@ function createMatchView(setPlaying, prefix = "") {
   const pitch = weather.closest(".pitch");
   const playback = new MatchPlayback(showFrame, finish);
   const feedback = createPlayFeedback(get);
+  const update = document.getElementById("match-update");
   const seekers = new Map();
   let currentMatch;
   let replaying = false;
@@ -206,6 +207,7 @@ function createMatchView(setPlaying, prefix = "") {
   function clear() {
     playback.stop();
     feedback.clear();
+    if (!pitch.closest("[hidden]")) update.textContent = "";
     showWeather();
     currentMatch = null;
     seekers.clear();
@@ -334,7 +336,18 @@ function createMatchView(setPlaying, prefix = "") {
     playback.start(match);
     // The worker may finish after the visitor has switched pages.
     if (page.hidden) playback.setPaused(true);
-    else get("pause").focus({ preventScroll: true });
+    else get("pause").focus();
+  }
+
+  // One announcement per play. At fast speeds wait for a manual step, pause
+  // or full time instead of queuing commentary faster than it can be read.
+  function announce(message, score) {
+    if (pitch.closest("[hidden]")) return;
+    if (score) {
+      if (!/[.!?]$/.test(message)) message += ".";
+      message += " " + currentMatch.team1 + " " + score[0] + ", " + currentMatch.team2 + " " + score[1] + ".";
+    }
+    update.textContent = message;
   }
 
   function showFrame(frame, event, timed) {
@@ -348,8 +361,11 @@ function createMatchView(setPlaying, prefix = "") {
       currentMatch = frame;
       feedback.show([0, 0]);
       get("outcome").textContent = "The match begins";
+      announce(phase + ". " + frame.team1 + " versus " + frame.team2 + ".");
       renderStats(frame);
       renderEvents();
+    } else if (paused && !event) {
+      announce(get("phase").textContent + ".", frame.events.at(-1)?.score || [0, 0]);
     }
     if (event) showEvent(event, timed);
   }
@@ -371,6 +387,10 @@ function createMatchView(setPlaying, prefix = "") {
   function showEvent(event, timed) {
     feedback.show(event.score, event, currentMatch.team1, timed && playback.speed <= 2);
     get("outcome").textContent = describePlay(event);
+    if (!timed || playback.speed <= 1) {
+      announce("Minute " + event.minute + ". " + get("outcome").textContent,
+        event.points || !timed ? event.score : null);
+    }
     renderStats(currentMatch);
     if (filters[filter.value](event)) {
       const list = get("events");
@@ -393,8 +413,9 @@ function createMatchView(setPlaying, prefix = "") {
     if (exhibition) get("simulate").querySelector("b").textContent = "Rematch";
     renderStats(match);
     renderEvents();
+    announce(get("phase").textContent + ". " + get("outcome").textContent, [match.team1_score, match.team2_score]);
     setPlaying(false);
-    if (moveFocus && exhibition) get("replay").focus({ preventScroll: true });
+    if (moveFocus && exhibition) get("replay").focus();
   }
 
   get("pause").addEventListener("click", () => playback.togglePause());
@@ -406,6 +427,7 @@ function createMatchView(setPlaying, prefix = "") {
     if (!playback.nextHighlight(filters[filter.value])) {
       feedback.settle();
       get("outcome").textContent = "No more highlights match this filter.";
+      announce(get("outcome").textContent);
     }
   });
   get("skip").addEventListener("click", () => playback.finish());

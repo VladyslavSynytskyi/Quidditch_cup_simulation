@@ -96,6 +96,7 @@ function createCupView(send, edit, files, pauseWorld) {
   function showFormat(world) {
     if (world) player.pause();
     else pauseWorld();
+    get("match-update").textContent = "";
     get("show-house").setAttribute("aria-pressed", String(!world));
     get("show-world").setAttribute("aria-pressed", String(world));
     get("house-view").hidden = world;
@@ -317,13 +318,13 @@ function createCupView(send, edit, files, pauseWorld) {
     if (data.action === "simulate-next" && cup.nextFixture) showRankChanges(get("cup-standings"));
     if (data.action === "finish-watched") {
       back.disabled = false;
-      if (!get("cups-view").hidden) back.focus({ preventScroll: true });
+      if (!get("cups-view").hidden) back.focus();
       return;
     }
     if (get("cups-view").hidden) return;
     if (!starting && !cup.nextFixture) celebrateChampion(stage);
     if (starting || !cup.nextFixture) window.scrollTo(0, 0);
-    (cup.nextFixture ? simulate : get("cup-matchup")).focus({ preventScroll: true });
+    (cup.nextFixture ? simulate : get("cup-matchup")).focus();
   }
 
   function showMatch({ action, recording, fixtureNumber }) {
@@ -346,15 +347,15 @@ function createCupView(send, edit, files, pauseWorld) {
     get("cups-view").setAttribute("aria-labelledby", "watch-title");
     const teams = [recording.team1, recording.team2].map(name => cup.lineups.find(slot => slot.name === name));
     player.prepare(teams, cup.lineups);
-    player.play(recording, replay);
     if (!get("cups-view").hidden) window.scrollTo(0, 0);
+    player.play(recording, replay);
   }
 
   function finishWatched() {
     if (activeReplay) {
       exitReplay.hidden = true;
       back.disabled = false;
-      if (!get("cups-view").hidden) back.focus({ preventScroll: true });
+      if (!get("cups-view").hidden) back.focus();
       return;
     }
     back.disabled = true;
@@ -414,7 +415,7 @@ function createCupView(send, edit, files, pauseWorld) {
     if (get("cups-view").hidden) return;
     if (!draft) setup.querySelector(":checked").focus();
     else if (data.action === "setup") get("cup-review-title").focus();
-    else get("cup-lineups").querySelector('[data-id="' + focusHouse + '"] button')?.focus({ preventScroll: true });
+    else get("cup-lineups").querySelector('[data-id="' + focusHouse + '"] button')?.focus();
   }
 
   for (const mode of setup.elements.mode) mode.addEventListener("change", renderChoices);
@@ -441,7 +442,7 @@ function createCupView(send, edit, files, pauseWorld) {
     hideMatch();
     window.scrollTo(0, 0);
     if (!cup.nextFixture) celebrateChampion(stage);
-    (cup.nextFixture ? watch : get("cup-matchup")).focus({ preventScroll: true });
+    (cup.nextFixture ? watch : get("cup-matchup")).focus();
   };
   simulate.onclick = event => {
     // The worker can reply between the two clicks of a double click.

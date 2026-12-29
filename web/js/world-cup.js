@@ -351,15 +351,15 @@ function createWorldCupView(send, edit, files) {
     if (!get("world-view").hidden) get("cups-view").setAttribute("aria-labelledby", title.id);
     const teams = [frozen.get(recording.team1), frozen.get(recording.team2)];
     player.prepare(teams, teams);
-    player.play(recording, replaying, round.standings ? null : final ? "final" : "knockout");
     if (visible) window.scrollTo(0, 0);
-    else player.pause();
+    player.play(recording, replaying, round.standings ? null : final ? "final" : "knockout");
+    if (!visible) player.pause();
   }
 
   function allowReturn() {
     back.disabled = false;
     exitReplay.hidden = true;
-    if (!get("cups-view").hidden && !get("world-view").hidden) back.focus({ preventScroll: true });
+    if (!get("cups-view").hidden && !get("world-view").hidden) back.focus();
   }
 
   function finishWatched() {
@@ -387,7 +387,7 @@ function createWorldCupView(send, edit, files) {
     hideMatch();
     window.scrollTo(0, 0);
     if (!cup.nextFixture) celebrateChampion(get("world-live"));
-    (cup.nextFixture ? watch : get("world-stage")).focus({ preventScroll: true });
+    (cup.nextFixture ? watch : get("world-stage")).focus();
   };
 
   function reset() {
@@ -451,10 +451,10 @@ function createWorldCupView(send, edit, files) {
       if (!visible) return;
       if (fresh) {
         window.scrollTo(0, 0);
-        get("world-review-title").focus({ preventScroll: true });
+        get("world-review-title").focus();
       } else {
         const row = groups.querySelector('[data-id="' + focusId + '"]');
-        row?.querySelector(data.action === "edit" ? ".world-edit" : "summary")?.focus({ preventScroll: true });
+        row?.querySelector(data.action === "edit" ? ".world-edit" : "summary")?.focus();
       }
       return;
     }
@@ -484,9 +484,9 @@ function createWorldCupView(send, edit, files) {
     if (visible && (starting || !cup.nextFixture)) {
       window.scrollTo(0, 0);
       if (!starting) celebrateChampion(get("world-live"));
-      get("world-stage").focus({ preventScroll: true });
+      get("world-stage").focus();
     } else if (visible && cup.action.startsWith("simulate-")) {
-      get("world-next").focus({ preventScroll: true });
+      get("world-next").focus();
     }
   }
 

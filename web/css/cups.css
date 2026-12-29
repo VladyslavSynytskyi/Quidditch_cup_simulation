@@ -1,7 +1,6 @@
 .cup-banner { padding: 1.65rem 0 2rem; }
 .cup-banner .eyebrow { justify-content: center; margin: 0 0 .45rem; }
 .cup-banner h2 { font-size: clamp(2.4rem, 5vw, 3.5rem); line-height: 1.1; letter-spacing: -.035em; }
-#cups-view :is(button, input, [tabindex]) { scroll-margin-top: 7rem; }
 #cup-setup fieldset { margin: 0 0 1.45rem; padding: 0; border: 0; }
 #cup-files { width: min(94%, 32rem); scroll-padding-bottom: 5rem; }
 #cup-file-summary:not(:empty) {

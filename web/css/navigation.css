@@ -1,7 +1,12 @@
-#match:has(#exhibition-view[hidden]) > header {
-  position: sticky;
-  top: 0;
-  z-index: 1;
+@media (min-height: 481px) {
+  #match:has(#exhibition-view[hidden]) > header {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+  }
+  :is(#teams-view, #cups-view) :is(button, input, select, summary, [tabindex]) {
+    scroll-margin-top: 7rem;
+  }
 }
 #main-nav {
   display: flex;
@@ -21,7 +26,6 @@
 #main-nav a[aria-current] { color: var(--gold); box-shadow: inset 0 -3px var(--gold); }
 #main-nav a:hover { color: white; }
 #match #main-nav a:focus-visible { outline-offset: -3px; }
-#teams-view :is(button, input, select) { scroll-margin-top: 7rem; }
 #match .masthead #rules { margin-left: 1rem; }
 
 #preferences-dialog fieldset {

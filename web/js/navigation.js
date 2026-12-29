@@ -8,6 +8,7 @@ function createNavigation(pauseMatch, pauseCup, editTeam) {
   const cups = get("cups-view");
   const search = get("directory-search");
   const kind = get("directory-kind");
+  const resetKeys = bindChoiceKeys(search, get("directory"));
   const title = document.title;
   let catalogue;
 
@@ -29,6 +30,7 @@ function createNavigation(pauseMatch, pauseCup, editTeam) {
       return row;
     });
     get("directory").replaceChildren(...cards);
+    resetKeys();
     const empty = get("directory-empty");
     empty.hidden = matches.length > 0;
     empty.textContent = kind.value === "mine" && !search.value.trim()
@@ -52,6 +54,7 @@ function createNavigation(pauseMatch, pauseCup, editTeam) {
       return;
     }
     if (!active.hidden) return;
+    get("match-update").textContent = "";
     for (const page of [exhibition, directory, cups]) page.hidden = page !== active;
     if (active === directory) renderTeams();
     for (const link of links) {
@@ -88,7 +91,6 @@ function createNavigation(pauseMatch, pauseCup, editTeam) {
   }
 
   get("new-team").addEventListener("click", () => editTeam(null));
-  bindChoiceKeys(search, get("directory"));
   search.addEventListener("input", renderTeams);
   kind.addEventListener("change", renderTeams);
   window.addEventListener("hashchange", showPage);

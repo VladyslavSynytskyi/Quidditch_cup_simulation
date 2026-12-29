@@ -2,16 +2,51 @@
 
 // Directory rows wrap their button in a list item. Picker rows are buttons.
 function bindChoiceKeys(search, options) {
+  // Each results grid has one Tab stop, even with the whole catalogue visible.
+  function setCurrent(button) {
+    if (!button || button.tabIndex === 0) return;
+    const previous = options.querySelector('button[tabindex="0"]');
+    if (previous) previous.tabIndex = -1;
+    button.tabIndex = 0;
+  }
+  function focusChoice(button) {
+    // An inactive window can change activeElement without firing focusin.
+    setCurrent(button);
+    button?.focus();
+  }
+  options.addEventListener("focusin", event => {
+    if (event.target.matches("button")) setCurrent(event.target);
+  });
+  options.addEventListener("keydown", event => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const buttons = Array.from(options.querySelectorAll("button"));
+    let index = buttons.indexOf(event.target);
+    if (index < 0) return;
+    const columns = getComputedStyle(options).gridTemplateColumns.split(" ").length;
+    const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -columns, ArrowDown: columns };
+    if (event.key === "Home") index = buttons.findIndex(b => !b.disabled);
+    else if (event.key === "End") index = buttons.findLastIndex(b => !b.disabled);
+    else if (Object.hasOwn(step, event.key)) {
+      do { index += step[event.key]; } while (buttons[index]?.disabled);
+    } else return;
+    event.preventDefault();
+    if (index < 0 && event.key === "ArrowUp") search.focus();
+    else focusChoice(buttons[index]);
+  });
   search.addEventListener("keydown", event => {
     if (event.isComposing || options.inert) return;
     if (event.key === "ArrowDown") {
       event.preventDefault();
-      options.querySelector("button:enabled")?.focus();
+      focusChoice(options.querySelector("button:enabled"));
     } else if (event.key === "Enter") {
       const first = options.querySelector("button");
       if (first && (options.childElementCount === 1 || first.dataset.exact)) first.click();
     }
   });
+  return () => {
+    for (const button of options.querySelectorAll("button")) button.tabIndex = -1;
+    setCurrent(options.querySelector("button:enabled"));
+  };
 }
 
 // Team and badge pickers share search, filters and keyboard navigation.
@@ -19,11 +54,13 @@ function createChoiceList(dialog, choice, choose, onResults) {
   const search = dialog.querySelector("input[type=search]");
   const filters = dialog.querySelectorAll("[data-kind]");
   const options = dialog.querySelector(".choice-options");
+  const resetKeys = bindChoiceKeys(search, options);
   let catalogue, kind;
 
   function render() {
     const { matches, hasExact } = searchTeams(catalogue, kind, search.value);
     options.replaceChildren(...matches.map(choice));
+    resetKeys();
     if (hasExact) options.firstElementChild.dataset.exact = "true";
     options.scrollTop = 0;
     if (!matches.length) {
@@ -44,7 +81,6 @@ function createChoiceList(dialog, choice, choose, onResults) {
 
   for (const button of filters) button.addEventListener("click", () => filterBy(button.dataset.kind));
   search.addEventListener("input", render);
-  bindChoiceKeys(search, options);
   options.addEventListener("click", event => {
     const button = event.target.closest("button:enabled");
     if (button) choose(button.dataset.id);
@@ -76,7 +112,9 @@ function createBadgePicker(choose) {
     if (entry.id === selected) button.setAttribute("aria-current", "true");
     appendTeamLabel(button, entry);
     return button;
-  }, select);
+  }, select, matches => {
+    get("badge-count").textContent = matches.length + (matches.length === 1 ? " badge" : " badges");
+  });
 
   function open(catalogue, defaultId, current) {
     // Original artwork remains available even when a team uses a different badge.

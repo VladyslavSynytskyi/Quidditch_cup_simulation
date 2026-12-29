@@ -54,13 +54,22 @@ reduced motion setting. **Always reduce motion** keeps the loading indicator
 still and makes control changes instant. Both options leave match timing,
 playback speed and highlights unchanged.
 
+The browser remembers this preference locally if storage is available.
+If storage is blocked, the setting works until you reload. Teams and cups
+still need to be exported to keep them across sessions.
+
 When a cup ends, gold laurels frame the winning team's crest. The crest
 rises slightly once, unless reduced motion is on. Reopening completed
 results or returning from a replay keeps the banner still.
 
-The browser remembers this preference locally if storage is available.
-If storage is blocked, the setting works until you reload. Teams and cups
-still need to be exported to keep them across sessions.
+### Follow a match with a screen reader
+
+Exhibition and both cup viewers announce the teams at kickoff and the
+result at full time. At 0.5× and 1×, each play gets one polite update
+with the match minute and commentary. Scoring plays include the new score.
+At faster speeds, automatic play announcements pause. Use **Pause** to
+hear the current score or **Next highlight** to hear the selected play
+and score at your own pace.
 
 ### Draw a World Cup
 
@@ -260,7 +269,11 @@ games use fresh randomness. Tournament files are limited to 64 MB.
   to activate a focused button and **Space** to toggle a team checkbox.
 - In the Teams directory or either picker, type a name or country code.
   **Enter** opens or selects an exact match or the only result.
-  **Down Arrow** moves focus to the first available result.
+  **Down Arrow** moves focus to the first available result. Use the
+  **arrow keys** to browse the grid and **Home** or **End** to jump to
+  the first or last available option. **Up Arrow** from the first row
+  returns to search. **Tab** leaves the results in one step, so you can
+  reach **Use default** and **Upload image** in the badge picker.
 - In a World Cup import, **Down Arrow** from the search box focuses the
   first available country in the filtered list. To bypass the checkboxes,
   **Tab** to **Skip country list** and press **Enter**. This keeps your

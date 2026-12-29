@@ -113,7 +113,6 @@ body:has(.choice-dialog[open]) { overflow: hidden; }
   min-height: 0;
   overflow: auto;
   overscroll-behavior: contain;
-  scrollbar-color: #98aca0 transparent;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   align-content: start;
@@ -169,7 +168,9 @@ body:has(.choice-dialog[open]) { overflow: hidden; }
   .picker-head { padding-inline: .65rem; }
 }
 @media (max-height: 450px) {
-  .choice-dialog { height: 96dvh; }
+  /* Let the dialog scroll too when the header and footer crowd out results. */
+  .choice-dialog { height: 96dvh; overscroll-behavior: contain; }
+  .choice-options { flex: 1 0 9rem; overscroll-behavior: auto; }
   .picker-head { padding-top: .35rem; }
   .picker-heading h2 { font-size: 1.35rem; }
   .search { margin-top: .3rem; }

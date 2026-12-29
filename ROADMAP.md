@@ -406,8 +406,9 @@ its own controls.
 - [x] **5. Champions.** Frame the winner's crest with gold laurels and
   show the final record. Jump to the House Cup standings or replay the
   World Cup final directly from the banner.
-- [ ] **6. Accessibility and responsive layouts.** Check keyboard paths,
-  screen reader feedback, contrast, zoom and small screens in all modes.
+- [x] **6. Accessibility and responsive layouts.** Give each results grid
+  one Tab stop, combine match announcements, improve field contrast and
+  keep controls in view on short screens.
 - [ ] **7. Final verification.** Test the packaged interface across browsers,
   motion settings and playback speeds. Review performance and update the docs.
 
@@ -455,6 +456,17 @@ Checks covered the winning crest and record, keyboard focus, replaying
 the final from an earlier bracket page and opening completed archives.
 In Chrome, switching to reduced motion stopped the crest immediately.
 A long team name and tied final fit at six widths from 320 to 1440 pixels.
+
+#### Commit 6 verification
+
+All 105 Python tests passed. Chrome, Edge and Firefox each passed 656
+integration checks and 25 playback checks and loaded all 242 badges.
+Chrome checks covered keyboard navigation, the accessibility tree,
+forced colors and viewport sizes equivalent to 200% and 400% zoom.
+The search border contrast against a light card increased from 1.7:1
+to 3.9:1. Keyboard checks included reaching Upload image from a long list
+and keeping playback controls visible in both cups at 320 by 256 pixels.
+Spoken output with a desktop screen reader still needs a listening check.
 
 ### 8. Release · 2–4 hours
 

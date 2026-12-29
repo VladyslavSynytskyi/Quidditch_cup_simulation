@@ -6,8 +6,26 @@
 }
 #match * { min-width: 0; }
 #match button { margin: 0; }
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+/* Keep input boundaries visible against the light cards and dialogs. */
+#match :is(input[type=text], input[type=search], select, .search):not(.match-speed) {
+  border-color: #74847b;
+}
+#match :is(input[type=text], input[type=search])::placeholder { color: #53665e; opacity: 1; }
+#match :is(.match-events, .choice-options, #editor-players) { scrollbar-color: #72877b transparent; }
 :is(header, .pitch, #cup-switch, .editor-heading, .exit-replay) { --focus: #ffda87; }
 #match :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+@media (forced-colors: active) {
+  #match :is([aria-pressed=true], [aria-current=page]) { border-bottom: 3px solid Highlight; }
+  #match :focus-visible { outline-color: Highlight; }
+}
 .wrap { width: min(1080px, 92%); margin: auto; }
 header { background: #071d21; color: #fff6db; border-bottom: 1px solid #bca16355; }
 .masthead, .masthead button, .section-title, .card-heading, .stat-labels, .team-name {
@@ -252,7 +270,6 @@ h1 span {
 .match-events {
   --row: 3.25rem;
   overflow: auto;
-  scrollbar-color: #98aca0 transparent;
 }
 @media (min-width: 741px) {
   /* Let the statistics card set the row height, then fill it below the header. */

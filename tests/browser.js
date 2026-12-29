@@ -95,6 +95,7 @@ async function checkPreferences() {
 
 function checkPlayFeedback() {
   const win = app.contentWindow;
+  const announcement = () => get("match-update").textContent;
   const worker = win.Worker.prototype;
   const post = worker.postMessage;
   const timer = win.setTimeout;
@@ -156,7 +157,12 @@ function checkPlayFeedback() {
     tick();
     check(cue("home") === "Goal +10" && score.firstElementChild.classList.contains("scored") &&
           animations().length === Number(moving), "A goal marks the scoring side and respects motion preferences");
+    check(get("match-update").getAttribute("role") === "status" && !find(".pitch [aria-live], .pitch .match-outcome[role]").length &&
+          announcement().includes("Minute 1") && announcement().includes(home + " scores!") &&
+          announcement().includes(home + " 10, " + away + " 0"),
+          "A single polite update combines the play and both teams' scores");
     tick();
+    const saveUpdate = announcement();
     check(cue("home") === "Save" && !score.querySelector(".scored") && animations().length === Number(moving),
           "A save replaces the goal cue without stacking animations");
     select("speed", "4");
@@ -170,16 +176,26 @@ function checkPlayFeedback() {
           "A saved penalty marks the defending team without motion at 8×");
     tick();
     check(!find(".play-cue").length, "A break clears the preceding play");
+    check(saveUpdate.includes("makes a save") && announcement() === saveUpdate,
+          "Fast playback avoids queuing commentary for each play");
+    get("pause").click();
+    check(announcement().startsWith("Paused") && announcement().includes(home + " 10, " + away + " 10"),
+          "Pausing fast playback announces the current score");
+    get("pause").click();
     select("speed", "1");
     tick();
     check(cue("away") === "Snitch +150" && score.textContent === "10 – 160" &&
           animations().length === Number(moving), "A natural finish credits the Snitch catcher");
+    check(announcement().includes("Full time") && announcement().includes(away + " 160") &&
+          announcement().includes(get("outcome").textContent), "Full time announces the result with the final score");
     get("replay").click();
     check(!find(".play-cue, .scored").length && !animations().length, "Replay clears all final cues");
     select("filter", "saves");
     get("next").click();
     check(cue("home") === "Save" && score.textContent === "10 – 0" && !animations().length,
           "A filtered jump shows only the destination cue with the updated score");
+    check(announcement().includes("Minute 2") && announcement().includes(home + " 10, " + away + " 0"),
+          "A manual jump announces the destination play and any intervening score change");
     get("skip").click();
     check(cue("away") === "Snitch +150" && !animations().length, "Skip goes directly to a static final catch");
     result.snitch_catcher = null;
@@ -1148,6 +1164,7 @@ async function captureExport(button) {
 
 async function checkSessionRoundTrip() {
   const focused = () => app.contentDocument.activeElement;
+  const press = key => focused().dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true }));
   const card = name => Array.from(find("#directory button")).find(b => b.lastElementChild.firstChild.textContent === name);
   const fits = node => node.scrollWidth <= node.clientWidth;
   const editorClosed = () => waitFor(() => !get("lineup-editor").open, "the saved lineup");
@@ -1217,6 +1234,23 @@ async function checkSessionRoundTrip() {
   get("change-badge").focus();
   get("change-badge").click();
   check(focused() === get("badge-search") && fits(get("badge-picker")), "Badge search opens with focus at 320px");
+  await resize(320, 256);
+  check(get("badge-options").clientHeight >= 100 && fits(get("badge-picker")),
+        "A short badge picker reserves room for results");
+  press("ArrowDown");
+  const badges = find("#badge-options button");
+  check(focused() === badges[0] && find('#badge-options button[tabindex="0"]').length === 1,
+        "Badge results occupy one keyboard stop before Use default and Upload image");
+  press("End");
+  check(focused() === badges[badges.length - 1] && focused().tabIndex === 0 && badges[0].tabIndex === -1,
+        "End takes the keyboard stop to the last badge");
+  press("Home");
+  press("ArrowDown");
+  check(focused() === badges[1], "Down moves one row in the narrow badge list");
+  press("Home");
+  press("ArrowUp");
+  check(focused() === get("badge-search"), "Up from the first row returns to search");
+  await resize(320, 540);
   search("badge-search", "Ravenclaw", "Enter");
   check(focused() === get("change-badge") && get("editor-badge").src.endsWith("/houses/ravenclaw.svg"),
         "Choosing a badge by keyboard returns to the editor");
@@ -1237,6 +1271,10 @@ async function checkSessionRoundTrip() {
   for (const [side, name] of [["home", home], ["away", away]]) {
     get("change-" + side).click();
     check(focused() === get("team-search") && fits(get("picker")), "The " + side + " team picker fits and focuses search");
+    await resize(320, 256);
+    check(get("team-options").clientHeight >= 100 && fits(get("picker")),
+          "Short team pickers keep the results usable on the " + side + " side");
+    await resize(320, 540);
     search("team-search", name, "Enter");
     await waitFor(() => !get("simulate").disabled, "the selected club");
     check(get(side).textContent === name && focused() === get("simulate"), "Keyboard selection updates the " + side + " lineup");
@@ -1664,6 +1702,8 @@ async function checkWatchedCup() {
   game("next").click();
   check(find("#cup-game-events .event-score").length === 1 && find("#cup-game-stats .stat").length === 5,
         "Next highlight follows the cup filter and updates the statistics");
+  check(get("match-update").textContent.includes(game("outcome").textContent),
+        "The House Cup announces the selected scoring play");
   select("cup-game-filter", "all");
   game("skip").click();
   game("skip").click();
@@ -2288,7 +2328,15 @@ async function checkWorldCupSetup() {
   button("world-next-group");
   check(get("world-group").value === "2" && !next() && !get("world-current").hidden &&
         get("world-matchup").textContent === opener, "Browsing a future group keeps the next match unchanged");
+  const oldHeight = app.height;
+  app.height = 270;
+  await fit(568);
   await send("world-watch");
+  const control = game("pause").getBoundingClientRect();
+  check(app.contentDocument.activeElement === game("pause") && control.top >= 0 && control.bottom <= app.contentWindow.innerHeight &&
+        get("match-update").textContent.includes(game("home").textContent),
+        "A short World Cup viewer brings Pause into view and announces the fixture");
+  app.height = oldHeight;
   check(get("world-tools").hidden && get("import-world").disabled && get("export-world").disabled,
         "Watching a match blocks World Cup file controls");
   check(get("world-watch-title").textContent.includes("Group 1") && game("score").textContent === "0 – 0" &&
