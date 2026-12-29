@@ -139,8 +139,8 @@ Open [**Cups**](http://127.0.0.1:8000/web/#cups) to set up the four houses.
 - **Temporary teams** generates four independent lineups. Edits stay in
   this cup, even if a house with the same name is saved or playing.
 
-Select **Prepare lineups** to see all four badges, players and average
-skills. **Edit lineup** lets you change names, skills and artwork.
+Select **Prepare lineups** to see all four badges, players and team
+ratings. **Edit lineup** lets you change names, skills and artwork.
 **Apply to cup** keeps edits private. In **Use My Teams**, you can also
 select **Save to My Teams** to link a new lineup. Confirm before replacing
 an existing team. Linked edits update My Teams and any matching Exhibition
@@ -273,8 +273,12 @@ To start with the existing players instead, open the team's card directly.
 
 In **Exhibition**, select **Edit lineup** in the header of either starting lineup card.
 Enter optional names and adjust skills from 1 to 10.
-Leave a name blank to use the position. The average updates as you move the sliders.
-Every team keeps three Chasers, two Beaters, a Keeper and a Seeker.
+Leave a name blank to use the position.
+
+The **team rating** ranges from 10 to 100 and updates as you move the sliders.
+Add the skills of the three Chasers, two Beaters and Keeper, then add four
+times the Seeker's skill. For example, six players at 5 and a Seeker at 8
+give a rating of 62. The simulation still uses the individual player skills.
 
 - **Random skills** keeps the names you entered and rerolls the skills.
 - **Change badge** lets you search all 237 country flags and four house

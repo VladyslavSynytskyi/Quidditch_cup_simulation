@@ -1,7 +1,7 @@
 .team { position: relative; max-width: 100%; }
 .team h2, .team-name, .stat-labels, #outcome { overflow-wrap: anywhere; }
 .team h2 { text-wrap: balance; }
-.team-name::before, .average { flex-shrink: 0; }
+.team-name::before, .team-rating { flex-shrink: 0; }
 .stat-labels .away { text-align: right; margin-left: .75rem; }
 #match .change-team, #actions #shuffle {
   color: #ffdfa3;

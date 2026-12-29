@@ -154,7 +154,7 @@ Planned commits
   saved houses, partial reuse, full reuse and independent same-name teams.
 - [x] **3. Build the setup screen.** Add **Cups** beside Exhibition and Teams
   so the setup is accessible before kickoff ships. Show the mode choice and house
-  selection, then preview four badges, lineups and average skills. Reuse
+  selection, then preview four badges, lineups and team ratings. Reuse
   the lineup editor, with clear save and replacement warnings. Verify
   that cancelling a draft leaves saved rosters unchanged.
 - [x] **4. Make the cup playable.** Connect setup to the six fixtures, next

@@ -7,6 +7,12 @@ function element(tag, className, text) {
   return node;
 }
 
+function teamRatingLabel(players) {
+  const label = element("span", "team-rating", "Rating " + teamRating(players));
+  label.title = teamRatingHint;
+  return label;
+}
+
 function playerList(team) {
   const list = element("ul", "players");
   for (const player of team.players) {
@@ -99,9 +105,7 @@ function createMatchView(setPlaying, prefix = "") {
   function roster(team, side) {
     const card = element("article", "card roster " + side);
     const heading = element("div", "card-heading");
-    const average = team.players.reduce((sum, p) => sum + p.skill, 0) / team.players.length;
-    heading.append(element("h3", "team-name", team.name),
-      element("span", "average", "Avg. skill " + average.toFixed(1)));
+    heading.append(element("h3", "team-name", team.name), teamRatingLabel(team.players));
     if (exhibition) {
       const edit = element("button", "edit-lineup", "Edit lineup");
       edit.dataset.side = side;

@@ -54,6 +54,13 @@ function searchTeams(catalogue, kind, text) {
   return { matches, hasExact: exact >= 0 };
 }
 
+const teamRatingHint = "Team rating (10–100) adds all seven skills, counting the Seeker four times.";
+
+function teamRating(players) {
+  return players.reduce((total, player) =>
+    total + player.skill * (player.role === "Seeker" ? 4 : 1), 0);
+}
+
 function appendTeamLabel(container, entry, status) {
   const badge = document.createElement("span");
   badge.className = "badge";
@@ -66,9 +73,10 @@ function appendTeamLabel(container, entry, status) {
   label.textContent = entry.name;
   const detail = document.createElement("small");
   const category = entry.players
-    ? "My Teams · Avg. " + (entry.players.reduce((sum, p) => sum + p.skill, 0) / entry.players.length).toFixed(1)
+    ? "My Teams · Rating " + teamRating(entry.players)
     : entry.continent || "Hogwarts";
   detail.textContent = status || category;
+  if (entry.players && !status) detail.title = teamRatingHint;
   label.append(detail);
   container.append(badge, label);
 }

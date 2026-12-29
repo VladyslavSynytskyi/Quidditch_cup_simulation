@@ -8,9 +8,9 @@
   <link rel="icon" href="assets/cup.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/badge.css">
-  <link rel="stylesheet" href="css/match.css?v=2">
-  <link rel="stylesheet" href="css/picker.css?v=9">
-  <link rel="stylesheet" href="css/lineup.css?v=9">
+  <link rel="stylesheet" href="css/match.css?v=3">
+  <link rel="stylesheet" href="css/picker.css?v=10">
+  <link rel="stylesheet" href="css/lineup.css?v=10">
   <link rel="stylesheet" href="css/team-files.css?v=9">
   <link rel="stylesheet" href="css/navigation.css?v=10">
   <link rel="stylesheet" href="css/cups.css?v=9">
@@ -18,16 +18,16 @@
   <link rel="stylesheet" href="css/bracket.css?v=2">
   <script defer src="js/playback.js?v=4"></script>
   <!-- Version changed assets so cached visits use the scripts for this page. -->
-  <script defer src="js/identity.js?v=7"></script>
+  <script defer src="js/identity.js?v=8"></script>
   <script defer src="js/team-files.js?v=15"></script>
-  <script defer src="js/match.js?v=8"></script>
+  <script defer src="js/match.js?v=9"></script>
   <script defer src="js/picker.js?v=11"></script>
-  <script defer src="js/lineup.js?v=13"></script>
+  <script defer src="js/lineup.js?v=14"></script>
   <script defer src="js/navigation.js?v=13"></script>
   <script defer src="js/cup-files.js?v=4"></script>
-  <script defer src="js/cups.js?v=11"></script>
+  <script defer src="js/cups.js?v=12"></script>
   <script defer src="js/bracket.js?v=3"></script>
-  <script defer src="js/world-cup.js?v=7"></script>
+  <script defer src="js/world-cup.js?v=8"></script>
   <script defer src="js/app.js?v=20"></script>
 </head>
 <body>
@@ -592,7 +592,7 @@
               <input type="file" id="badge-file" accept="image/png,image/jpeg,image/webp" hidden>
             </div>
           </div>
-          <div class="editor-average">Avg. skill <strong id="draft-average"></strong></div>
+          <div class="editor-rating" aria-live="polite" aria-atomic="true">Rating <strong id="draft-rating"></strong></div>
         </div>
         <div class="editor-tools">
           <button type="button" id="random-skills">

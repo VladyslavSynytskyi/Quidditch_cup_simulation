@@ -92,9 +92,8 @@ function createWorldCupView(send, edit, files) {
     label.append(element("small", "", source));
     summary.append(cupCrest(slot), label);
     if (!missing) {
-      const average = slot.players.reduce((sum, p) => sum + p.skill, 0) / slot.players.length;
-      const rating = element("span", "world-rating", average.toFixed(1));
-      rating.title = "Average skill";
+      const rating = element("span", "world-rating", teamRating(slot.players));
+      rating.title = teamRatingHint;
       summary.append(rating);
     }
     row.append(summary);
@@ -151,7 +150,7 @@ function createWorldCupView(send, edit, files) {
       const card = element("section", "card world-group");
       card.dataset.group = i + 1;
       const heading = element("div", "card-heading");
-      heading.append(element("h3", "", "Group " + (i + 1)), element("span", "", "Avg. skill"));
+      heading.append(element("h3", "", "Group " + (i + 1)), element("span", "", "Rating"));
       card.append(heading, ...ids.map(id => countryRow(slots.get(id), open.has(id))));
       return card;
     });

@@ -45,8 +45,8 @@ body:has(#lineup-editor[open]) { overflow: hidden; }
   letter-spacing: .16em;
 }
 #editor-title { font-size: 1.7rem; line-height: 1.1; overflow-wrap: anywhere; }
-.editor-average { flex-shrink: 0; margin-left: auto; font-size: .8rem; text-align: center; white-space: nowrap; }
-.editor-average strong { display: block; font: 1.65rem Georgia, serif; color: var(--gold); }
+.editor-rating { flex-shrink: 0; margin-left: auto; font-size: .8rem; text-align: center; white-space: nowrap; }
+.editor-rating strong { display: block; font: 1.65rem Georgia, serif; color: var(--gold); }
 .editor-tools { border-bottom: 1px solid var(--rule); padding-block: .8rem; }
 #match #clear-names { margin-left: auto; }
 #editor-players { overflow: auto; padding: 0 1.35rem; overscroll-behavior: contain; }
@@ -124,7 +124,7 @@ body:has(#lineup-editor[open]) { overflow: hidden; }
 }
 @media (min-width: 741px) and (max-width: 960px), (max-width: 430px) {
   .roster .card-heading { display: grid; grid-template-columns: 1fr auto; gap: .2rem .4rem; }
-  .roster .average { grid-column: 1; margin-left: .95rem; }
+  .roster .team-rating { grid-column: 1; margin-left: .95rem; }
   .edit-lineup { grid-area: 1 / 2 / 3; }
 }
 @media (max-width: 540px) {

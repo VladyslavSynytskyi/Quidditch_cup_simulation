@@ -194,9 +194,9 @@ async function checkPicker() {
   check(app.contentDocument.documentElement.scrollWidth <= app.clientWidth,
         "Long team names fit a mobile viewport");
   find(".roster.home .edit-lineup")[0].click();
-  const average = find(".editor-average")[0];
-  check(get("lineup-editor").open && average.scrollWidth <= average.clientWidth,
-        "Long team names leave room for the skill average in the mobile editor");
+  const rating = find(".editor-rating")[0];
+  check(get("lineup-editor").open && rating.scrollWidth <= rating.clientWidth,
+        "Long team names leave room for the team rating in the mobile editor");
   get("cancel-lineup").click();
   await play();
   get("skip").click();
@@ -215,16 +215,24 @@ async function checkPicker() {
         "The new matchup can be shuffled again before kickoff");
 }
 
+function change(input, value) {
+  input.value = value;
+  input.dispatchEvent(new Event("input", { bubbles: true }));
+}
+
+function setDraftSkills(base, seeker) {
+  for (const input of find("#editor-players input[type=range]")) {
+    change(input, input.getAttribute("aria-label") === "Seeker skill" ? seeker : base);
+  }
+}
+
 async function checkLineups() {
   const editor = get("lineup-editor");
   const edit = side => find(".roster." + side + " .edit-lineup")[0].click();
   const names = () => [...find("#editor-players input[type=text]")].map(input => input.value);
   const skills = () => [...find("#editor-players input[type=range]")];
   const roster = side => find(".roster." + side)[0].textContent;
-  function change(input, value) {
-    input.value = value;
-    input.dispatchEvent(new Event("input", { bubbles: true }));
-  }
+  const rating = () => get("draft-rating").textContent;
   async function generate(button) {
     get(button).click();
     await waitFor(() => !get("save-lineup").disabled, "the generated players");
@@ -252,12 +260,16 @@ async function checkLineups() {
   change(get("player-name-0"), "First player");
   await generate("random-skills");
   const draft = skills().map(input => input.value).join();
+  const values = skills().map(input => input.valueAsNumber);
+  check(Number(rating()) === values.reduce((a, b) => a + b) + 3 * values[6],
+        "Random skills recalculate the draft rating");
   get("clear-names").click();
   check(names().every(name => !name) && skills().map(input => input.value).join() === draft,
         "Clear names removes draft names and leaves skills unchanged");
   get("reset-lineup").click();
-  check(skills().every((input, i) => input.value === find(".roster.away .rating")[i].textContent),
-        "Reset restores the original skills");
+  check(skills().every((input, i) => input.value === find(".roster.away .rating")[i].textContent) &&
+        find(".roster.away .team-rating")[0].textContent === "Rating " + rating(),
+        "Reset restores the original skills and rating");
   get("cancel-lineup").click();
   check(roster("away") === away && !editor.open, "Cancelled drafts leave the roster unchanged");
 
@@ -266,11 +278,17 @@ async function checkLineups() {
   change(get("player-name-0"), customName);
   await generate("random-skills");
   check(names()[0] === customName, "Random skills preserve draft names");
-  skills().forEach(input => change(input, 10));
-  check(get("draft-average").textContent === "10.0", "Sliders update the live average");
+  setDraftSkills(1, 1);
+  check(rating() === "10", "Minimum skills give a rating of 10");
+  change(skills()[6], 2);
+  check(rating() === "14", "Each Seeker skill point adds four to the live rating");
+  change(skills()[0], 2);
+  check(rating() === "15", "Each Chaser skill point adds one to the live rating");
+  setDraftSkills(10, 10);
+  check(rating() === "100", "Maximum skills give a rating of 100");
   await save();
   check(roster("home") !== home && roster("home").includes(customName) &&
-        roster("home").includes("10.0") && roster("away") === away,
+        find(".roster.home .team-rating")[0].textContent === "Rating 100" && roster("away") === away,
         "Saving displays literal player names and changes only the edited side");
   const saved = roster("home");
   await play();
@@ -482,6 +500,7 @@ async function checkTeamFiles() {
   home.players.find(p => p.role === "Seeker").name = "Nora";
   away.players.find(p => p.role === "Seeker").name = "Mia <Sky>";
   away.players.reverse();
+  for (const player of away.players) player.skill = player.role === "Seeker" ? 8 : 5;
   await preview([skipped, home, away]);
   get("toggle-file-teams").click();
   checks()[2].click();
@@ -490,6 +509,12 @@ async function checkTeamFiles() {
   check(get("home").textContent === home.name && get("away").textContent === away.name &&
         get("away-badge").src.startsWith("data:image/png;"),
         "Exhibition uses selected teams in file order with the matching badges");
+  check(find(".roster.away .team-rating")[0].textContent === "Rating 62",
+        "Imported teams weight the Seeker by role regardless of player order");
+  find(".roster.away .edit-lineup")[0].click();
+  change(find('#editor-players [aria-label="Seeker skill"]')[0], 9);
+  check(get("draft-rating").textContent === "66", "The editor weights a reordered Seeker live");
+  get("cancel-lineup").click();
   await checkCustomPlayback(home, away);
   await checkOwnership(preview, confirmImport);
 }
@@ -1140,8 +1165,8 @@ async function checkCupSetup() {
         "Use My Teams offers four new lineups when no house is saved");
   await checkFit(320);
   await prepare();
-  check(find("#cup-lineups .player").length === 28 && find("#cup-lineups .average").length === 4 &&
-        find("#cup-lineups .badge img").length === 4, "Review shows four badges, averages and all 28 players");
+  check(find("#cup-lineups .player").length === 28 && find("#cup-lineups .team-rating").length === 4 &&
+        find("#cup-lineups .badge img").length === 4, "Review shows four badges, ratings and all 28 players");
   await checkFit(320);
   await checkFit(768);
   await checkFit(1280);
@@ -1170,9 +1195,14 @@ async function checkCupSetup() {
   check(get("player-name-0").value === "Avery" && get("editor-badge").src.endsWith("DNK.svg") &&
         get("editor-note").textContent.includes("House Cup"), "My Teams keeps the saved lineup and warns about the link");
   get("player-name-0").value = "Robin";
+  setDraftSkills(4, 9);
+  check(get("draft-rating").textContent === "60", "My Teams updates a linked house rating live");
   await save("save-lineup");
+  check(savedHouse().textContent.includes("Rating 60"), "The directory shows the saved rating");
   await navigate("cups");
-  check(house("gryffindor").textContent.includes("Robin"), "A My Teams edit updates the pending cup");
+  check(house("gryffindor").textContent.includes("Robin") &&
+        house("gryffindor").querySelector(".team-rating").textContent === "Rating 60",
+        "A My Teams edit updates the pending House Cup lineup and rating");
   await discard();
   const savedChoice = () => find("#cup-choices input")[0];
   check(savedChoice().checked, "Saved houses are selected by default");
@@ -2035,10 +2065,13 @@ async function checkWorldCupSetup() {
   country().open = true;
   country().querySelector(".world-edit").click();
   get("player-name-0").value = "World captain";
+  setDraftSkills(3, 10);
+  check(get("draft-rating").textContent === "58", "World Cup edits update the rating live");
   button("change-badge");
   find('#badge-options [data-id="house:ravenclaw"]')[0].click();
   await send("save-team");
   check(country().dataset.source === "linked" && country().textContent.includes("World captain") &&
+        country().querySelector(".world-rating").textContent === "58" &&
         country().querySelector("img").src.endsWith("ravenclaw.svg") &&
         app.contentDocument.activeElement === country().querySelector(".world-edit"),
         "Saving a country links the new badge and players and restores keyboard focus");

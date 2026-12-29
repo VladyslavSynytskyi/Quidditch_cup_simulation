@@ -144,7 +144,7 @@ h1 span {
 .section-title, .card-heading, .stat-labels { justify-content: space-between; gap: .5rem; }
 .section-title { margin-bottom: 1rem; }
 .content h2 { font-size: 1.8rem; line-height: 1.3; letter-spacing: -.025em; }
-.section-title span, .average, .note { color: var(--muted); font-size: .86rem; }
+.section-title span, .team-rating, .note { color: var(--muted); font-size: .86rem; }
 .columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.35rem; }
 .card {
   overflow: hidden;

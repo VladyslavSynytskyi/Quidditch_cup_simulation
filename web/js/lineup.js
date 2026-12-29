@@ -5,6 +5,8 @@ function createLineupEditor(send) {
   const dialog = get("lineup-editor");
   const form = get("lineup-form");
   const list = get("editor-players");
+  const rating = get("draft-rating");
+  rating.parentElement.title = teamRatingHint;
   const error = get("editor-error");
   const rosters = get("rosters");
   let teams, catalogue, team, entry, side, badge;
@@ -75,13 +77,13 @@ function createLineupEditor(send) {
   }
 
   function updateSkills() {
-    let total = 0;
-    for (const row of list.children) {
+    const players = team.players.map(({ role }, index) => {
+      const row = list.children[index];
       const skill = row.querySelector("[type=range]").valueAsNumber;
       row.querySelector("strong").textContent = skill;
-      total += skill;
-    }
-    get("draft-average").textContent = (total / team.players.length).toFixed(1);
+      return { role, skill };
+    });
+    rating.textContent = teamRating(players);
   }
 
   function resetDraft() {

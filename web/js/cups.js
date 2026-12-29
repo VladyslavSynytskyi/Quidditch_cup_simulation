@@ -60,10 +60,7 @@ function createCupView(send, edit, files, pauseWorld) {
     card.dataset.id = slot.id;
     const heading = element("div", "house-heading");
     heading.append(cupCrest(slot), element("h3", "", slot.name));
-    if (slot.players) {
-      const average = slot.players.reduce((sum, p) => sum + p.skill, 0) / slot.players.length;
-      heading.append(element("span", "average", "Avg. skill " + average.toFixed(1)));
-    }
+    if (slot.players) heading.append(teamRatingLabel(slot.players));
     card.append(heading);
     return card;
   }
