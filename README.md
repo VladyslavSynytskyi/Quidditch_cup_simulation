@@ -230,6 +230,14 @@ games use fresh randomness. Tournament files are limited to 64 MB.
 - In the Teams directory or either picker, type a name or country code.
   **Enter** opens or selects an exact match or the only result.
   **Down Arrow** moves focus to the first available result.
+- In a World Cup import, **Down Arrow** from the search box focuses the
+  first available country in the filtered list. To bypass the checkboxes,
+  **Tab** to **Skip country list** and press **Enter**. This keeps your
+  selections and moves to the confirmation or import button.
+- When browsing groups, reaching the first or last group with an arrow
+  button moves focus to the group menu. At the ends of a knockout round,
+  focus moves to the available paging button. Leaving a replay returns
+  you to its fixture.
 - Press **Escape** to close the current dialog. Closing the badge chooser
   keeps the lineup draft open. Closing the lineup editor discards unsaved
   changes.
@@ -452,8 +460,10 @@ game three and must match an uninterrupted cup with the same random draws.
 For World Cups, the suite compares all three sizes under both rulesets
 against native Python. It restores checkpoints at kickoff, during groups,
 during knockouts and after the final, then compares them with uninterrupted
-play using the same random draws. An isolated process also checks that the
-packaged engine reproduces the same draw and scores from a known test seed.
+play using the same random draws. An isolated process runs the packaged
+engine for all six formats and compares every recorded event, condition
+and statistic across 414 fixtures with native Python. The fixed seed is
+for tests only.
 
 ```bash
 python -m unittest discover -v
@@ -488,12 +498,17 @@ and look for **All checks passed**.
   redraws, linked country edits, imported badges and lineup locks. It saves
   a World Cup after the first semifinal, rejects an inconsistent file,
   restores the valid checkpoint and replays that semifinal. The
-  browser watches group and knockout fixtures, compares replay reports
-  and checks that leaving a replay restores the original group or bracket
-  page. The file controls also save and reload a 64-country Canon cup
-  during knockouts and reopen the completed results. The two 64-country
-  runs report elapsed time from draw to final
-  and the final summary size.
+  browser exercises all six formats through the World Cup interface,
+  checks the standings and bracket, and verifies keyboard focus at the
+  ends of the group and knockout lists. The file controls also save and
+  reload a 64-country Canon cup during knockouts, reopen the completed
+  results and replay the archived final.
+
+The two **BENCH** lines show the time from the 64-country draw through
+the final in a running worker, plus the size of the final summary in
+UTF-8 bytes. Startup, screen rendering and exported recordings are outside
+that measurement. See the [Phase 6 comparison](ROADMAP.md#commit-9-verification-and-performance)
+for the results across browsers.
 
 Open the [badge gallery](http://127.0.0.1:8000/tests/badges.html) to inspect
 the four house emblems, the custom team shield and every country badge.

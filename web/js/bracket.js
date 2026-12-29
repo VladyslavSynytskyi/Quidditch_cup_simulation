@@ -127,8 +127,14 @@ function createWorldBracket(participant, onReplay) {
     button.focus();
   }
 
-  previous.onclick = () => { offset -= 4; render(); };
-  next.onclick = () => { offset += 4; render(); };
+  function page(button, step) {
+    const focused = document.activeElement === button;
+    offset += step;
+    render();
+    if (focused && button.disabled) (button === next ? previous : next).focus();
+  }
+  previous.onclick = () => page(previous, -4);
+  next.onclick = () => page(next, 4);
 
   function reset() {
     rounds = [];

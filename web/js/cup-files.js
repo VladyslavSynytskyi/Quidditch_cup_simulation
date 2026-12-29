@@ -163,6 +163,12 @@ function createCupFiles(getFixture) {
   }
 
   search.oninput = filterCountries;
+  search.onkeydown = event => {
+    if (event.key !== "ArrowDown" || event.isComposing) return;
+    event.preventDefault();
+    visibleChoices()[0]?.focus();
+  };
+  get("cup-country-skip").onclick = () => (warning.hidden ? action : consent).focus();
   toggle.onclick = () => {
     const visible = visibleChoices();
     const select = visible.some(box => !box.checked);

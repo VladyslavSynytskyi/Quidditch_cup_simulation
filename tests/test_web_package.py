@@ -95,22 +95,36 @@ sys.path.insert(0, ".")
 from web.python.world_cup import WorldCupSession
 from web.python.bridge import MatchSetup
 
-session = WorldCupSession(MatchSetup())
-random.seed(123)
-cup = json.loads(session.command_json('{"action": "start", "size": 16, "rules": "canon"}'))
-print(session.command_json(json.dumps(dict(action="finish-cup", cupId=cup["cupId"],
-                                          fixtureNumber=1, confirmed=True))))
+def command(action, **fields):
+    return session.command_json(json.dumps(dict(action=action, **fields)))
+
+for size in (16, 32, 64):
+    for rules in ("fifa", "canon"):
+        session = WorldCupSession(MatchSetup())
+        random.seed(49)
+        key = json.loads(command("start", size=size, rules=rules))["cupId"]
+        command("finish-cup", cupId=key, fixtureNumber=1, confirmed=True)
+        print(command("export", cupId=key))
 """
-            cup = json.loads(subprocess.check_output([sys.executable, "-I", "-B", "-c", code], cwd=site))
+            output = subprocess.check_output([sys.executable, "-I", "-B", "-c", code], cwd=site)
 
         self.addCleanup(random.setstate, random.getstate())
-        random.seed(123)
-        reference = Tournament.world_cup(16, fifa_style=False)
-        self.assertEqual(cup["champion"], reference.simulate_remaining())
-        self.assertEqual(
-            [(g["team1"], g["team2"], *g["score"]) for r in cup["rounds"] for g in r["fixtures"]],
-            [(g.team1, g.team2, g.team1_score, g.team2_score) for r in reference.rounds for g in r.results],
-        )
+        formats = [(size, rules) for size in (16, 32, 64) for rules in ("fifa", "canon")]
+        self.assertEqual(len(output.splitlines()), len(formats))
+        for (size, rules), line in zip(formats, output.splitlines()):
+            with self.subTest(size=size, rules=rules):
+                cup = json.loads(line)["snapshot"]
+                self.assertEqual((cup["size"], cup["rules"]), (size, rules))
+                # This seed includes a tied Canon semifinal in the 16-country cup.
+                random.seed(49)
+                reference = Tournament.world_cup(size, fifa_style=rules == "fifa")
+                self.assertEqual(cup["champion"], reference.simulate_remaining())
+                self.assertEqual([slot["name"] for slot in cup["lineups"]], list(reference.teams))
+                games = [game for round_ in reference.rounds for game in round_.results]
+                self.assertEqual(len(cup["results"]), len(games))
+                for number, (actual, game) in enumerate(zip(cup["results"], games), 1):
+                    with self.subTest(fixture=number):
+                        self.assertEqual(actual, json.loads(json.dumps(game.to_dict())))
 
     def test_packaged_house_cup_matches_native_tournament(self):
         with tempfile.TemporaryDirectory() as folder:

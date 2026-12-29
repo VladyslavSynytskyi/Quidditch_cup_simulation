@@ -46,6 +46,21 @@
 #cup-country-toggle { background: #e1efe6; color: #145748; padding: .55rem .7rem; font-size: .85rem; }
 #cup-country-toggle:hover:enabled { background: #cbe4d6; }
 #cup-country-toggle:disabled { cursor: default; }
+#cup-country-skip {
+  grid-column: 1 / -1;
+  background: #145748;
+  color: white;
+  padding: .45rem;
+  font-size: .85rem;
+}
+#cup-country-skip:not(:focus) {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+}
 #cup-file-countries {
   min-height: 7.5rem;
   max-height: 23rem;

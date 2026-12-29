@@ -1,6 +1,6 @@
 # Browser simulator roadmap
 
-**Phase 6, the World Cup, is in progress.** Update the
+**Phase 6 is complete. Phase 7 covers visual polish and accessibility.** Update the
 checklist in the same commit as each completed milestone.
 The original plan grouped work by feature. We built a playable exhibition
 match first, so the development phase numbers differ from the original ones.
@@ -12,9 +12,9 @@ match first, so the development phase numbers differ from the original ones.
 | 1. Engine refactoring | Complete | Keep the CLI and browser on the same Python rules. |
 | 2. Browser integration | Complete | Keep the static package and Pyodide worker in sync. |
 | 3. Visual foundation | In place | Keep Exhibition, Teams and Cups usable across screen sizes. |
-| 4. Match simulator | Exhibition, House Cup and World Cup playback, including restored replays | Verify playback across all World Cup formats. |
-| 5. Team manager | Both tournaments support private and linked lineups at setup and import | Check keyboard navigation and locked teams in the final review. |
-| 6. Tournament interface | Both cups support import, export, resuming play and reopening results | Finish World Cup verification and documentation. |
+| 4. Match simulator | Exhibition and both cups support playback, with all six World Cup formats verified | Keep match controls accessible during visual polish. |
+| 5. Team manager | Private and linked lineups, optional import choices and independent locks | Preserve keyboard navigation and lock feedback. |
+| 6. Tournament interface | Both cups complete, including files, standings and replays | Polish bracket progression and champion presentation. |
 | 7. Visual polish | Partial | The pitch, shields and theme exist. Add tournament presentation and final accessibility polish. |
 | 8. Testing and release | Partial | Python tests, browser checks and a static ZIP exist. Verify the hosted build and publish when approved. |
 
@@ -25,6 +25,8 @@ Phase 4 added navigation and My Teams, with shared rosters, selective imports
 and exports, and a tested way to restore a matchup after reloading.
 Phase 5 delivered the four-house round robin with match playback, standings,
 replays and portable tournament files.
+Phase 6 delivered the World Cup in all six configurations, including
+group qualification, knockout brackets, playback and saved tournaments.
 
 ## Development milestones
 
@@ -187,7 +189,7 @@ static ZIP passed playback, browser integration and badge checks in Chrome,
 Edge and Firefox. The browser checks covered private and linked imports,
 a watched final after reload, lock release and replaying archived results.
 
-### 6. World Cup · In progress
+### 6. World Cup · Complete
 
 Use the existing weighted country draw and Python tournament rules.
 Each group of four plays six games. Tell visitors how many teams advance
@@ -239,7 +241,7 @@ no clock limit. The Snitch catcher advances on a tied score.
 - [x] **8. Add browser file controls.** Preview, export and resume either
   format. Start all team choices unchecked, allow explicit saves and
   replacements, and protect active games and unsaved progress.
-- [ ] **9. Verify and document.** Exercise all six configurations, including
+- [x] **9. Verify and document.** Exercise all six configurations, including
   a reload during knockouts, archived replays, mobile layouts and keyboard
   navigation. Check the packaged ZIP in Chrome, Edge and Firefox and
   compare 64-country performance with the first measurement.
@@ -350,9 +352,37 @@ Canon cup at match 98 after a reload, replayed the opener with its custom
 badge and reopened the final results. They also covered cancellation,
 invalid files, country selection, replacement and lock release.
 
-Done when all sizes and both rulesets complete in the browser, including
-timed group games, tie-breaks and replays, with the same results as Python
-for the same draw and random state.
+#### Commit 9 verification and performance
+
+The packaged site passed 589 integration checks and 25 playback checks
+and loaded all 242 badges in each of Chrome, Edge and Firefox. All 104
+Python tests passed. The interface checks cover every size and ruleset,
+mobile layouts, a reload during knockouts and the archived final. File
+dialogs were simulated. Keyboard focus now stays on a working control at
+both ends of the group and bracket lists. Keyboard users can skip the
+optional country checkboxes when importing.
+
+In a separate comparison, each browser ran the packaged engine with the
+same test seed as native Python. All six draws, lineups, standings,
+brackets and 414 match recordings agreed, including timed Canon games
+and a tied semifinal. Normal play continues to use fresh randomness.
+
+The measurements below repeat the commit 1 procedure with three headless
+browsers running concurrently. Each cell shows the initial and final
+measurements for one draw through the final in an already running worker.
+The byte counts cover the final JSON summary only.
+
+| Browser | FIFA time | FIFA bytes | Canon time | Canon bytes |
+| --- | --- | --- | --- | --- |
+| Chrome | 235 → 343 ms | 21,404 → 21,415 | 126 → 157 ms | 22,501 → 22,224 |
+| Edge | 313 → 358 ms | 21,666 → 21,317 | 115 → 150 ms | 22,266 → 22,218 |
+| Firefox | 445 → 324 ms | 21,469 → 21,328 | 182 → 209 ms | 22,218 → 22,047 |
+
+Five of the six runs took longer. Firefox's FIFA run was faster.
+All six finished within 358 ms, and summary sizes changed by at most
+349 bytes. Each run used a fresh draw, so match lengths and browser
+workloads varied. These single samples cannot establish a lasting
+performance change.
 
 ### 7. Visual polish and accessibility · 3–6 hours
 

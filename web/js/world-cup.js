@@ -258,8 +258,13 @@ function createWorldCupView(send, edit, files) {
     renderGroup();
   }
   groupSelect.onchange = renderGroup;
-  get("world-prev-group").onclick = () => viewGroup(groupSelect.selectedIndex - 1);
-  get("world-next-group").onclick = () => viewGroup(groupSelect.selectedIndex + 1);
+  for (const [button, step] of [[get("world-prev-group"), -1], [get("world-next-group"), 1]]) {
+    button.onclick = () => {
+      const focused = document.activeElement === button;
+      viewGroup(groupSelect.selectedIndex + step);
+      if (focused && button.disabled) groupSelect.focus();
+    };
+  }
   get("world-current").onclick = () => {
     viewGroup(cup.currentRound - 1);
     groupSelect.focus();

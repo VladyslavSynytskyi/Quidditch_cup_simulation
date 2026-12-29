@@ -2070,6 +2070,14 @@ async function checkWorldCupSetup() {
         find("#world-schedule li").length === 6 && next() === get("world-schedule").firstChild,
         "The opening table has four unranked records, six fixtures and no premature qualifiers");
   const opener = get("world-matchup").textContent;
+  get("world-next-group").focus();
+  for (let i = 0; i < 3; i++) button("world-next-group");
+  check(get("world-group").value === "4" && app.contentDocument.activeElement === get("world-group"),
+        "Reaching the last group keeps focus on the group chooser");
+  get("world-prev-group").focus();
+  for (let i = 0; i < 3; i++) button("world-prev-group");
+  check(get("world-group").value === "1" && app.contentDocument.activeElement === get("world-group"),
+        "Reaching the first group keeps focus on the group chooser");
   button("world-next-group");
   check(get("world-group").value === "2" && !next() && !get("world-current").hidden &&
         get("world-matchup").textContent === opener, "Browsing a future group keeps the next match unchanged");
@@ -2191,7 +2199,14 @@ async function checkWorldCupSetup() {
   button("bracket-next");
   check(find(".bracket-game")[0].dataset.fixture === "101" && get("world-count").textContent === "96 of 127 played",
         "Paging through the opening round leaves the tournament unchanged");
-  button("bracket-prev");
+  get("bracket-next").focus();
+  button("bracket-next");
+  button("bracket-next");
+  check(get("bracket-next").disabled && app.contentDocument.activeElement === get("bracket-prev"),
+        "The last bracket page moves focus to the available paging button");
+  for (let i = 0; i < 3; i++) button("bracket-prev");
+  check(get("bracket-prev").disabled && app.contentDocument.activeElement === get("bracket-next"),
+        "Returning to the first page leaves a working keyboard control focused");
   await fit(320);
   check([...find(".bracket-column")].filter(col => col.clientWidth).length === 1,
         "A phone shows the selected knockout round");
@@ -2252,6 +2267,40 @@ async function checkWorldCupSetup() {
   await fit(768);
   await fit(1280);
   await confirm("world-new");
+
+  // The detailed scenarios cover 16-country Canon and both 64-country cups.
+  // Run the remaining formats through the same screen, including mobile replay.
+  for (const [size, rules] of [[16, "fifa"], [32, "fifa"], [32, "canon"]]) {
+    const label = size + "-country " + rules + " World Cup";
+    option("size", size);
+    option("rules", rules);
+    await send("draw-world");
+    await send("start-world");
+    await send("world-watch");
+    await send("world-game-skip");
+    const score = game("score").textContent;
+    button("world-back");
+    check(find("#world-schedule strong")[0].textContent === score && app.contentDocument.activeElement === get("world-watch"),
+          label + " records a watched opener and returns focus to Watch next");
+    await confirm("world-finish");
+    button("world-show-groups");
+    const entrants = checkFinalGroups(size / 4, rules === "fifa" ? 2 : 1);
+    button("world-show-bracket");
+    checkCompletedBracket(entrants);
+    await fit(320);
+    const final = find(".bracket-final .cup-replay")[0];
+    const scores = [...find(".bracket-final .bracket-score")].map(node => node.textContent);
+    const champion = get("world-matchup").textContent;
+    await startReplay(final);
+    button("world-game-skip");
+    check(game("score").textContent === scores.join(" – ") && game("outcome").textContent.includes(champion),
+          label + " replays the final with the original score and winner");
+    await send("world-back");
+    check(app.contentDocument.activeElement === final && get("world-matchup").textContent === champion,
+          label + " returns to the final without changing the champion");
+    await fit(1280);
+    await confirm("world-new");
+  }
   button("show-house");
   button("close-cup");
   await send("confirm-discard");
@@ -2311,6 +2360,9 @@ async function checkWorldCupFiles() {
   await preview(groupFile);
   check(action().disabled && !changes().checked && !get("cup-file-warning").hidden,
         "Replacing the current World Cup requires confirmation");
+  click("cup-country-skip");
+  check(app.contentDocument.activeElement === changes() && action().disabled && !changes().checked,
+        "Skipping countries focuses the required confirmation without consenting");
   changes().click();
   choice(first.id).click();
   check(!changes().checked && action().disabled, "Changing the country selection clears replacement consent");
@@ -2332,9 +2384,16 @@ async function checkWorldCupFiles() {
         !find("#cup-file-countries :checked").length && dialog().scrollWidth <= dialog().clientWidth &&
         app.contentDocument.activeElement === get("cup-country-search"),
         "A phone preview shows every group with 64 unchecked countries and focuses search");
+  click("cup-country-skip");
+  check(app.contentDocument.activeElement === action() && !find("#cup-file-countries :checked").length,
+        "The keyboard shortcut bypasses all 64 optional choices without selecting any");
   filter("no matching country");
   check(get("cup-country-toggle").disabled && !find("#cup-file-countries p")[0].hidden, "An empty search cannot select hidden teams");
   filter(first.name);
+  get("cup-country-search").focus();
+  get("cup-country-search").dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown" }));
+  check(app.contentDocument.activeElement === find("#cup-file-countries label:not([hidden]) input:enabled")[0],
+        "Down Arrow focuses the first available country in the filtered list");
   click("cup-country-toggle");
   check(choice(first.id).checked && !find("#cup-file-countries label[hidden] :checked").length,
         "Select shown includes only matching countries");
@@ -2389,8 +2448,18 @@ async function checkWorldCupFiles() {
         get("cup-file-summary").textContent.includes(champion), "The completed archive previews its champion without selecting teams");
   changes().click();
   await accept();
+  const finalButton = find(".bracket-final .cup-replay")[0];
+  const final = JSON.parse(await completed.text()).results.at(-1);
+  finalButton.click();
+  await waitFor(() => !get("world-viewer").hidden, "archived World Cup final");
+  click("world-game-skip");
+  check(get("world-game-score").textContent === [final.team1_score, final.team2_score].join(" – ") &&
+        find("#world-game-events .event").length === final.events.length &&
+        get("world-game-outcome").textContent.includes(champion),
+        "The archived final replays its saved events and score and names the same champion");
+  await send("world-back");
   check(get("world-matchup").textContent === champion && !get("world-new").hidden &&
-        find(".bracket-final .cup-replay").length === 1, "The reopened World Cup includes its final replay");
+        app.contentDocument.activeElement === finalButton, "The archived replay returns focus to the final card");
   await navigate("teams");
   check(!saved(first.id).disabled && saved(first.id).querySelector("img").src.endsWith("ravenclaw.svg"),
         "Private import releases old locks and preserves saved changes");
