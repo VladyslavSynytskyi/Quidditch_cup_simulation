@@ -54,6 +54,10 @@ reduced motion setting. **Always reduce motion** keeps the loading indicator
 still and makes control changes instant. Both options leave match timing,
 playback speed and highlights unchanged.
 
+When a cup ends, gold laurels frame the winning team's crest. The crest
+rises slightly once, unless reduced motion is on. Reopening completed
+results or returning from a replay keeps the banner still.
+
 The browser remembers this preference locally if storage is available.
 If storage is blocked, the setting works until you reload. Teams and cups
 still need to be exported to keep them across sessions.
@@ -124,8 +128,10 @@ next scheduled match.
 games in that round after confirmation, then stops before the next round.
 **Simulate final** reveals the champion, final score and tournament record.
 That record counts a knockout decided by the Snitch as a win for the
-advancing team. **New World Cup** asks before clearing results. Saved
-teams and the House Cup stay intact.
+advancing team. Choose **Replay final** on the champion banner from any
+group or bracket page. **Back to cup** returns to the same page.
+**New World Cup** asks before clearing results. Saved teams and the
+House Cup stay intact.
 
 ### Watch and replay World Cup matches
 
@@ -196,11 +202,14 @@ the cup ends. A replay uses the original players, badges, conditions and
 events. It leaves the standings and team locks unchanged. Select **Back
 to cup** at any point to return to the same fixture in the schedule.
 
-The champion banner shows the winning house's standings points and total
-scores for and against. Select **New cup** to return to setup. Like **Change setup** before
-kickoff and **Abandon cup** between matches, this asks for confirmation
-before discarding the cup and its replays. My Teams and Exhibition stay
-intact. Reloading the browser clears the session.
+The champion banner shows wins, draws, losses, standings points and
+total scores for and against. Select **View standings** to jump to the
+final table and the schedule with all six replays.
+
+Select **New cup** to return to setup. Like **Change setup** before kickoff
+and **Abandon cup** between matches, this asks for confirmation before
+discarding the cup and its replays. My Teams and Exhibition stay intact.
+Reloading the browser clears the session.
 
 ### Save or resume a tournament
 

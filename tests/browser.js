@@ -1517,6 +1517,14 @@ async function checkCupDashboard() {
   check(get("simulate-next").hidden && !find("#cup-schedule [aria-current]").length &&
         get("cup-matchup").textContent === rows()[0].cells[1].textContent && rows().every(r => r.cells[2].textContent === "3"),
         "After six matches the first-ranked house wins and no further match is available");
+  const top = rows()[0].cells;
+  check(get("house-record").textContent === top[3].textContent + " won · " + top[4].textContent + " drawn · " +
+        top[5].textContent + " lost" && find("#cup-stage.champion .badge img")[0].src === top[1].querySelector("img").src &&
+        [...find("#cup-standings .rank-change")].every(arrow => !arrow.getAnimations().length),
+        "The House Cup banner preserves the champion's badge and record while rank arrows stay still");
+  get("view-standings").click();
+  check(app.contentDocument.activeElement === get("standings-title") && find("#cup-schedule .cup-replay").length === 6,
+        "View standings focuses the final table and keeps every replay available");
   for (const width of [320, 390, 768, 1280]) {
     app.width = width;
     await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
@@ -1689,7 +1697,8 @@ async function checkWatchedCup() {
   const beforeFinal = table();
   await watch(6);
   await navigate("teams");
-  check(savedHouse().disabled && table() === beforeFinal && progress(5) && !get("cup-title").textContent.includes("champion"),
+  check(savedHouse().disabled && table() === beforeFinal && progress(5) && !get("cup-title").textContent.includes("champion") &&
+        get("house-record").hidden && get("view-standings").hidden && !get("cup-stage").classList.contains("champion"),
         "A paused final keeps the champion hidden and all shared houses locked");
   await navigate("cups");
   // Drive the real playback clock through its natural ending without waiting for match minutes.
@@ -1977,8 +1986,9 @@ async function checkTournamentFiles() {
         find("#cup-file-houses input:enabled").length === 4,
         "Completed cups offer every lineup with all save choices unchecked");
   await accept();
-  check(get("cup-matchup").textContent === complete.champion && find(".cup-replay").length === 6,
-        "The completed cup opens with the champion and six replays");
+  check(get("cup-matchup").textContent === complete.champion && find(".cup-replay").length === 6 &&
+        !get("house-record").hidden && !find("#cup-stage.champion .badge")[0].getAnimations().length,
+        "The completed cup opens with a still champion banner and six replays");
   await navigate("teams");
   check(!find("#directory li").length, "Opening completed results leaves My Teams empty");
   await navigate("cups");
@@ -2448,7 +2458,8 @@ async function checkWorldCupSetup() {
         "The final has a single simulation control");
   await send("world-watch");
   check(get("world-watch-title").textContent.includes("Final") && get("world-new").hidden &&
-        !get("world-live").classList.contains("champion"), "The champion stays hidden until the watched final ends");
+        get("world-champion-actions").hidden && !get("world-live").classList.contains("champion"),
+        "The champion stays hidden until the watched final ends");
   await send("world-game-skip");
   const finalReport = matchReport();
   button("world-back");
@@ -2463,6 +2474,15 @@ async function checkWorldCupSetup() {
   check(app.contentDocument.activeElement === finalReplay, "Back to cup returns to the final card");
   find("#bracket-rounds button")[0].click();
   button("bracket-next");
+  check(!get("world-champion-actions").hidden && get("world-last").textContent.includes("FIFA final"),
+        "The World Cup banner keeps the final available while browsing earlier rounds");
+  await startReplay(get("replay-final"));
+  button("world-game-skip");
+  check(matchReport() === finalReport, "The banner opens the original final from any bracket page");
+  await send("world-back");
+  check(app.contentDocument.activeElement === get("replay-final") && get("bracket-range").textContent === "Page 2 of 4" &&
+        !find("#world-live.champion .badge")[0].getAnimations().length,
+        "Returning to the banner preserves the bracket page without repeating the celebration");
   const earlier = find('[data-fixture="101"] .cup-replay')[0];
   await startReplay(earlier);
   await send("world-exit-replay");
@@ -2663,6 +2683,9 @@ async function checkWorldCupFiles() {
   changes().click();
   await accept();
   const finalButton = find(".bracket-final .cup-replay")[0];
+  check(!get("world-champion-actions").hidden && !find("#world-live.champion .badge")[0].getAnimations().length &&
+        find("#world-matchup .badge img")[0].src === find(".bracket-final .winner img")[0].src,
+        "An imported World Cup opens with a still banner and the original winner's crest");
   const final = JSON.parse(await completed.text()).results.at(-1);
   finalButton.click();
   await waitFor(() => !get("world-viewer").hidden, "archived World Cup final");

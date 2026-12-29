@@ -218,16 +218,59 @@ label.house-choice { cursor: pointer; color: #145748; font-weight: 600; }
 #cup-controls { display: flex; justify-content: center; flex-wrap: wrap; gap: .75rem; }
 #cup-controls button { padding: .75rem 1.25rem; }
 #watch-next span { margin-right: .4rem; font-size: .82em; }
-.cup-banner:has(#champion-record:not([hidden])) h2::before {
-  content: "";
-  display: block;
-  height: 46px;
-  margin-bottom: .65rem;
-  background: url("../assets/cup.svg") center / contain no-repeat;
-}
-#cup-matchup .cup-house:only-child { font-size: clamp(2.4rem, 5vw, 3.7rem); width: auto; flex-direction: row; }
-#champion-record { color: #fff3d4; margin: -.25rem 0 1.15rem; }
 #cup-table .champion { background: #fbf0ce; box-shadow: inset 4px 0 #d9aa53; }
+#cup-dashboard { scroll-margin-top: 1rem; }
+
+/* Champion banners share the original lineup's shield and the stadium. */
+.cup-banner:has(.champion) {
+  --air: radial-gradient(ellipse at 50% 25%, #f5cd7324, transparent 52%);
+}
+#world-banner:has(.champion) #world-title { display: none; }
+#world-live.champion #world-stage, #cup-banner:has(.champion) #cup-title {
+  margin: 0 auto;
+  width: fit-content;
+  color: #f6d794;
+  font: 650 clamp(.75rem, 1.4vw, .9rem) system-ui, sans-serif;
+  text-transform: uppercase;
+  letter-spacing: .18em;
+}
+.champion :is(#cup-matchup, #world-matchup) {
+  width: fit-content;
+  max-width: 92%;
+  margin: 1.2rem auto .5rem;
+}
+.champion :is(#cup-matchup, #world-matchup) .cup-house {
+  flex-direction: column;
+  width: auto;
+  gap: 1rem;
+  font-size: clamp(2.15rem, 5vw, 3.5rem);
+  line-height: 1.08;
+  letter-spacing: -.025em;
+  text-wrap: balance;
+}
+.champion :is(#cup-matchup, #world-matchup) .badge {
+  width: min(23vw, 82px);
+  filter: drop-shadow(0 4px 6px #00181260);
+}
+.cup-banner .champion .badge::before {
+  content: "";
+  position: absolute;
+  inset: -14% -131%;
+  background: url("../assets/laurels.svg") center / contain no-repeat;
+}
+#house-record, #world-live #world-record-summary {
+  margin: 0;
+  color: #f6d794;
+  font-size: 1rem;
+  font-weight: 600;
+}
+#champion-record, #world-live.champion #world-last {
+  margin: .25rem auto 1.1rem;
+  color: #fff3d4;
+  font-size: .92rem;
+  text-wrap: balance;
+}
+#replay-final span { margin-right: .25rem; }
 .cup-viewer { position: relative; }
 .exit-replay {
   position: absolute;

@@ -9,6 +9,33 @@ function cupCrest(slot) {
   return badge;
 }
 
+function cupRecord(name, fixtures) {
+  let won = 0, drawn = 0, lost = 0;
+  for (const game of fixtures) {
+    const side = [game.team1, game.team2].indexOf(name);
+    if (!game.score || side < 0) continue;
+    // Knockouts have an explicit winner even when the scores are level.
+    const margin = game.score[side] - game.score[1 - side];
+    if (game.winner === name || margin > 0) won++;
+    else if (!game.winner && margin === 0) drawn++;
+    else lost++;
+  }
+  return { won, drawn, lost };
+}
+
+function championRecord(name, fixtures) {
+  const { won, drawn, lost } = cupRecord(name, fixtures);
+  return won + " won · " + drawn + " drawn · " + lost + " lost";
+}
+
+// Only a newly completed cup gets an entrance, never a restore or a replay.
+function celebrateChampion(stage) {
+  if (document.hidden || document.documentElement.dataset.motion !== "standard" || !stage.getClientRects().length) return;
+  stage.querySelector(".badge").animate([
+    { transform: "translateY(6px) scale(.96)" }, { transform: "none" },
+  ], { duration: 620, easing: "ease-out" });
+}
+
 function rankCell(rank, previous) {
   const cell = element("td", "rank", rank);
   if (!previous || previous === rank) return cell;
@@ -32,11 +59,13 @@ function showRankChanges(table) {
   }
 }
 
-document.addEventListener("reducemotion", () => {
-  for (const change of document.querySelectorAll(".rank-change")) {
+function stopCupMotion(view) {
+  for (const change of view.querySelectorAll(".rank-change, .cup-banner .champion .badge")) {
     for (const motion of change.getAnimations()) motion.cancel();
   }
-});
+}
+
+document.addEventListener("reducemotion", () => stopCupMotion(document));
 
 function createCupView(send, edit, files, pauseWorld) {
   const get = id => document.getElementById(id);
@@ -205,14 +234,9 @@ function createCupView(send, edit, files, pauseWorld) {
       house.scope = "row";
       house.append(houseLabel(row.name));
       tr.append(rankCell(i + 1, cup.previousRanks[row.name]), house);
-      const played = cup.schedule.filter(game => game.score && [game.team1, game.team2].includes(row.name));
-      const drawn = played.filter(game => game.score[0] === game.score[1]).length;
-      const won = played.filter(game => {
-        const [home, away] = game.score;
-        return game.team1 === row.name ? home > away : away > home;
-      }).length;
+      const { won, drawn, lost } = cupRecord(row.name, cup.schedule);
       const diff = row.diff > 0 ? "+" + row.diff : row.diff;
-      for (const value of [played.length, won, drawn, played.length - won - drawn, diff, row.points]) {
+      for (const value of [won + drawn + lost, won, drawn, lost, diff, row.points]) {
         tr.append(element("td", "", value));
       }
       return tr;
@@ -232,12 +256,16 @@ function createCupView(send, edit, files, pauseWorld) {
     get("cup-title").textContent = next ? "House Cup · Match " + next.fixtureNumber + " of " + schedule.length
       : "House Cup champion";
     const record = get("champion-record");
-    record.hidden = !!next;
+    stage.classList.toggle("champion", !next);
+    record.hidden = get("house-record").hidden = get("view-standings").hidden = !!next;
     get("standings-title").textContent = next ? "Standings" : "Final standings";
     if (next) {
+      matchup.removeAttribute("aria-describedby");
       matchup.replaceChildren(houseLabel(next.team1), element("span", "cup-vs", "vs"), houseLabel(next.team2));
     } else {
+      matchup.setAttribute("aria-describedby", "house-record champion-record");
       matchup.replaceChildren(houseLabel(champion));
+      get("house-record").textContent = championRecord(champion, schedule);
       const { points, scored, conceded } = cup.standings[0];
       record.textContent = points + " points · " + scored + " scored · " + conceded + " conceded";
     }
@@ -286,19 +314,21 @@ function createCupView(send, edit, files, pauseWorld) {
       }));
     }
     renderDashboard();
-    if (data.action === "simulate-next") showRankChanges(get("cup-standings"));
+    if (data.action === "simulate-next" && cup.nextFixture) showRankChanges(get("cup-standings"));
     if (data.action === "finish-watched") {
       back.disabled = false;
       if (!get("cups-view").hidden) back.focus({ preventScroll: true });
       return;
     }
     if (get("cups-view").hidden) return;
+    if (!starting && !cup.nextFixture) celebrateChampion(stage);
     if (starting || !cup.nextFixture) window.scrollTo(0, 0);
     (cup.nextFixture ? simulate : get("cup-matchup")).focus({ preventScroll: true });
   }
 
   function showMatch({ action, recording, fixtureNumber }) {
     const replay = action === "replay";
+    stopCupMotion(get("house-view"));
     viewer.hidden = false;
     updateTools();
     get("cup-banner").hidden = get("close-cup").hidden = true;
@@ -352,10 +382,11 @@ function createCupView(send, edit, files, pauseWorld) {
     updateTools();
     dashboard.hidden = stage.hidden = review.hidden = true;
     setup.hidden = get("cup-format").hidden = false;
-    get("champion-record").hidden = newCup.hidden = true;
+    stage.classList.remove("champion");
+    get("house-record").hidden = get("champion-record").hidden = get("view-standings").hidden = newCup.hidden = true;
     get("cup-title").textContent = "House Cup";
     get("cup-squads").open = false;
-    for (const id of ["cup-lineups", "frozen-lineups", "cup-standings", "cup-schedule", "cup-matchup", "cup-last", "champion-record"]) {
+    for (const id of ["cup-lineups", "frozen-lineups", "cup-standings", "cup-schedule", "cup-matchup", "cup-last", "house-record", "champion-record"]) {
       get(id).replaceChildren();
     }
   }
@@ -393,6 +424,10 @@ function createCupView(send, edit, files, pauseWorld) {
     request("setup", { mode: setup.elements.mode.value, linkedIds });
   });
   start.onclick = () => request("start");
+  get("view-standings").onclick = () => {
+    get("standings-title").focus({ preventScroll: true });
+    dashboard.scrollIntoView({ block: "start" });
+  };
   watch.onclick = () => {
     if (cup?.nextFixture) request("watch-next", { fixtureNumber: cup.nextFixture.fixtureNumber });
   };
@@ -405,6 +440,7 @@ function createCupView(send, edit, files, pauseWorld) {
     if (!get("cup-error").hidden) return finishWatched();
     hideMatch();
     window.scrollTo(0, 0);
+    if (!cup.nextFixture) celebrateChampion(stage);
     (cup.nextFixture ? watch : get("cup-matchup")).focus({ preventScroll: true });
   };
   simulate.onclick = event => {

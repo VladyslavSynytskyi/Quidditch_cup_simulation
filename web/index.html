@@ -14,9 +14,9 @@
   <link rel="stylesheet" href="css/lineup.css?v=11">
   <link rel="stylesheet" href="css/team-files.css?v=10">
   <link rel="stylesheet" href="css/navigation.css?v=11">
-  <link rel="stylesheet" href="css/cups.css?v=11">
+  <link rel="stylesheet" href="css/cups.css?v=12">
   <link rel="stylesheet" href="css/world-cup.css?v=7">
-  <link rel="stylesheet" href="css/bracket.css?v=3">
+  <link rel="stylesheet" href="css/bracket.css?v=4">
   <script defer src="js/playback.js?v=5"></script>
   <!-- Version changed assets so cached visits use the scripts for this page. -->
   <script defer src="js/identity.js?v=8"></script>
@@ -26,9 +26,9 @@
   <script defer src="js/lineup.js?v=14"></script>
   <script defer src="js/navigation.js?v=13"></script>
   <script defer src="js/cup-files.js?v=4"></script>
-  <script defer src="js/cups.js?v=13"></script>
+  <script defer src="js/cups.js?v=14"></script>
   <script defer src="js/bracket.js?v=4"></script>
-  <script defer src="js/world-cup.js?v=9"></script>
+  <script defer src="js/world-cup.js?v=10"></script>
   <script defer src="js/app.js?v=22"></script>
 </head>
 <body>
@@ -120,12 +120,14 @@
         <h2 id="cup-title">House Cup</h2>
         <div id="cup-stage" hidden>
           <div id="cup-matchup" role="status" tabindex="-1" aria-atomic="true"></div>
+          <p id="house-record" hidden></p>
           <p id="champion-record" hidden></p>
           <div id="cup-controls">
             <button id="watch-next" class="gold-action"><span aria-hidden="true">▶</span> Watch next</button>
             <button id="simulate-next" class="secondary">Simulate next</button>
             <button id="finish-cup" class="secondary" aria-haspopup="dialog">Finish cup</button>
-            <button id="new-cup" class="gold-action" aria-haspopup="dialog" hidden>New cup</button>
+            <button id="view-standings" class="gold-action" aria-controls="cup-table" hidden>View standings</button>
+            <button id="new-cup" class="secondary" aria-haspopup="dialog" hidden>New cup</button>
           </div>
           <p id="cup-last" role="status" hidden></p>
         </div>
@@ -183,7 +185,7 @@
         <div id="cup-dashboard" hidden>
           <div class="cup-columns">
             <section class="card" aria-labelledby="standings-title">
-              <div class="card-heading"><h2 id="standings-title">Standings</h2></div>
+              <div class="card-heading"><h2 id="standings-title" tabindex="-1">Standings</h2></div>
               <table id="cup-table" aria-labelledby="standings-title">
                 <thead><tr>
                   <th scope="col" aria-label="Rank and change since the last match" title="Rank and change since the last match">#</th><th scope="col">House</th>
@@ -237,7 +239,10 @@
               <button id="world-finish" aria-haspopup="dialog">Finish cup</button>
             </div>
             <p id="world-last" role="status"></p>
-            <button id="world-new" class="gold-action" aria-haspopup="dialog" hidden>New World Cup</button>
+            <div class="world-actions" id="world-champion-actions" hidden>
+              <button id="replay-final" class="gold-action"><span aria-hidden="true">↻</span> Replay final</button>
+              <button id="world-new" class="secondary" aria-haspopup="dialog" hidden>New World Cup</button>
+            </div>
           </div>
         </div>
         <div class="wrap content">

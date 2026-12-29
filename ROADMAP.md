@@ -403,8 +403,9 @@ its own controls.
   the weather on replay, including imported tournament recordings.
 - [x] **4. Tournament progression.** Highlight standings changes,
   qualification and advancement through the knockout bracket.
-- [ ] **5. Champions.** Celebrate the winner of each cup and keep the
-  final record, standings and replays readily accessible.
+- [x] **5. Champions.** Frame the winner's crest with gold laurels and
+  show the final record. Jump to the House Cup standings or replay the
+  World Cup final directly from the banner.
 - [ ] **6. Accessibility and responsive layouts.** Check keyboard paths,
   screen reader feedback, contrast, zoom and small screens in all modes.
 - [ ] **7. Final verification.** Test the packaged interface across browsers,
@@ -445,6 +446,15 @@ Tests compared rank changes with earlier tables, checked restored cups
 and followed qualifiers and knockout winners without advancing play.
 In Chrome, switching to reduced motion stopped the arrows immediately.
 The bracket fit six widths from 320 to 1440 pixels.
+
+#### Commit 5 verification
+
+All 105 Python tests passed. Chrome, Edge and Firefox each passed 641
+integration checks and 25 playback checks and loaded all 242 badges.
+Checks covered the winning crest and record, keyboard focus, replaying
+the final from an earlier bracket page and opening completed archives.
+In Chrome, switching to reduced motion stopped the crest immediately.
+A long team name and tied final fit at six widths from 320 to 1440 pixels.
 
 ### 8. Release · 2–4 hours
 

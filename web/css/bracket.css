@@ -119,23 +119,6 @@
 .bracket-final .bracket-label { background: #16483f; color: #fff6db; }
 .bracket-final .winner { background: #fbefca; color: #69430f; }
 
-#world-live.champion #world-stage {
-  font: normal 1.4rem Georgia, serif;
-  margin-top: .55rem;
-  color: #ffdfa3;
-}
-#world-live.champion #world-stage::before {
-  content: "";
-  display: block;
-  height: 3.2rem;
-  margin-bottom: .35rem;
-  background: url("../assets/cup.svg") center / contain no-repeat;
-}
-#world-live.champion #world-matchup { margin: .55rem 0; }
-#world-live.champion .cup-house { font-size: clamp(2rem, 4vw, 3.2rem); gap: .9rem; }
-#world-live.champion .badge { width: 66px; }
-#world-live #world-record-summary { color: #f6d794; font-weight: 600; }
-#world-live.champion #world-last { margin: .35rem 0 1rem; }
 
 @media (min-width: 800px) {
   #bracket-rounds:not(:has(button:nth-child(4))) { display: none; }

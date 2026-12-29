@@ -279,22 +279,9 @@ function createWorldCupView(send, edit, files) {
     };
   }
 
-  function championRecord() {
-    let won = 0, drawn = 0, lost = 0;
-    for (const round of cup.rounds) {
-      for (const game of round.fixtures) {
-        const side = [game.team1, game.team2].indexOf(cup.champion);
-        if (side < 0) continue;
-        if (game.winner === cup.champion || game.score[side] > game.score[1 - side]) won++;
-        else if (game.score[0] === game.score[1]) drawn++;
-        else lost++;
-      }
-    }
-    return won + " won · " + drawn + " drawn · " + lost + " lost";
-  }
-
   function renderProgress(viewed) {
     const next = cup.nextFixture;
+    const fixtures = cup.rounds.flatMap(r => r.fixtures);
     const round = cup.rounds[cup.currentRound - 1];
     const inGroups = cup.stage === "groups";
     rounds = cup.rounds.filter(r => r.standings);
@@ -307,14 +294,16 @@ function createWorldCupView(send, edit, files) {
     get("world-stage").textContent = inGroups
       ? round.title + " · Match " + (round.fixtures.findIndex(g => !g.score) + 1) + " of " + round.fixtures.length
       : next ? (round.fixtures.length === 1 ? "Final" : round.title) : "World Cup champion";
+    if (next) get("world-stage").removeAttribute("aria-describedby");
+    else get("world-stage").setAttribute("aria-describedby", "world-matchup world-record-summary world-last");
     get("world-count").textContent = cup.played + " of " + cup.totalFixtures + " played";
     const matchup = get("world-matchup");
     if (next) matchup.replaceChildren(participant(next.team1), element("span", "cup-vs", "vs"), participant(next.team2));
     else matchup.replaceChildren(participant(cup.champion));
     get("world-live").classList.toggle("champion", !next);
     get("world-record-summary").hidden = !!next;
-    get("world-record-summary").textContent = next ? "" : championRecord();
-    get("world-new").hidden = !!next;
+    get("world-record-summary").textContent = next ? "" : championRecord(cup.champion, fixtures);
+    get("world-new").hidden = get("world-champion-actions").hidden = !!next;
     watch.hidden = get("world-next").hidden = !next;
     watch.querySelector("b").textContent = next && round.fixtures.length === 1 ? "Watch final" : "Watch next";
     get("world-next").textContent = next && round.fixtures.length === 1 ? "Simulate final" : "Simulate next";
@@ -325,11 +314,12 @@ function createWorldCupView(send, edit, files) {
     get("close-world").hidden = !next;
     get("world-lock-note").textContent = cup.lockedIds.length ? "Linked countries are locked until the cup ends."
       : next ? "Lineups are fixed for this cup." : "All matches are complete.";
-    const last = cup.rounds.flatMap(r => r.fixtures).filter(game => game.score).at(-1);
+    const last = fixtures.filter(game => game.score).at(-1);
     get("world-last").hidden = !last;
     let result = "";
     if (last) {
-      result = (next ? "Full time" : "Final") + " · " + last.team1 + " " + last.score.join(" – ") + " " + last.team2;
+      const label = next ? "Full time" : cup.rules === "canon" ? "Canon final" : "FIFA final";
+      result = label + " · " + last.team1 + " " + last.score.join(" – ") + " " + last.team2;
       if (last.winner && last.score[0] === last.score[1]) {
         result += " · " + last.winner + (next ? " advances" : " wins") + " with the Snitch";
       }
@@ -346,6 +336,7 @@ function createWorldCupView(send, edit, files) {
 
   function showMatch({ action, recording, fixtureNumber }, visible) {
     const replaying = action === "replay";
+    stopCupMotion(get("world-view"));
     const round = cup.rounds.find(r => r.fixtures.some(game => game.fixtureNumber === fixtureNumber));
     const final = round.fixtures.length === 1;
     const stage = final ? "Final" : round.title;
@@ -395,6 +386,7 @@ function createWorldCupView(send, edit, files) {
     if (!get("world-error").hidden) return finishWatched();
     hideMatch();
     window.scrollTo(0, 0);
+    if (!cup.nextFixture) celebrateChampion(get("world-live"));
     (cup.nextFixture ? watch : get("world-stage")).focus({ preventScroll: true });
   };
 
@@ -413,6 +405,7 @@ function createWorldCupView(send, edit, files) {
     groups.replaceChildren();
     bracket.reset();
     get("world-live").classList.remove("champion");
+    get("world-new").hidden = get("world-champion-actions").hidden = true;
     get("world-matchup").replaceChildren();
     setup.hidden = false;
     review.hidden = progress.hidden = get("world-error").hidden = true;
@@ -490,6 +483,7 @@ function createWorldCupView(send, edit, files) {
     if (data.action === "finish-watched") return allowReturn();
     if (visible && (starting || !cup.nextFixture)) {
       window.scrollTo(0, 0);
+      if (!starting) celebrateChampion(get("world-live"));
       get("world-stage").focus({ preventScroll: true });
     } else if (visible && cup.action.startsWith("simulate-")) {
       get("world-next").focus({ preventScroll: true });
@@ -531,6 +525,7 @@ function createWorldCupView(send, edit, files) {
   get("world-finish").onclick = () => confirmAction("Finish the World Cup?",
     "Simulate the remaining " + (cup.totalFixtures - cup.played) + " matches and reveal the champion?",
     "Finish cup", "finish-cup", { fixtureNumber: cup.nextFixture.fixtureNumber });
+  get("replay-final").onclick = event => replay(cup.totalFixtures, event.currentTarget);
   get("world-new").onclick = get("close-world").onclick = () => confirmAction(cup.nextFixture ? "Abandon the World Cup?" : "Start a new World Cup?",
     "This removes the draw, lineups and results from this cup. My Teams will stay unchanged.",
     cup.nextFixture ? "Abandon cup" : "New cup", "discard");
