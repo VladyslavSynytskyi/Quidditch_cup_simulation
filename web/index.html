@@ -8,7 +8,7 @@
   <link rel="icon" href="assets/cup.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/style.css?v=2">
   <link rel="stylesheet" href="css/badge.css">
-  <link rel="stylesheet" href="css/match.css?v=4">
+  <link rel="stylesheet" href="css/match.css?v=5">
   <link rel="stylesheet" href="css/picker.css?v=11">
   <link rel="stylesheet" href="css/lineup.css?v=11">
   <link rel="stylesheet" href="css/team-files.css?v=10">
@@ -16,11 +16,11 @@
   <link rel="stylesheet" href="css/cups.css?v=10">
   <link rel="stylesheet" href="css/world-cup.css?v=6">
   <link rel="stylesheet" href="css/bracket.css?v=2">
-  <script defer src="js/playback.js?v=4"></script>
+  <script defer src="js/playback.js?v=5"></script>
   <!-- Version changed assets so cached visits use the scripts for this page. -->
   <script defer src="js/identity.js?v=8"></script>
   <script defer src="js/team-files.js?v=15"></script>
-  <script defer src="js/match.js?v=10"></script>
+  <script defer src="js/match.js?v=11"></script>
   <script defer src="js/picker.js?v=11"></script>
   <script defer src="js/lineup.js?v=14"></script>
   <script defer src="js/navigation.js?v=13"></script>
@@ -28,7 +28,7 @@
   <script defer src="js/cups.js?v=12"></script>
   <script defer src="js/bracket.js?v=3"></script>
   <script defer src="js/world-cup.js?v=8"></script>
-  <script defer src="js/app.js?v=21"></script>
+  <script defer src="js/app.js?v=22"></script>
 </head>
 <body>
   <div id="startup">
@@ -425,7 +425,7 @@
           <h2 id="home"></h2>
           <button class="change-team" id="change-home" aria-haspopup="dialog" aria-controls="picker">Change team</button>
         </div>
-        <div id="score" class="match-score versus" aria-live="polite">vs</div>
+        <div id="score" class="match-score versus" aria-live="polite" aria-atomic="true">vs</div>
         <div class="team">
           <span class="badge"><img id="away-badge" alt="" width="106" height="120"></span>
           <h2 id="away"></h2>

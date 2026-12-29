@@ -88,6 +88,36 @@ h1 span {
   letter-spacing: -.025em;
 }
 .match-score.versus { color: #f9e4b7; font-style: italic; font-size: 3.75rem; }
+.match-score span { display: inline-block; }
+.match-score .scored { color: #ffda87; text-shadow: 0 2px 12px #efcc8626; }
+/* Reserve space under both shields so a change of possession never moves the controls. */
+.fixture:has(.match-score:not(.versus)) .team h2 { margin-top: 1.55rem; }
+.play-cue {
+  position: absolute;
+  z-index: 1;
+  top: calc(100% - .4rem);
+  left: 50%;
+  translate: -50% 0;
+  width: max-content;
+  padding: .2rem .65rem;
+  border: 1px solid #dcb875;
+  border-radius: 1rem;
+  color: #ffe3a2;
+  background: #102f30;
+  font-size: .78rem;
+  line-height: 1.35;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.play-cue:is([data-play="save"], [data-play="penalty_saved"]) {
+  color: #bdedd8;
+  border-color: #83c9af;
+}
+.play-cue[data-play="snitch_caught"] {
+  color: #38280b;
+  background: linear-gradient(#ffe8af, #eac16e);
+  border-color: #ffebbc;
+}
 .match-outcome { grid-area: 3 / 2; margin: 0; font-size: .9rem; color: #f6f2de; }
 .match-actions, .match-playback {
   grid-area: 4 / 2;
@@ -275,6 +305,7 @@ dialog::backdrop { background: #031c20ad; }
   .team { grid-row: 2; }
   .team h2 { font-size: clamp(1.04rem, 4vw, 1.5rem); }
   .team .badge { width: clamp(58px, 15vw, 80px); }
+  .play-cue { font-size: .7rem; padding-inline: .45rem; }
   .match-score { font-size: 5.6vw; }
   .match-score.versus { font-size: 2.1rem; }
   .match-outcome { grid-area: 3 / 1 / 4 / 4; font-size: .83rem; margin-top: 1rem; }

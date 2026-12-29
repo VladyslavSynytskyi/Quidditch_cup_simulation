@@ -81,6 +81,56 @@ function matchOutcome(match, seekers, knockout) {
   return outcome + " · " + (seeker ? seeker + " caught the Snitch for " + catcher : catcher + " caught the Snitch");
 }
 
+// Keep the most recent play visible with its commentary. Only one element moves.
+function createPlayFeedback(get) {
+  const score = get("score");
+  const cue = element("span", "play-cue");
+  cue.setAttribute("aria-hidden", "true");
+  const labels = {
+    goal: "Goal +10",
+    save: "Save",
+    penalty_scored: "Penalty +10",
+    penalty_saved: "Penalty save",
+    snitch_caught: "Snitch +150",
+  };
+  let motion;
+
+  function settle() {
+    motion?.cancel();
+    motion = null;
+  }
+
+  function clear() {
+    settle();
+    cue.remove();
+    score.querySelector(".scored")?.classList.remove("scored");
+  }
+
+  function show([left, right], event, team1, timed) {
+    clear();
+    // Keep the live region quiet for saves and breaks with an unchanged score.
+    if (score.textContent !== left + " – " + right || !score.children.length) {
+      score.replaceChildren(element("span", "", left), " – ", element("span", "", right));
+    }
+    if (!event || !labels[event.type]) return;
+
+    // Saved penalties identify the shooter. Ordinary saves identify the defender.
+    const home = (event.team === team1) !== (event.type === "penalty_saved");
+    cue.dataset.play = event.type;
+    cue.textContent = labels[event.type];
+    get(home ? "home-badge" : "away-badge").parentElement.append(cue);
+    const target = event.points ? score.children[home ? 0 : 1] : cue;
+    if (event.points) target.classList.add("scored");
+    if (timed && !document.hidden && document.documentElement.dataset.motion === "standard") {
+      motion = target.animate([{ transform: "translateY(3px)" }, { transform: "translateY(0)" }],
+        { duration: 300, easing: "ease-out" });
+    }
+  }
+
+  document.addEventListener("reducemotion", settle);
+  return { show, clear, settle };
+}
+
 function createMatchView(setPlaying, prefix = "") {
   const get = id => document.getElementById(prefix + id);
   const exhibition = !prefix;
@@ -88,6 +138,7 @@ function createMatchView(setPlaying, prefix = "") {
   const views = get("views").querySelectorAll("button");
   const filter = get("filter");
   const playback = new MatchPlayback(showFrame, finish);
+  const feedback = createPlayFeedback(get);
   const seekers = new Map();
   let currentMatch;
   let replaying = false;
@@ -129,6 +180,7 @@ function createMatchView(setPlaying, prefix = "") {
 
   function clear() {
     playback.stop();
+    feedback.clear();
     currentMatch = null;
     seekers.clear();
     for (const id of ["home", "away", "phase", "score", "outcome", "rosters", "stats", "events", "factors"]) {
@@ -258,28 +310,29 @@ function createMatchView(setPlaying, prefix = "") {
     else get("pause").focus({ preventScroll: true });
   }
 
-  function showFrame(frame, event) {
+  function showFrame(frame, event, timed) {
     const paused = playback.paused;
+    if (paused) feedback.settle();
     const phase = paused ? "Paused" : replaying ? "Replay" : "Live";
     get("phase").textContent = phase + " · " + frame.minute + " min";
     get("pause").classList.toggle("paused", paused);
     get("pause").querySelector("b").textContent = paused ? "Resume" : "Pause";
     if (currentMatch !== frame) {
       currentMatch = frame;
-      get("score").textContent = "0 – 0";
+      feedback.show([0, 0]);
       get("outcome").textContent = "The match begins";
       renderStats(frame);
       renderEvents();
     }
-    if (event) showEvent(event);
+    if (event) showEvent(event, timed);
   }
 
   function describePlay(event) {
     if (!event) return "The match begins";
-    if (event.type === "penalty_scored") return event.details.chaser + " scores a penalty for " + event.team + "! +10";
+    if (event.type === "penalty_scored") return event.details.chaser + " scores a penalty for " + event.team + "!";
     if (event.type === "penalty_saved") return event.details.keeper + " saves " + event.team + "’s penalty";
     const commentary = {
-      goal: event.team + " scores! +10",
+      goal: event.team + " scores!",
       save: event.team + " makes a save",
       strategic_timeout: event.team + " calls a timeout",
       weather_timeout: "Weather break · " + event.details.duration + " min",
@@ -288,9 +341,8 @@ function createMatchView(setPlaying, prefix = "") {
     return commentary[event.type] || event.description;
   }
 
-  function showEvent(event) {
-    const score = event.score.join(" – ");
-    if (get("score").textContent !== score) get("score").textContent = score;
+  function showEvent(event, timed) {
+    feedback.show(event.score, event, currentMatch.team1, timed && playback.speed <= 2);
     get("outcome").textContent = describePlay(event);
     renderStats(currentMatch);
     if (filters[filter.value](event)) {
@@ -301,14 +353,14 @@ function createMatchView(setPlaying, prefix = "") {
     }
   }
 
-  function finish(match) {
+  function finish(match, timed) {
     currentMatch = match;
     const moveFocus = get("playback").contains(document.activeElement);
     get("playback").hidden = true;
     get("actions").hidden = false;
     if (exhibition) get("replay").hidden = false;
     get("phase").textContent = "Full time · " + match.duration + " min";
-    get("score").textContent = match.team1_score + " – " + match.team2_score;
+    feedback.show([match.team1_score, match.team2_score], match.events.at(-1), match.team1, timed && playback.speed <= 2);
     get("outcome").textContent = matchOutcome(match, seekers, knockout);
     get("outcome").hidden = false;
     if (exhibition) get("simulate").querySelector("b").textContent = "Rematch";
@@ -319,9 +371,13 @@ function createMatchView(setPlaying, prefix = "") {
   }
 
   get("pause").addEventListener("click", () => playback.togglePause());
-  get("speed").addEventListener("change", event => playback.setSpeed(Number(event.target.value)));
+  get("speed").addEventListener("change", event => {
+    feedback.settle();
+    playback.setSpeed(Number(event.target.value));
+  });
   get("next").addEventListener("click", () => {
     if (!playback.nextHighlight(filters[filter.value])) {
+      feedback.settle();
       get("outcome").textContent = "No more highlights match this filter.";
     }
   });

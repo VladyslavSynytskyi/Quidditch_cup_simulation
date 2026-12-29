@@ -93,6 +93,89 @@ async function checkPreferences() {
         "Done returns focus to Preferences and keeps the chosen motion setting");
 }
 
+function checkPlayFeedback() {
+  const win = app.contentWindow;
+  const worker = win.Worker.prototype;
+  const post = worker.postMessage;
+  const timer = win.setTimeout;
+  const home = get("home").textContent;
+  const away = get("away").textContent;
+  const score = get("score");
+  const cue = side => get(side + "-badge").parentElement.querySelector(".play-cue")?.textContent;
+  const animations = () => score.closest(".fixture").getAnimations({ subtree: true })
+    .filter(animation => animation.effect.target.matches(".play-cue, .match-score span"));
+  const moving = !app.contentDocument.hidden && app.contentDocument.documentElement.dataset.motion === "standard";
+  const stats = { attacks: 1, goals: 0, saves: 0, penalties_awarded: 1, penalties_scored: 0 };
+  const result = {
+    team1: home, team2: away, team1_score: 10, team2_score: 160, snitch_catcher: away,
+    team1_stats: { ...stats, goals: 1, saves: 1 }, team2_stats: { ...stats, penalties_scored: 1 },
+    random_factors: [], duration: 6,
+    events: [
+      ["goal", home, 10, [10, 0]],
+      ["save", home, 0, [10, 0]],
+      ["penalty_scored", away, 10, [10, 10], { chaser: "Ivy" }],
+      ["penalty_saved", home, 0, [10, 10], { keeper: "Sam" }],
+      ["weather_timeout", null, 0, [10, 10], { duration: 1 }],
+      ["snitch_caught", away, 150, [10, 160]],
+    ].map(([type, team, points, score, details = {}], i) =>
+      ({ type, team, points, score, details, minute: i + 1, description: type })),
+  };
+
+  // Supply a known recording and advance the real viewer one clock tick at a time.
+  let tick;
+  try {
+    worker.postMessage = function (message, ...args) {
+      if (message.type === "simulate") this.onmessage({ data: { type: "result", result } });
+      else post.call(this, message, ...args);
+    };
+    win.setTimeout = (fn, delay, ...args) => {
+      if ([1000, 250, 125].includes(delay)) tick = fn;
+      else return timer.call(win, fn, delay, ...args);
+    };
+    get("simulate").click();
+    tick();
+    check(cue("home") === "Goal +10" && score.firstElementChild.classList.contains("scored") &&
+          animations().length === Number(moving), "A goal marks the scoring side and respects motion preferences");
+    tick();
+    check(cue("home") === "Save" && !score.querySelector(".scored") && animations().length === Number(moving),
+          "A save replaces the goal cue without stacking animations");
+    select("speed", "4");
+    check(!animations().length, "Changing speed settles the previous play immediately");
+    tick();
+    check(!cue("home") && cue("away") === "Penalty +10" && score.lastElementChild.classList.contains("scored") &&
+          !animations().length, "A converted penalty marks the shooter without motion at 4×");
+    select("speed", "8");
+    tick();
+    check(cue("away") === "Penalty save" && !score.querySelector(".scored") && !animations().length,
+          "A saved penalty marks the defending team without motion at 8×");
+    tick();
+    check(!find(".play-cue").length, "A break clears the preceding play");
+    select("speed", "1");
+    tick();
+    check(cue("away") === "Snitch +150" && score.textContent === "10 – 160" &&
+          animations().length === Number(moving), "A natural finish credits the Snitch catcher");
+    get("replay").click();
+    check(!find(".play-cue, .scored").length && !animations().length, "Replay clears all final cues");
+    select("filter", "saves");
+    get("next").click();
+    check(cue("home") === "Save" && score.textContent === "10 – 0" && !animations().length,
+          "A filtered jump shows only the destination cue with the updated score");
+    get("skip").click();
+    check(cue("away") === "Snitch +150" && !animations().length, "Skip goes directly to a static final catch");
+    result.snitch_catcher = null;
+    result.team2_score = 10;
+    result.events[5] = { type: "time_limit", minute: 6, score: [10, 10], description: "Time expired" };
+    get("simulate").click();
+    tick();
+    get("skip").click();
+    check(!find(".play-cue, .scored").length && !animations().length && get("outcome").textContent.includes("Time expired"),
+          "Clock expiry clears the last play without displaying a catch");
+  } finally {
+    worker.postMessage = post;
+    win.setTimeout = timer;
+  }
+}
+
 async function checkNavigation() {
   const win = app.contentWindow;
   const active = () => find('#main-nav [aria-current="page"]')[0].hash;
@@ -1475,6 +1558,7 @@ async function checkWatchedCup() {
     await waitFor(() => progress(number) && !get("back-to-cup").disabled, "the recorded full-time result");
     const score = find("#cup-schedule .cup-score")[number - 1].textContent;
     check(game("score").textContent === score && game("phase").textContent.startsWith("Full time") &&
+          find('#cup-viewer [data-play="snitch_caught"]').length === 1 &&
           find("#cup-game-events .snitch_caught").length === 1 &&
           find("#cup-game-events .snitch_caught .event-score")[0].textContent === score &&
           !get("cup-viewer").textContent.includes("Rematch"),
@@ -2369,7 +2453,8 @@ async function checkWorldCupSetup() {
     const champion = get("world-matchup").textContent;
     await startReplay(final);
     button("world-game-skip");
-    check(game("score").textContent === scores.join(" – ") && game("outcome").textContent.includes(champion),
+    check(game("score").textContent === scores.join(" – ") && game("outcome").textContent.includes(champion) &&
+          find('#world-viewer [data-play="snitch_caught"]').length === 1,
           label + " replays the final with the original score and winner");
     await send("world-back");
     check(app.contentDocument.activeElement === final && get("world-matchup").textContent === champion,
@@ -2807,6 +2892,7 @@ async function run() {
   check(get("speed").value === "1", "Playback defaults to 1×");
   await checkPreferences();
   await checkNavigation();
+  checkPlayFeedback();
   await play();
   check(get("score").textContent === "0 – 0" && !find(".event").length, "No early score or highlights");
   select("speed", "8");

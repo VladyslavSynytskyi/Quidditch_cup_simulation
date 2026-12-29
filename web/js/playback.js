@@ -63,11 +63,12 @@ class MatchPlayback {
       this.onFrame(frame);
       this.schedule();
     } else {
-      this.nextHighlight();
+      this.nextHighlight(undefined, true);
     }
   }
 
-  nextHighlight(matches = () => true) {
+  // Only clock ticks request motion. A manual jump goes straight to its destination.
+  nextHighlight(matches = () => true, timed = false) {
     if (!this.match) return false;
     const { events } = this.match;
     const frame = this.frame;
@@ -75,7 +76,7 @@ class MatchPlayback {
     while (index < events.length && !matches(events[index])) index++;
     if (index === events.length) return false;
     if (index === events.length - 1) {
-      this.finish();
+      this.finish(timed);
       return true;
     }
 
@@ -86,7 +87,7 @@ class MatchPlayback {
       this.countEvent(event);
     }
     frame.minute = events[index].minute;
-    this.onFrame(frame, events[index]);
+    this.onFrame(frame, events[index], timed);
     this.schedule();
     return true;
   }
@@ -113,10 +114,10 @@ class MatchPlayback {
     }
   }
 
-  finish() {
+  finish(timed = false) {
     if (!this.match) return;
     const result = this.match;
     this.stop();
-    this.onFinish(result);
+    this.onFinish(result, timed);
   }
 }

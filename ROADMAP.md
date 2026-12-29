@@ -395,8 +395,9 @@ its own controls.
 - [x] **1. Visual foundation.** Share control styles, spacing and focus
   indicators across views. Follow the device by default and let users
   choose reduced motion in Preferences. Keep playback independent.
-- [ ] **2. Live match feedback.** Use restrained cues for goals, saves,
-  penalties and Snitch catches in Exhibition and both cup viewers.
+- [x] **2. Live match feedback.** Show one cue for the latest goal, save,
+  penalty or Snitch catch in Exhibition and both cup viewers. Keep cues
+  still at 4× and 8×, on manual jumps and with reduced motion enabled.
 - [ ] **3. Match atmosphere.** Reflect match conditions on the pitch
   while keeping team names, scores and controls easy to read.
 - [ ] **4. Tournament progression.** Highlight standings changes,
@@ -416,6 +417,15 @@ the packaged site. Separate Chrome checks covered live device changes,
 reloading a saved preference, blocked storage and keyboard navigation.
 Repeatedly moving the pointer across Simulate match produced at most one
 shadow transition at a time and none with reduced motion enabled.
+
+#### Commit 2 verification
+
+All 104 Python tests passed. Chrome, Edge and Firefox each passed 615
+integration checks and 25 playback checks and loaded all 242 badges.
+A controlled recording covered both penalty outcomes, a break, a filtered
+jump, replay and clock expiry. In Chrome, switching to reduced motion during
+a goal stopped the movement immediately. A separate finish confirmed that
+the Snitch label stays with the catcher even when the opponent wins.
 
 ### 8. Release · 2–4 hours
 

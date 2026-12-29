@@ -403,6 +403,15 @@ Compare the starting lineups, then select
 each recorded event plays. Choose 0.5×, 1×, 2×, 4× or 8×. The default
 1× shows about one match minute per second. Long breaks are shortened.
 
+In Exhibition and both cups, a label beneath the crest identifies the
+latest goal, save, penalty or Snitch catch. A saved penalty marks the
+defending side. Gold highlights the score that just changed. The Snitch
+label stays with the catcher even if the other team wins.
+
+At 0.5×, 1× and 2×, the scoring number or save label settles into place
+over 300 milliseconds. At 4× and 8×, with reduced motion, or when jumping
+to a highlight or the end, the same information appears instantly.
+
 New highlights appear at the bottom of the list. Use **Next highlight**
 to jump to the next event matching the current filter. Pause first to step
 through plays at your own pace. The score and statistics include every

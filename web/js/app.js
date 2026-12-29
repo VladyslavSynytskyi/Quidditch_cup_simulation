@@ -247,6 +247,7 @@ function setupPreferences() {
   function applyMotion() {
     const reduced = device.matches || options.value === "reduce";
     document.documentElement.dataset.motion = reduced ? "reduced" : "standard";
+    if (reduced) document.dispatchEvent(new Event("reducemotion"));
     document.getElementById("device-motion").textContent = device.matches
       ? "Your device currently reduces motion." : "Your device currently allows animations.";
   }
