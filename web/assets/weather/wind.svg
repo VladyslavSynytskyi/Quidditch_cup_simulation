@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 340" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="breeze" gradientUnits="userSpaceOnUse" x2="1440">
+      <stop stop-color="#9cd5c7" stop-opacity=".22"/>
+      <stop offset=".36" stop-color="#9cd5c7" stop-opacity="0"/>
+      <stop offset=".64" stop-color="#9cd5c7" stop-opacity="0"/>
+      <stop offset="1" stop-color="#9cd5c7" stop-opacity=".27"/>
+    </linearGradient>
+    <path id="leaf" d="M0 0Q4-8 17-5Q11 3 0 0"/>
+  </defs>
+  <g fill="none" stroke="url(#breeze)" stroke-width="2.2" stroke-linecap="round">
+    <path d="M-12 75C97 36 168 106 209 68C241 38 182 25 187 53C189 63 200 63 202 57M-12 91C148 32 221 162 529 71"/>
+    <path d="M0 148C152 53 372 228 629 112M834 114C1042 5 1132 144 1451 35"/>
+    <path d="M893 176C1063 115 1196 169 1260 110C1283 87 1240 81 1243 105M1200 143C1283 115 1305 54 1451 83"/>
+  </g>
+  <g fill="#e7cb80" opacity=".56">
+    <use href="#leaf" transform="translate(126 89) rotate(34)"/>
+    <use href="#leaf" transform="translate(243 60) rotate(-23) scale(.68)"/>
+    <use href="#leaf" transform="translate(84 125) rotate(-9) scale(.5)"/>
+    <use href="#leaf" transform="translate(1191 92) rotate(28) scale(.7)"/>
+    <use href="#leaf" transform="translate(1309 56) rotate(2)"/>
+    <use href="#leaf" transform="translate(1370 91) rotate(40) scale(.55)"/>
+  </g>
+</svg>

@@ -1,0 +1,16 @@
+[
+  "engine/__init__.py",
+  "engine/catalogue.py",
+  "engine/simulation.py",
+  "engine/tournaments.py",
+  "models.py",
+  "random_factors.py",
+  "results.py",
+  "world_population.csv",
+  "web/python/bridge.py",
+  "web/python/cup_lineups.py",
+  "web/python/house_cup.py",
+  "web/python/world_cup.py",
+  "web/python/world_cup_file.py",
+  "web/python/tournament_file.py"
+]

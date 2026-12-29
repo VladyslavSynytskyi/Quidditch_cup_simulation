@@ -1,0 +1,33 @@
+<!doctype html>
+<meta charset="utf-8">
+<link rel="icon" href="web/assets/cup.svg" type="image/svg+xml">
+<title>Packaged simulator checks</title>
+<iframe title="Test page" width="1400" height="950"></iframe>
+<script>
+"use strict";
+
+// Keep each test page in the foreground, including the keyboard focus checks.
+const frame = document.querySelector("iframe");
+const suites = ["playback", "badges", "browser"];
+function next() {
+  const suite = suites.shift();
+  frame.onload = () => {
+    const results = frame.contentDocument.getElementById("results");
+    const observer = new MutationObserver(report);
+    async function report() {
+      if (results && !results.dataset.state) return;
+      observer.disconnect();
+      const state = results?.dataset.state || "failed";
+      const response = await fetch("/result", {
+        method: "POST",
+        body: JSON.stringify({ suite, state, log: results?.textContent || "Missing test results" })
+      });
+      if (response.ok && state === "passed" && suites.length) next();
+    }
+    if (results) observer.observe(results, { attributes: true, attributeFilter: ["data-state"] });
+    report();
+  };
+  frame.src = "tests/" + suite + ".html";
+}
+next();
+</script>

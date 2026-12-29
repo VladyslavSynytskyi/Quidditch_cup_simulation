@@ -1,0 +1,23 @@
+.badge {
+  display: block;
+  position: relative;
+  width: 106px;
+  aspect-ratio: 106 / 120;
+  margin: auto;
+  background: url("../assets/shield.svg") center / contain no-repeat;
+  filter: drop-shadow(0 6px 6px #00181260);
+}
+/* The inner artwork occupies a 100 × 100 square at (3, 10) on the shield. */
+.badge img, .badge::after {
+  position: absolute;
+  top: 8.3333%;
+  left: 2.8302%;
+  width: 94.3396%;
+  height: 83.3333%;
+  mask: url("../assets/field.svg") center / contain no-repeat;
+}
+.badge::after {
+  content: "";
+  background: linear-gradient(78deg, #05202533, #ffffff1a 45%, #051c282e);
+  pointer-events: none;
+}

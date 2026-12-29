@@ -1,0 +1,129 @@
+.section-title > span { margin-left: auto; }
+.file-actions, .cup-file-actions, :is(.file-actions, .cup-file-actions) button, .badge-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--control-gap);
+}
+:is(.file-actions, .cup-file-actions) button {
+  background: #fffef9;
+  color: var(--action);
+  border: 1px solid #bdcfc2;
+  padding: .42rem .75rem;
+  font-size: var(--control-size);
+}
+:is(.file-actions, .cup-file-actions) button:enabled:hover { background: var(--soft); }
+#match:has(#playback:not([hidden])) .file-actions { display: none; }
+.badge-actions { flex-wrap: wrap; gap: .1rem .85rem; }
+.badge-actions button {
+  font-size: .8rem;
+  color: var(--gold);
+  padding: .25rem 0;
+  background: none;
+  text-decoration: underline;
+  text-underline-offset: .2rem;
+}
+.badge-actions button:hover { color: white; }
+#badge-error { color: #a4263d; flex-basis: 100%; }
+.json-dialog {
+  width: min(94%, 29rem);
+  max-height: 92dvh;
+  background: #fffef9;
+  border: 0;
+  padding: 0;
+}
+body:has(.json-dialog[open]) { overflow: hidden; }
+.json-dialog::backdrop { backdrop-filter: blur(4px); }
+.json-dialog .editor-footer { position: sticky; bottom: 0; }
+:is(#files-title, #cup-files-title) { font-size: 1.65rem; background: #103936; color: #fff7df; padding: 1rem 1.25rem; }
+.json-dialog p, #file-side-label {
+  margin: 1rem 1.25rem;
+  font-size: .94rem;
+  overflow-wrap: anywhere;
+}
+.json-dialog p:empty, #file-teams:empty { display: none; }
+:is(#team-file, #cup-file) {
+  width: calc(100% - 2.5rem);
+  margin: 0 1.25rem 1.15rem;
+  font: inherit;
+  font-size: .88rem;
+  color: var(--muted);
+}
+:is(#team-file, #cup-file)::file-selector-button {
+  background: #e1efe6;
+  color: #145748;
+  border-radius: .45rem;
+  padding: .55rem .85rem;
+  font: inherit;
+  font-weight: 600;
+  border: 0;
+  margin-right: .65rem;
+  cursor: pointer;
+}
+#file-selection { display: flex; align-items: center; justify-content: space-between; }
+#import-source:not([hidden]) + #file-selection #file-summary { margin-block: .5rem .85rem; font-weight: 600; }
+.json-dialog #toggle-file-teams {
+  margin: 0 1.25rem .4rem 0;
+  padding: .5rem .75rem;
+  white-space: nowrap;
+  font-size: .86rem;
+  background: #e1efe6;
+  color: #145748;
+}
+#toggle-file-teams:enabled:hover { background: #cbe4d6; }
+#file-teams { max-height: 33dvh; overflow: auto; padding: 0 1.25rem; margin-bottom: 1rem; }
+#file-teams > * {
+  display: flex;
+  gap: .8rem;
+  align-items: center;
+  padding: .65rem .8rem;
+  border: 1px solid var(--rule);
+  border-radius: .55rem;
+  overflow-wrap: anywhere;
+}
+#file-teams > * + * { margin-top: .55rem; }
+#file-teams label { cursor: pointer; }
+#file-teams label:has(:checked) { background: #eff7f0; border-color: #9dbbaa; }
+#file-teams small { display: block; color: #a4263d; font-weight: 500; }
+#file-teams input { width: 1.15rem; height: 1.15rem; margin-left: auto; accent-color: #145748; flex-shrink: 0; }
+#file-teams .badge { width: 37px; flex-shrink: 0; margin: 0; filter: none; }
+:is(#export-name-label, #cup-name-label) {
+  display: grid;
+  gap: .3rem;
+  margin: 0 1.25rem 1rem;
+  font-size: .88rem;
+  font-weight: 600;
+}
+:is(#export-name, #cup-filename) {
+  width: 100%;
+  font: 1rem/1.5 system-ui, sans-serif;
+  color: var(--ink);
+  border: 1px solid #bec9bb;
+  border-radius: .45rem;
+  padding: .5rem .7rem;
+}
+#file-side-label, #file-conflict-label { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
+#file-conflict-label { margin: 1rem 1.25rem; font-size: .94rem; }
+#file-side, #file-conflict { padding: .35rem; font: inherit; color: inherit; }
+.json-dialog :is(#file-note, #cup-file-note) { color: var(--muted); font-size: .86rem; }
+:is(#file-error, #cup-file-error) { color: #a4263d; }
+:is(#cancel-file, #cancel-cup-file) { background: transparent; padding-inline: .5rem; }
+:is(#confirm-file, #confirm-cup-file) { background: var(--action); color: white; }
+:is(#confirm-file, #confirm-cup-file):enabled:hover { background: var(--action-hover); }
+:is(#confirm-file, #confirm-cup-file):disabled { cursor: default; }
+@media (max-width: 555px) {
+  .section-title > span { display: none; }
+  :is(.file-actions, .cup-file-actions) button { padding: .4rem .55rem; font-size: .8rem; }
+}
+@media (max-width: 405px) {
+  :is(.file-actions, .cup-file-actions) svg { display: none; }
+  :is(.file-actions, .cup-file-actions) { gap: .3rem; }
+  #lineup-title { font-size: 1.2rem; }
+  .json-dialog .editor-footer { padding-inline: .55rem; }
+  :is(#confirm-file, #confirm-cup-file) { padding-inline: .7rem; }
+}
+@media (max-height: 580px) {
+  :is(#files-title, #cup-files-title) { font-size: 1.35rem; padding-block: .6rem; }
+  .json-dialog p, #file-side-label { margin-block: .6rem; font-size: .85rem; }
+  :is(#team-file, #cup-file), #file-teams { margin-bottom: .6rem; }
+  .json-dialog .editor-footer { padding-block: .55rem; }
+}

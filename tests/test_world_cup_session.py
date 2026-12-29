@@ -1,0 +1,338 @@
+import json
+import random
+import unittest
+
+from engine.tournaments import Tournament, knockout_winner, ranked_names
+from web.python.bridge import MatchSetup
+from web.python.house_cup import HouseCupSession
+from web.python.world_cup import WorldCupSession
+
+
+class WorldCupSessionTests(unittest.TestCase):
+    def setUp(self):
+        self.addCleanup(random.setstate, random.getstate())
+        self.fixture = MatchSetup()
+        self.session = WorldCupSession(self.fixture)
+
+    def send(self, action, **fields):
+        return json.loads(self.session.command_json(json.dumps(dict(action=action, **fields))))
+
+    def test_ranks_before_last_fixture_in_each_group(self):
+        for rules in ("canon", "fifa"):
+            with self.subTest(rules=rules):
+                cup = self.send("start", size=16, rules=rules)
+                key = cup["cupId"]
+                self.assertEqual(cup["previousRanks"], {})
+                expected = {}
+                for number in range(1, 13):
+                    group = cup["rounds"][cup["currentRound"] - 1]
+                    if group["fixtures"][0]["score"]:
+                        expected.update({row["name"]: i for i, row in enumerate(group["standings"], 1)})
+                    cup = self.send("simulate-next", cupId=key, fixtureNumber=number)
+                    self.assertEqual(cup["previousRanks"], expected)
+                self.send("discard", cupId=key, confirmed=True)
+
+    def test_all_formats_match_native_play_and_keep_recordings_separate(self):
+        exhibition = self.fixture.setup_json()
+        for size in (16, 32, 64):
+            for rules in ("fifa", "canon"):
+                with self.subTest(size=size, rules=rules):
+                    random.seed(123)
+                    native = Tournament.world_cup(size, fifa_style=rules == "fifa")
+                    native.simulate_remaining()
+                    expected_state = random.getstate()
+
+                    random.seed(123)
+                    cup = self.send("start", size=size, rules=rules)
+                    cup_id = cup["cupId"]
+                    self.assertEqual(cup["nextFixture"]["fixtureNumber"], 1)
+                    self.assertEqual(cup["groupTimeLimit"], 240 if rules == "canon" else None)
+                    lineups = self.send("lineups", cupId=cup_id)["lineups"]
+                    self.assertEqual([self.fixture.catalogue[row["id"]].name for row in lineups],
+                                     list(native.teams))
+                    self.assertEqual([row["players"] for row in lineups],
+                                     [team.to_dict()["players"] for team in native.teams.values()])
+                    for action, played in (("simulate-next", 1), ("simulate-round", 6),
+                                           ("simulate-groups", 6 * (size // 4))):
+                        cup = self.send(action, cupId=cup_id, fixtureNumber=cup["played"] + 1)
+                        self.assertEqual(cup["played"], played)
+                        self.assertEqual(cup["nextFixture"]["fixtureNumber"], played + 1)
+                        self.assertEqual(cup["currentRound"], played // 6 + 1)
+                        self.assertEqual(bool(cup["rounds"][0]["qualifiers"]), played >= 6)
+                    self.assertEqual(cup["stage"], "knockout")
+                    self.assertIsNone(cup["rounds"][-1]["fixtures"][0]["score"])
+                    cup = self.send("simulate-round", cupId=cup_id, fixtureNumber=cup["played"] + 1)
+                    self.assertEqual(cup["currentRound"], size // 4 + 2)
+                    cup = self.send("finish-cup", cupId=cup_id, fixtureNumber=cup["played"] + 1,
+                                    confirmed=True)
+                    self.assertEqual(cup["champion"], native.champion)
+                    self.assertEqual(cup["stage"], "complete")
+                    self.assertIsNone(cup["currentRound"])
+                    self.assertIsNone(cup["nextFixture"])
+                    self.assertEqual(cup["played"], cup["totalFixtures"])
+                    self.assertNotIn('"events"', json.dumps(cup))
+                    self.assertNotIn('"players"', json.dumps(cup))
+                    self.assertEqual(len(cup["rounds"]), len(native.rounds))
+                    for actual, expected in zip(cup["rounds"], native.rounds):
+                        self.assertEqual(actual["title"], expected.title)
+                        if expected.standings:
+                            ranking = ranked_names(expected.standings)
+                            self.assertEqual(actual["qualifiers"], ranking[:2 if rules == "fifa" else 1])
+                            self.assertEqual(actual["standings"], [
+                                dict(name=name, **expected.standings[name]) for name in ranking
+                            ])
+                        self.assertEqual(len(actual["fixtures"]), len(expected.results))
+                        for game, result in zip(actual["fixtures"], expected.results):
+                            self.assertEqual((game["team1"], game["team2"]), (result.team1, result.team2))
+                            self.assertEqual(game["score"], [result.team1_score, result.team2_score])
+                            if expected.standings is None:
+                                self.assertEqual(game["winner"], knockout_winner(result))
+                        last = actual["fixtures"][-1]["fixtureNumber"]
+                        report = self.send("recording", cupId=cup_id, fixtureNumber=last)
+                        self.assertEqual(report["recording"], json.loads(json.dumps(expected.results[-1].to_dict())))
+                    self.assertEqual(random.getstate(), expected_state)
+                    self.send("discard", cupId=cup_id)
+        self.assertEqual(self.fixture.setup_json(), exhibition)
+        self.assertFalse(self.fixture.rosters)
+
+    def draft(self, mode="mine", **fields):
+        return self.send("setup", size=16, rules="canon", mode=mode, **fields)
+
+    def save(self, *teams):
+        self.fixture.import_teams_json(json.dumps({"teams": teams, "collectionOnly": True}))
+
+    def test_watch_commits_only_the_pending_fixture_once(self):
+        before = self.send("start", size=16, rules="canon")
+        key = dict(cupId=before["cupId"], fixtureNumber=1)
+        for action in ("finish-watched", "replay", "end-replay"):
+            with self.assertRaises(ValueError):
+                self.send(action, **key)
+        recording = self.send("watch-next", **key)["recording"]
+        state = random.getstate()
+        for action in ("watch-next", "simulate-next", "simulate-round", "simulate-groups",
+                       "finish-cup", "discard", "recording", "replay"):
+            with self.assertRaises(ValueError):
+                self.send(action, **key, confirmed=True)
+        for number in (True, 2):
+            with self.assertRaises(ValueError):
+                self.send("finish-watched", cupId=key["cupId"], fixtureNumber=number)
+        self.assertEqual(self.send("status"), before)
+        after = self.send("finish-watched", **key, recording={"team1_score": -1})
+        self.assertEqual(after["played"], 1)
+        self.assertEqual(self.send("recording", **key)["recording"], recording)
+        with self.assertRaises(ValueError):
+            self.send("finish-watched", **key)
+        self.assertEqual(self.send("status"), after)
+        self.assertEqual(random.getstate(), state)
+
+    def test_replays_across_rounds_preserve_progress_and_randomness(self):
+        cup_id = self.send("start", size=16, rules="fifa")["cupId"]
+        self.send("simulate-groups", cupId=cup_id, fixtureNumber=1)
+        before = self.send("simulate-round", cupId=cup_id, fixtureNumber=25)
+        state = random.getstate()
+        for number in (1, 24, 25, 28):
+            key = dict(cupId=cup_id, fixtureNumber=number)
+            original = self.send("recording", **key)
+            self.assertEqual(self.send("replay", **key), original)
+            for action in ("watch-next", "simulate-next", "finish-cup", "discard", "end-replay"):
+                with self.assertRaises(ValueError):
+                    self.send(action, cupId=cup_id, fixtureNumber=29, confirmed=True)
+            self.send("end-replay", **key)
+            self.assertEqual(self.send("status"), before)
+        self.assertEqual(random.getstate(), state)
+
+    def test_draw_survives_edits_and_kickoff_without_rerolling(self):
+        for size in (16, 32, 64):
+            for rules in ("fifa", "canon"):
+                with self.subTest(size=size, rules=rules):
+                    random.seed(123)
+                    native = Tournament.world_cup(size, fifa_style=rules == "fifa")
+                    state = random.getstate()
+                    random.seed(123)
+                    draft = self.send("setup", size=size, rules=rules, mode="temporary")
+                    cup_id = draft["cupId"]
+                    self.assertEqual(draft["stage"], "draft")
+                    slots = draft["lineups"]
+                    self.assertEqual([slot["name"] for slot in slots], list(native.teams))
+                    self.assertEqual([key for group in draft["groups"] for key in group],
+                                     [slot["id"] for slot in slots])
+                    self.assertTrue(all(len(group) == 4 for group in draft["groups"]))
+                    self.assertTrue(all(slot["source"] == "private" for slot in slots))
+                    for slot, team in zip(slots, native.teams.values()):
+                        self.assertEqual([p["skill"] for p in slot["players"]], [p.skill for p in team.players])
+                        self.assertEqual([p["name"] for p in slot["players"][-2:]], ["Keeper", "Seeker"])
+                    first = slots[0]
+                    first["players"][0].update(skill=9, name="Captain")
+                    changed = self.send("edit", cupId=cup_id, id=first["id"], players=first["players"],
+                                        badge="house:ravenclaw")
+                    self.assertEqual(changed["groups"], draft["groups"])
+                    cup = self.send("start", cupId=cup_id)
+                    self.assertEqual(cup["rules"], rules)
+                    self.assertEqual([list(group.standings) for group in native.rounds],
+                                     [[row["name"] for row in group["standings"]] for group in cup["rounds"]])
+                    self.assertEqual(self.session.cup.teams[first["name"]].players[0].name, "Captain")
+                    self.assertEqual(self.send("lineups", cupId=cup_id)["lineups"], changed["lineups"])
+                    self.assertEqual(random.getstate(), state)
+                    self.send("discard", cupId=cup_id, confirmed=True)
+
+    def test_linked_country_syncs_saves_and_locks_until_the_final(self):
+        draft = self.draft()
+        cup_id = draft["cupId"]
+        first, second, third = draft["lineups"][:3]
+        key = first["id"]
+        self.fixture.select_json(json.dumps([key, second["id"]]))
+        self.save(dict(first, badge="house:slytherin"))
+        chosen = self.send("choose", cupId=cup_id, id=key, source="linked")
+        self.assertEqual(chosen["lineups"][0]["badge"], "house:slytherin")
+        first["players"][0]["name"] = "Cup edit"
+        edit = self.send("edit", cupId=cup_id, id=key, players=first["players"], badge=third["id"])
+        self.assertEqual(edit["teams"][0]["players"], first["players"])
+        first["players"][0]["name"] = "Team edit"
+        self.fixture.save_lineup(dict(id=key, players=first["players"], badge=second["id"]))
+        current = self.send("status")["lineups"][0]
+        self.assertEqual(current["players"], first["players"])
+        self.assertEqual(current["badge"], second["id"])
+
+        # Both a temporary exhibition side and a saved team require replacement consent.
+        fields = dict(cupId=cup_id, id=second["id"], players=second["players"], save=True)
+        for saved in (False, True):
+            if saved:
+                self.save(second)
+            before = self.fixture.setup_json()
+            with self.assertRaises(ValueError):
+                self.send("edit", **fields, replaceId=key)
+            self.assertEqual(self.fixture.setup_json(), before)
+        self.send("edit", **fields, replaceId=second["id"])
+        saved = self.send("edit", cupId=cup_id, id=third["id"], players=third["players"], save=True)
+        self.assertIsNone(saved["teams"])
+        self.assertEqual(saved["lineups"][2]["source"], "linked")
+        self.fixture.locked = True
+        with self.assertRaises(ValueError):
+            self.send("start", cupId=cup_id)
+        self.assertFalse(self.fixture.cup_locks)
+        self.fixture.locked = False
+        locked = sorted([key, second["id"], third["id"]])
+        self.assertEqual(self.send("start", cupId=cup_id)["lockedIds"], locked)
+        self.assertEqual(self.send("simulate-groups", cupId=cup_id, fixtureNumber=1)["lockedIds"], locked)
+        with self.assertRaises(ValueError):
+            self.fixture.remove_team_json(json.dumps({"id": key}))
+        with self.assertRaises(ValueError):
+            self.fixture.save_lineup(dict(id=key, name="Another team", players=first["players"]))
+        with self.assertRaises(ValueError):
+            self.save(draft["lineups"][3], first)
+        self.assertEqual(sorted(self.fixture.rosters), locked)
+        for action in ("choose", "edit", "redraw"):
+            with self.assertRaises(ValueError):
+                self.send(action, cupId=cup_id, id=key, source="private", players=first["players"], confirmed=True)
+        semis = self.send("simulate-round", cupId=cup_id, fixtureNumber=25)
+        game = dict(cupId=cup_id, fixtureNumber=27)
+        report = self.send("watch-next", **game)
+        self.assertEqual(self.send("status"), semis)
+        self.assertEqual(semis["lockedIds"], locked)
+        self.assertIsNone(semis["champion"])
+        final = self.send("finish-watched", **game)
+        self.assertEqual(final["champion"], final["rounds"][-1]["fixtures"][0]["winner"])
+        self.assertFalse(final["lockedIds"])
+        self.save(dict(first, badge=None))
+        self.assertEqual(self.send("replay", **game), report)
+        self.send("end-replay", **game)
+        self.assertEqual(self.send("status"), final)
+        self.assertEqual(self.send("lineups", cupId=cup_id)["lineups"], saved["lineups"])
+
+    def test_deleted_link_stays_missing_and_redraw_invalidates_old_commands(self):
+        draft = self.draft()
+        slot = draft["lineups"][0]
+        fields = dict(cupId=draft["cupId"], id=slot["id"])
+        self.save(slot)
+        self.send("choose", **fields, source="linked")
+        self.fixture.remove_team_json(json.dumps({"id": slot["id"]}))
+        self.save(slot)
+        self.assertEqual(self.send("status")["lineups"][0]["source"], "missing")
+        with self.assertRaises(ValueError):
+            self.send("start", **fields)
+        self.send("choose", **fields, source="linked")
+        with self.assertRaises(ValueError):
+            self.send("redraw", **fields)
+        fresh = self.send("redraw", **fields, confirmed=True)
+        self.assertNotEqual(fresh["cupId"], draft["cupId"])
+        self.assertEqual((fresh["size"], fresh["rules"], fresh["mode"]), (16, "canon", "mine"))
+        self.assertFalse(self.fixture.cup_links)
+        with self.assertRaises(ValueError):
+            self.send("start", **fields)
+        self.assertEqual(self.send("status"), fresh)
+
+    def test_temporary_draw_cannot_touch_saved_teams_or_exhibition(self):
+        draft = self.draft(mode="temporary")
+        first, second = draft["lineups"][:2]
+        self.save(first)
+        self.fixture.select_json(json.dumps([first["id"], second["id"]]))
+        self.fixture.locked = True
+        before = self.fixture.setup_json()
+        fields = dict(cupId=draft["cupId"], id=first["id"])
+        players = first["players"]
+        players[0]["name"] = "Private edit"
+        for action, extra in [("choose", dict(source="linked")), ("edit", dict(players=players, save=True)),
+                              ("edit", dict(players=players, badge="bad")), ("edit", dict(players=[])),
+                              ("choose", dict(source="private", id="house:gryffindor"))]:
+            with self.assertRaises(ValueError):
+                self.send(action, **{**fields, **extra})
+        self.send("edit", **fields, players=players, badge=second["id"])
+        self.assertEqual(self.send("start", **fields)["lockedIds"], [])
+        self.send("discard", **fields, confirmed=True)
+        self.assertEqual(self.fixture.setup_json(), before)
+        self.assertTrue(self.fixture.locked)
+
+    def test_house_and_world_cup_locks_are_independent(self):
+        house = HouseCupSession(self.fixture)
+        def houses(action, **fields):
+            return json.loads(house.command_json(json.dumps(dict(action=action, **fields))))
+
+        draft = self.draft()
+        first = draft["lineups"][0]
+        house_id = "house:gryffindor"
+        self.save(first, dict(first, name="Gryffindor"))
+        house_cup = houses("setup", mode="mine", linkedIds=[house_id])["cupId"]
+        houses("start", cupId=house_cup)
+        before = houses("export", cupId=house_cup)
+        self.send("choose", cupId=draft["cupId"], id=first["id"], source="linked")
+        self.send("discard", cupId=draft["cupId"])
+        self.assertEqual(houses("export", cupId=house_cup), before)
+        self.assertEqual(self.fixture.cup_locks, {house_id})
+        draft = self.draft()
+        slot = draft["lineups"][0]
+        self.save(slot)
+        self.send("choose", cupId=draft["cupId"], id=slot["id"], source="linked")
+        self.assertEqual(self.send("start", cupId=draft["cupId"])["lockedIds"], [slot["id"]])
+        self.assertEqual(houses("status")["lockedIds"], [house_id])
+        houses("finish-cup", cupId=house_cup, fixtureNumber=1, confirmed=True)
+        self.assertEqual(self.fixture.cup_locks, {slot["id"]})
+        with self.assertRaises(ValueError):
+            self.save(slot)
+        self.send("discard", cupId=draft["cupId"], confirmed=True)
+        self.assertFalse(self.fixture.cup_locks)
+        self.save(slot)
+
+    def test_invalid_or_stale_commands_cannot_advance_or_replace_a_cup(self):
+        for size, rules in [(4, "fifa"), (16.0, "canon"), (16, "other")]:
+            with self.assertRaises(ValueError):
+                self.send("start", size=size, rules=rules)
+        cup = self.send("start", size=16, rules="canon")
+        state = random.getstate()
+        for action, number in [("simulate-next", True), ("simulate-round", 2), ("recording", 1),
+                               ("finish-cup", 1), ("discard", 1), ("unknown", 1)]:
+            with self.assertRaises(ValueError):
+                self.send(action, cupId=cup["cupId"], fixtureNumber=number)
+        with self.assertRaises(ValueError):
+            self.send("start", size=32, rules="fifa")
+        self.assertEqual(self.send("status"), cup)
+        self.assertEqual(random.getstate(), state)
+        self.send("discard", cupId=cup["cupId"], confirmed=True)
+        new = self.send("start", size=16, rules="canon")
+        with self.assertRaises(ValueError):
+            self.send("simulate-next", cupId=cup["cupId"], fixtureNumber=1)
+        knockout = self.send("simulate-groups", cupId=new["cupId"], fixtureNumber=1)
+        with self.assertRaises(ValueError):
+            self.send("simulate-next", cupId=new["cupId"], fixtureNumber=1)
+        with self.assertRaises(ValueError):
+            self.send("simulate-groups", cupId=new["cupId"], fixtureNumber=25)
+        self.assertEqual(self.send("status"), knockout)

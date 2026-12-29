@@ -1,0 +1,56 @@
+name: Publish simulator
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  checks:
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/checks.yml
+
+  package:
+    needs: checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      # Use only the ZIP produced after Edge passes in this workflow run.
+      - uses: actions/download-artifact@v8
+        with:
+          name: quidditch-cup.zip
+          path: download
+          skip-decompress: true
+      - name: Extract the tested site and check its entry points
+        run: |
+          unzip -q download/* -d site
+          test -s site/index.html
+          test -s site/web/index.html
+          test -s site/web/engine-files.json
+          test -f site/engine/__init__.py
+          test -f site/.nojekyll
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+          include-hidden-files: true
+
+  deploy:
+    needs: package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5

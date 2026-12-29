@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<link rel="icon" href="../web/assets/cup.svg" type="image/svg+xml">
+<title>Match playback tests</title>
+<h1>Match playback tests</h1>
+<pre id="results"></pre>
+<script src="../web/js/playback.js?v=5"></script>
+<script>
+"use strict";
+
+// Drive one scheduled tick at a time without wall-clock delays or Pyodide.
+const timers = new Map();
+const output = document.getElementById("results");
+function check(condition, name) {
+  output.textContent += (condition ? "PASS " : "FAIL ") + name + "\n";
+  if (!condition) throw new Error(name);
+}
+function advance() {
+  if (timers.size !== 1) throw new Error("Expected exactly one playback timer");
+  const [callback] = timers.keys();
+  timers.delete(callback);
+  callback();
+}
+
+const originalSet = window.setTimeout;
+const originalClear = window.clearTimeout;
+try {
+  window.setTimeout = (callback, delay) => {
+    timers.set(callback, delay);
+    return callback;
+  };
+  window.clearTimeout = id => timers.delete(id);
+
+  const match = {
+    team1: "A", team2: "B",
+    events: [
+      { minute: 2, type: "save", team: "A" },
+      { minute: 2, type: "penalty_scored", team: "B" },
+      { minute: 3, type: "goal", team: "A" },
+      { minute: 3, type: "penalty_saved", team: "A" },
+      { minute: 100, type: "weather_timeout", team: null },
+      { minute: 101, type: "snitch_caught", team: "B" },
+    ],
+  };
+  const original = JSON.stringify(match);
+  const completed = [];
+  let frame;
+  const player = new MatchPlayback(state => { frame = state; }, result => completed.push(result));
+  player.start(match);
+  check(player.speed === 1 && [...timers.values()][0] === 1000, "Default 1× advances one match minute per second");
+  for (const [speed, delay] of [[0.5, 2000], [1, 1000], [2, 500], [4, 250], [8, 125]]) {
+    player.setSpeed(speed);
+    check(timers.size === 1 && [...timers.values()][0] === delay, "Playback speed " + speed + "×");
+  }
+  advance();
+  check(frame.minute === 1 && !frame.events.length, "Clock advances without revealing future plays");
+  player.togglePause();
+  player.setSpeed(0.5);
+  check(!timers.size && frame.minute === 1, "Speed changes leave a paused clock stopped");
+  player.togglePause();
+  check(timers.size === 1 && [...timers.values()][0] === 2000, "Resume uses the selected speed");
+  advance();
+  check(frame.team1_stats.saves === 1 && frame.team2_stats.attacks === 1, "Save credits the defender");
+  advance();
+  check(frame.minute === 2 && frame.events[1] === match.events[1], "Same-minute events keep their order");
+  advance();
+  advance();
+  check(frame.team1_stats.goals === 1 && frame.team1_stats.attacks === 1 &&
+        frame.team1_stats.penalties_awarded === 1 && frame.team1_stats.penalties_scored === 0 &&
+        frame.team2_stats.penalties_scored === 1 && frame.team2_stats.goals === 0,
+        "Penalty attempts and goals stay separate from regular play");
+  for (let i = 0; i < 5; i++) advance();
+  check(frame.minute === 100 && frame.events.length === 5, "Long breaks compress without losing events");
+  advance();
+  check(!timers.size && completed.length === 1 && completed[0] === match, "Natural finish returns the recording once");
+  player.start(match);
+  check(frame.minute === 0 && !frame.events.length && !frame.team1_stats.goals, "Replay starts with a clean scoreboard");
+  player.togglePause();
+  player.finish();
+  player.finish();
+  check(!timers.size && completed.length === 2 && completed[1] === match, "Skip while paused finishes exactly once");
+  player.start(match);
+  player.setSpeed(4);
+  advance();
+  player.stop();
+  check(!timers.size && completed.length === 2, "Stopping cancels all pending ticks");
+  player.start(match);
+  player.nextHighlight();
+  check(frame.minute === 2 && frame.events.length === 1 && timers.size === 1,
+        "Next highlight jumps over quiet minutes and keeps playing");
+  player.togglePause();
+  player.nextHighlight();
+  check(frame.minute === 2 && frame.events.length === 2 && !timers.size && player.paused,
+        "Manual step reveals exactly one same-minute play while paused");
+  player.nextHighlight(event => event.type === "weather_timeout");
+  check(frame.minute === 100 && frame.events.length === 5 && frame.team1_stats.goals === 1 &&
+        frame.team1_stats.penalties_awarded === 1 && !timers.size,
+        "Filtered jump includes all intervening events and statistics");
+  check(!player.nextHighlight(event => event.type === "save") && frame.minute === 100 &&
+        frame.events.length === 5 && player.paused, "No matching highlight leaves the clock unchanged");
+  player.nextHighlight();
+  check(!timers.size && completed.length === 3 && completed[2] === match && !player.nextHighlight(),
+        "Stepping onto the final event ends playback once");
+  check(JSON.stringify(match) === original, "Playback never edits the recorded result");
+  player.start(match);
+  advance();
+  player.setPaused(true);
+  player.setPaused(true);
+  check(player.paused && timers.size === 0 && frame.minute === 1,
+        "Leaving a running or already paused match keeps the same minute and stops the timer");
+  player.togglePause();
+  advance();
+  check(frame.minute === 2 && frame.events.length === 1 && timers.size === 1,
+        "Resume continues the interrupted recording with one timer");
+  player.stop();
+  output.textContent += "All checks passed.";
+  output.dataset.state = "passed";
+} catch (error) {
+  output.textContent += "Playback stopped: " + error.message;
+  output.dataset.state = "failed";
+  throw error;
+} finally {
+  window.setTimeout = originalSet;
+  window.clearTimeout = originalClear;
+}
+</script>
+</html>

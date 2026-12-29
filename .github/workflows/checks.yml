@@ -1,0 +1,70 @@
+name: Regression checks
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+
+      - name: Run Python and packaging tests
+        run: python -m unittest discover -v
+      - name: Build the static package
+        id: package
+        run: python tools/build_web.py
+
+      - name: Test the ZIP in Chrome
+        run: python tools/check_web.py chrome
+      - name: Test the ZIP in Firefox
+        if: ${{ !cancelled() && steps.package.outcome == 'success' }}
+        run: python tools/check_web.py firefox
+
+      - name: Transfer the same ZIP to the Edge job
+        uses: actions/upload-artifact@v7
+        with:
+          name: edge-input
+          path: dist/quidditch-cup.zip
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 1
+
+  # Use native Windows Edge so its browser sandbox stays enabled.
+  edge:
+    needs: test
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - uses: actions/download-artifact@v8
+        with:
+          name: edge-input
+          path: dist
+      - name: Test the ZIP in Edge
+        run: python tools/check_web.py edge
+
+      - name: Keep the verified ZIP for seven days
+        uses: actions/upload-artifact@v7
+        with:
+          path: dist/quidditch-cup.zip
+          archive: false
+          if-no-files-found: error
+          retention-days: 7

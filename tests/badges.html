@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<base href="../web/">
+<title>Team badge gallery · Quidditch Cup</title>
+<link rel="icon" href="assets/cup.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/badge.css">
+<style>
+  body { margin: 0; background: #092427; color: #fff7df; font: 1rem/1.5 system-ui, sans-serif; }
+  main { width: min(94%, 1080px); margin: 2rem auto; }
+  h1, h2 { font-family: Georgia, serif; font-weight: normal; margin: 0; }
+  h1 { font-size: 2.3rem; }
+  h2 { color: #efcc86; margin: 1.6rem 0 .7rem; }
+  p { color: #bad1c9; margin: .25rem 0; }
+  section { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: .6rem; }
+  figure { margin: 0; padding: 1.2rem .4rem .8rem; border-radius: .7rem; background: #123936; }
+  figcaption { margin-top: .75rem; text-align: center; font-size: .9rem; }
+  figure.failed { outline: 2px solid #ff9181; }
+</style>
+<main>
+  <h1>Team badge gallery</h1>
+  <p id="results" role="status">Loading the team catalogue…</p>
+  <h2>Houses and custom teams</h2>
+  <section id="houses"></section>
+  <h2>Countries and territories</h2>
+  <section id="countries"></section>
+</main>
+<script src="js/identity.js"></script>
+<script>
+"use strict";
+const results = document.getElementById("results");
+const worker = new Worker("js/worker.js", { type: "module" });
+
+async function gallery(catalogue) {
+  const teams = [...catalogue, { id: null, name: "Custom team" }];
+  const failed = [];
+  for (const team of teams) {
+    const identity = teamIdentity({ catalogueId: team.id }, catalogue);
+    const card = document.createElement("figure");
+    const label = document.createElement("figcaption");
+    label.textContent = team.name;
+    const frame = document.createElement("span");
+    frame.className = "badge";
+    const image = new Image();
+    image.alt = "";
+    frame.append(image);
+    card.append(frame, label);
+    document.getElementById(team.kind === "country" ? "countries" : "houses").append(card);
+    showBadge(image, identity);
+    try {
+      await image.decode();
+      if (team.id && image.getAttribute("src") === neutralBadge) throw new Error("Missing badge");
+    } catch {
+      card.classList.add("failed");
+      failed.push(team.name);
+    }
+  }
+  results.dataset.state = failed.length ? "failed" : "passed";
+  results.textContent = failed.length ? "Failed to load " + failed.join(", ")
+    : "All " + teams.length + " badges loaded.";
+}
+
+function fail() {
+  worker.terminate();
+  results.dataset.state = "failed";
+  results.textContent = "Could not load the catalogue. Check the local server and your connection to jsDelivr.";
+}
+worker.onerror = fail;
+worker.onmessage = ({ data }) => {
+  if (data.type === "error") fail();
+  if (data.type === "ready") {
+    worker.terminate();
+    gallery(data.catalogue).catch(fail);
+  }
+};
+worker.postMessage({ type: "init" });
+</script>
+</html>

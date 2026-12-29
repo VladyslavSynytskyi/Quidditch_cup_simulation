@@ -1,0 +1,727 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#081e22">
+  <title>Quidditch Cup Simulator</title>
+  <script>
+    // Keep recovery available even if a deferred script never loads.
+    document.addEventListener("error", event => {
+      if (event.target.matches?.('script[src], link[rel="stylesheet"]')) event.target.dataset.failed = "true";
+    }, true);
+    document.addEventListener("DOMContentLoaded", () => {
+      const check = document.getElementById("browser");
+      if (check.dataset.state) return;
+      check.dataset.state = "failed";
+      document.getElementById("status").textContent = "Page could not load";
+      document.getElementById("message").textContent =
+        "Some simulator files could not load. Check your connection and reload the page.";
+      const reload = document.getElementById("retry");
+      reload.textContent = "Reload page";
+      reload.hidden = false;
+      reload.onclick = () => location.reload();
+    });
+  </script>
+  <link rel="icon" href="assets/cup.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css?v=2">
+  <link rel="stylesheet" href="css/badge.css">
+  <link rel="stylesheet" href="css/match.css?v=7">
+  <link rel="stylesheet" href="css/weather.css?v=1">
+  <link rel="stylesheet" href="css/picker.css?v=12">
+  <link rel="stylesheet" href="css/lineup.css?v=12">
+  <link rel="stylesheet" href="css/team-files.css?v=10">
+  <link rel="stylesheet" href="css/navigation.css?v=12">
+  <link rel="stylesheet" href="css/cups.css?v=13">
+  <link rel="stylesheet" href="css/world-cup.css?v=7">
+  <link rel="stylesheet" href="css/bracket.css?v=4">
+  <script defer src="js/playback.js?v=5"></script>
+  <!-- Version changed assets so cached visits use the scripts for this page. -->
+  <script defer src="js/identity.js?v=9"></script>
+  <script defer src="js/team-files.js?v=15"></script>
+  <script defer src="js/match.js?v=13"></script>
+  <script defer src="js/picker.js?v=12"></script>
+  <script defer src="js/lineup.js?v=14"></script>
+  <script defer src="js/navigation.js?v=14"></script>
+  <script defer src="js/cup-files.js?v=4"></script>
+  <script defer src="js/cups.js?v=15"></script>
+  <script defer src="js/bracket.js?v=4"></script>
+  <script defer src="js/world-cup.js?v=11"></script>
+  <script defer src="js/app.js?v=23"></script>
+</head>
+<body>
+  <div id="startup">
+    <img class="crest" src="assets/cup.svg" alt="" width="180" height="104">
+    <div class="title">Quidditch Cup</div>
+    <p class="subtitle">Simulator</p>
+
+    <section aria-labelledby="status">
+      <h2 id="status" role="status">Starting up…</h2>
+      <ol aria-label="Startup checks">
+        <li id="browser">Browser</li>
+        <li id="worker">Background worker</li>
+        <li id="python">Python runtime</li>
+        <li id="engine">Match engine</li>
+      </ol>
+      <p id="message" aria-live="polite"></p>
+      <button id="retry" hidden>Try again</button>
+      <noscript>Enable JavaScript to run the simulator.</noscript>
+    </section>
+  </div>
+
+  <main id="match" hidden>
+    <header>
+      <div class="wrap masthead">
+        <img src="assets/cup.svg" alt="" width="68" height="44">
+        <h1>Quidditch Cup <span>Simulator</span></h1>
+        <nav id="main-nav" aria-label="Main">
+          <a href="#exhibition" aria-current="page">Exhibition</a>
+          <a href="#teams">Teams</a>
+          <a href="#cups">Cups</a>
+        </nav>
+        <button id="rules" aria-label="Match rules" title="Match rules" aria-haspopup="dialog">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+            <path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/>
+          </svg>
+          <span>Match rules</span>
+        </button>
+        <button id="preferences" aria-label="Preferences" title="Preferences" aria-haspopup="dialog" aria-controls="preferences-dialog">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+            <path d="M3 6h3m5 0h10M3 12h10m5 0h3M3 18h5m5 0h8"/>
+            <circle cx="8.5" cy="6" r="2.3"/><circle cx="15.5" cy="12" r="2.3"/><circle cx="10.5" cy="18" r="2.3"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+    <div id="match-update" class="sr-only" role="status" aria-atomic="true"></div>
+    <span id="choice-help" hidden>Press Down to enter the results. Use the arrow keys to browse, Home or End to jump, and Tab to leave the list.</span>
+    <section id="teams-view" class="wrap content" aria-labelledby="directory-title" hidden>
+      <div class="collection-actions">
+        <button id="new-team" aria-haspopup="dialog">+ Create team</button>
+        <button id="import-collection" aria-haspopup="dialog">Import</button>
+        <button id="export-collection" aria-haspopup="dialog">Export</button>
+      </div>
+      <div class="directory-heading">
+        <h2 id="directory-title">Teams</h2>
+        <span id="directory-count" role="status"></span>
+        <label class="search">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/>
+          </svg>
+          <input type="search" id="directory-search" aria-label="Search teams by name or country code" aria-describedby="choice-help" placeholder="Name or code" autocomplete="off">
+        </label>
+        <select id="directory-kind" aria-label="Filter teams" autocomplete="off">
+          <option value="mine">My Teams</option>
+          <option value="all">All teams</option>
+          <option value="country">Countries</option>
+          <option value="house">Houses</option>
+        </select>
+      </div>
+      <p id="directory-note"></p>
+      <ul id="directory" aria-labelledby="directory-title"></ul>
+      <p id="directory-empty" hidden>No teams found. Try another name or filter.</p>
+    </section>
+    <section id="cups-view" aria-labelledby="cup-title" hidden>
+      <div id="cup-switch" role="group" aria-label="Tournament">
+        <button id="show-house" aria-pressed="true" aria-controls="house-view">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path d="M12 2 3.5 5v6c0 5 4 9 8.5 11 4.5-2 8.5-6 8.5-11V5Z M12 2v20 M4 11h16"/>
+          </svg>House Cup
+        </button>
+        <button id="show-world" aria-pressed="false" aria-controls="world-view">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4.5" ry="10"/><path d="M2 12h20"/>
+          </svg>World Cup
+        </button>
+      </div>
+      <div id="house-view">
+      <div id="cup-banner" class="pitch cup-banner">
+        <p class="eyebrow" id="cup-format">4 houses · 6 matches</p>
+        <h2 id="cup-title">House Cup</h2>
+        <div id="cup-stage" hidden>
+          <div id="cup-matchup" role="status" tabindex="-1" aria-atomic="true"></div>
+          <p id="house-record" hidden></p>
+          <p id="champion-record" hidden></p>
+          <div id="cup-controls">
+            <button id="watch-next" class="gold-action"><span aria-hidden="true">▶</span> Watch next</button>
+            <button id="simulate-next" class="secondary">Simulate next</button>
+            <button id="finish-cup" class="secondary" aria-haspopup="dialog">Finish cup</button>
+            <button id="view-standings" class="gold-action" aria-controls="cup-table" hidden>View standings</button>
+            <button id="new-cup" class="secondary" aria-haspopup="dialog" hidden>New cup</button>
+          </div>
+          <p id="cup-last" role="status" hidden></p>
+        </div>
+      </div>
+      <div id="cup-viewer" class="cup-viewer" hidden>
+        <button id="exit-replay" class="exit-replay" hidden>← Back to cup</button>
+      </div>
+      <div class="wrap content">
+        <div id="cup-tools" class="section-title">
+          <h2 id="cup-tools-title">Choose your teams</h2>
+          <div class="cup-file-actions">
+            <button id="import-cup" aria-haspopup="dialog">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M4 15v5h16v-5M12 16V3m-5 5 5-5 5 5"/>
+              </svg>Import tournament
+            </button>
+            <button id="export-cup" aria-haspopup="dialog" hidden>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M4 15v5h16v-5M12 3v12m-5-5 5 5 5-5"/>
+              </svg>Export tournament
+            </button>
+          </div>
+        </div>
+        <form id="cup-setup" autocomplete="off">
+          <fieldset aria-labelledby="cup-tools-title">
+            <div class="cup-modes">
+              <label class="card">
+                <input type="radio" name="mode" value="mine" checked>
+                <span><strong>Use My Teams</strong>Reuse any saved houses and generate the rest. You can save new lineups to My Teams.</span>
+              </label>
+              <label class="card">
+                <input type="radio" name="mode" value="temporary">
+                <span><strong>Temporary teams</strong>Generate four fresh lineups. All changes stay in this cup.</span>
+              </label>
+            </div>
+          </fieldset>
+          <div class="house-grid" id="cup-choices"></div>
+          <div class="cup-actions">
+            <p id="cup-note"></p>
+            <button id="prepare-cup" type="submit">Prepare lineups <span aria-hidden="true">→</span></button>
+          </div>
+        </form>
+        <div id="cup-review" hidden>
+          <div class="section-title">
+            <h2 id="cup-review-title" tabindex="-1">House lineups</h2>
+            <button id="reset-cup" aria-haspopup="dialog">Change setup</button>
+          </div>
+          <p id="cup-summary" role="status"></p>
+          <div class="house-grid" id="cup-lineups"></div>
+          <div class="cup-actions">
+            <p id="kickoff-note" role="status"></p>
+            <button id="start-cup" aria-describedby="kickoff-note">Start cup <span aria-hidden="true">→</span></button>
+          </div>
+        </div>
+        <div id="cup-dashboard" hidden>
+          <div class="cup-columns">
+            <section class="card" aria-labelledby="standings-title">
+              <div class="card-heading"><h2 id="standings-title" tabindex="-1">Standings</h2></div>
+              <table id="cup-table" aria-labelledby="standings-title">
+                <thead><tr>
+                  <th scope="col" aria-label="Rank and change since the last match" title="Rank and change since the last match">#</th><th scope="col">House</th>
+                  <th scope="col" title="Played" aria-label="Played">P</th>
+                  <th scope="col" title="Won" aria-label="Won">W</th>
+                  <th scope="col" title="Drawn" aria-label="Drawn">D</th>
+                  <th scope="col" title="Lost" aria-label="Lost">L</th>
+                  <th scope="col" title="Score difference" aria-label="Score difference">+/−</th>
+                  <th scope="col" title="Points" aria-label="Points">Pts</th>
+                </tr></thead>
+                <tbody id="cup-standings"></tbody>
+              </table>
+              <p class="cup-scoring">Win 1 point · Draw ½ point · Loss 0 points</p>
+            </section>
+            <section class="card" aria-labelledby="schedule-title">
+              <div class="card-heading">
+                <h2 id="schedule-title">Schedule</h2>
+                <span id="cup-progress"></span>
+              </div>
+              <ol id="cup-schedule"></ol>
+            </section>
+          </div>
+          <details id="cup-squads">
+            <summary>View cup lineups</summary>
+            <div class="house-grid" id="frozen-lineups"></div>
+          </details>
+          <div class="cup-actions">
+            <p id="cup-lock-note"></p>
+            <button id="close-cup" aria-haspopup="dialog">Abandon cup</button>
+          </div>
+        </div>
+        <p id="cup-error" role="alert" hidden>Could not update the cup. Check that the selected houses are available and try again.</p>
+      </div>
+      </div>
+      <div id="world-view" hidden>
+        <div id="world-viewer" class="cup-viewer" hidden>
+          <button id="world-exit-replay" class="exit-replay" hidden>← Back to cup</button>
+        </div>
+        <div class="pitch cup-banner" id="world-banner">
+          <p class="eyebrow" id="world-format"></p>
+          <h2 id="world-title">World Cup</h2>
+          <div class="wrap world-match" id="world-live" hidden>
+            <h3 id="world-stage" tabindex="-1"></h3>
+            <div id="world-matchup" role="status"></div>
+            <p id="world-record-summary" hidden></p>
+            <div class="world-actions">
+              <button id="world-watch" class="gold-action"><span aria-hidden="true">▶</span> <b>Watch next</b></button>
+              <button id="world-next">Simulate next</button>
+              <button id="world-round" aria-haspopup="dialog">Finish group</button>
+              <button id="world-groups-finish" aria-haspopup="dialog">Finish group stage</button>
+              <button id="world-finish" aria-haspopup="dialog">Finish cup</button>
+            </div>
+            <p id="world-last" role="status"></p>
+            <div class="world-actions" id="world-champion-actions" hidden>
+              <button id="replay-final" class="gold-action"><span aria-hidden="true">↻</span> Replay final</button>
+              <button id="world-new" class="secondary" aria-haspopup="dialog" hidden>New World Cup</button>
+            </div>
+          </div>
+        </div>
+        <div class="wrap content">
+          <p id="world-error" role="alert" hidden></p>
+          <div id="world-tools" class="section-title">
+            <h2 id="world-tools-title">Tournament size</h2>
+          </div>
+          <form id="world-setup" autocomplete="off">
+            <fieldset aria-labelledby="world-tools-title">
+              <div class="cup-modes world-sizes">
+                <label class="card"><input type="radio" name="size" value="16" checked><span><strong>16 countries</strong>4 groups</span></label>
+                <label class="card"><input type="radio" name="size" value="32"><span><strong>32 countries</strong>8 groups</span></label>
+                <label class="card"><input type="radio" name="size" value="64"><span><strong>64 countries</strong>16 groups</span></label>
+              </div>
+            </fieldset>
+            <fieldset>
+              <legend>Competition rules</legend>
+              <div class="cup-modes">
+                <label class="card"><input type="radio" name="rules" value="fifa" checked>
+                  <span><strong>FIFA</strong>Top two in each group advance. Play until the Snitch is caught. A win earns 1 point and a draw earns ½.</span>
+                </label>
+                <label class="card"><input type="radio" name="rules" value="canon">
+                  <span><strong>Canon</strong>Only group winners advance. Group matches last up to 240 minutes. A win earns 2 points plus bonuses and a draw earns 1.</span>
+                </label>
+              </div>
+              <details id="world-rules">
+                <summary>Bonuses, tie-breaks and knockout pairings</summary>
+                <p><b>FIFA</b> group winners face runners-up from a neighbouring group.</p>
+                <p><b>Canon</b> awards 1, 3 or 5 extra points for a winning margin above 50, 100 or 150 respectively. Tied teams rank by most Snitches caught, then shortest total catching time. Group winners are seeded from highest to lowest, with the highest playing the lowest.</p>
+                <p>Both formats break remaining ties by score difference, points scored and finally draw order. Knockout matches have no time limit. If the score is tied, the team that caught the Snitch advances.</p>
+              </details>
+            </fieldset>
+            <fieldset>
+              <legend>Team lineups</legend>
+              <div class="cup-modes">
+                <label class="card"><input type="radio" name="mode" value="mine" checked>
+                  <span><strong>Use My Teams</strong>Choose saved countries after the draw or save new lineups. Linked teams share edits with My Teams.</span>
+                </label>
+                <label class="card"><input type="radio" name="mode" value="temporary">
+                  <span><strong>Temporary teams</strong>Generate fresh lineups. All your changes stay in this cup.</span>
+                </label>
+              </div>
+            </fieldset>
+            <div class="cup-actions">
+              <p>Countries are drawn by continent, weighted by population. You can redraw before kickoff.</p>
+              <button id="draw-world" class="world-primary">Draw groups <span aria-hidden="true">→</span></button>
+            </div>
+          </form>
+          <div id="world-review" hidden>
+            <div class="section-title">
+              <h2 id="world-review-title" tabindex="-1">Group draw</h2>
+              <div class="world-actions">
+                <button id="change-world" aria-haspopup="dialog">Change setup</button>
+                <button id="redraw-world" aria-haspopup="dialog">Redraw groups</button>
+              </div>
+            </div>
+            <div class="world-filter">
+              <p id="world-summary" role="status"></p>
+              <select id="world-filter" aria-label="Show group"></select>
+            </div>
+            <div id="world-groups"></div>
+            <div class="cup-actions">
+              <p id="world-note" role="status"></p>
+              <button id="start-world" class="world-primary" aria-describedby="world-note">Start cup <span aria-hidden="true">→</span></button>
+            </div>
+          </div>
+          <div id="world-progress" hidden>
+            <div class="world-stage-nav" id="world-stage-nav" hidden>
+              <div role="group" aria-label="Tournament stage">
+                <button id="world-show-groups" aria-pressed="false" aria-controls="world-tables">Group stage</button>
+                <button id="world-show-bracket" aria-pressed="true" aria-controls="world-bracket">Knockouts</button>
+              </div>
+            </div>
+            <section id="world-bracket" aria-label="Knockout bracket" hidden>
+              <div class="bracket-nav">
+                <div id="bracket-rounds" role="group" aria-label="View knockout round"></div>
+                <div id="bracket-pages" role="group" aria-label="More matches in this round" hidden>
+                  <button id="bracket-prev" aria-label="Previous matches">‹</button>
+                  <span id="bracket-range" role="status"></span>
+                  <button id="bracket-next" aria-label="Next matches">›</button>
+                </div>
+              </div>
+              <div id="bracket-tree"></div>
+            </section>
+            <div id="world-tables">
+            <div class="world-group-nav" id="world-group-nav">
+              <div role="group" aria-label="Browse groups">
+                <button id="world-prev-group" aria-label="Previous group">‹</button>
+                <select id="world-group" aria-label="View group"></select>
+                <button id="world-next-group" aria-label="Next group">›</button>
+              </div>
+              <button id="world-current" hidden></button>
+              <span id="world-count"></span>
+            </div>
+            <div class="world-columns">
+              <section class="card" aria-labelledby="world-standings-title">
+                <div class="card-heading">
+                  <h3 id="world-standings-title">Standings</h3>
+                  <div id="world-stats" role="group" aria-label="Table statistics">
+                    <button id="world-record" aria-pressed="true">Record</button>
+                    <button id="world-ties" aria-pressed="false">Tie-breaks</button>
+                  </div>
+                </div>
+                <table id="world-table" aria-labelledby="world-standings-title" aria-describedby="world-ranking">
+                  <thead><tr id="world-head"></tr></thead>
+                  <tbody id="world-standings"></tbody>
+                </table>
+                <p id="world-ranking"></p>
+              </section>
+              <section class="card" aria-labelledby="world-schedule-title">
+                <div class="card-heading">
+                  <h3 id="world-schedule-title">Fixtures</h3>
+                  <span id="world-group-count"></span>
+                </div>
+                <ol id="world-schedule"></ol>
+              </section>
+            </div>
+            </div>
+            <div class="cup-actions">
+              <p id="world-lock-note"></p>
+              <button id="close-world" aria-haspopup="dialog">Abandon cup</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+    <dialog id="world-confirm" aria-labelledby="world-confirm-title" aria-describedby="world-confirm-note">
+      <h2 id="world-confirm-title"></h2>
+      <p id="world-confirm-note"></p>
+      <form method="dialog" class="editor-footer">
+        <button value="cancel" autofocus>Go back</button>
+        <button value="confirm" id="world-confirm-action"></button>
+      </form>
+    </dialog>
+    <dialog id="cup-files" class="json-dialog" aria-labelledby="cup-files-title">
+      <h2 id="cup-files-title"></h2>
+      <div id="cup-import-source">
+        <p id="cup-file-help">Choose a House Cup JSON file to review before importing.</p>
+        <input id="cup-file" type="file" accept=".json,application/json" aria-label="Tournament file" aria-describedby="cup-file-help">
+      </div>
+      <div id="cup-file-summary" role="status"></div>
+      <label id="cup-name-label" hidden>File name
+        <input id="cup-filename" type="text" maxlength="120" spellcheck="false" autocomplete="off">
+      </label>
+      <div id="cup-country-tools" hidden>
+        <label for="cup-country-search">My Teams · optional</label>
+        <input id="cup-country-search" type="search" aria-label="Find a country" placeholder="Find a country" autocomplete="off">
+        <button id="cup-country-toggle">Select all</button>
+        <button id="cup-country-skip">Skip country list</button>
+      </div>
+      <div id="cup-file-houses"></div>
+      <div id="cup-file-countries" hidden></div>
+      <p id="cup-file-note" role="status"></p>
+      <label id="cup-file-warning" hidden>
+        <input id="confirm-cup-replace" type="checkbox">
+        <span id="cup-file-changes"></span>
+      </label>
+      <p id="cup-file-error" role="alert" hidden></p>
+      <div class="editor-footer">
+        <button id="cancel-cup-file">Cancel</button>
+        <button id="confirm-cup-file" disabled>Import tournament</button>
+      </div>
+    </dialog>
+    <dialog id="finish-dialog" aria-labelledby="finish-title" aria-describedby="finish-note">
+      <h2 id="finish-title">Finish the House Cup?</h2>
+      <p id="finish-note"></p>
+      <form method="dialog" class="editor-footer">
+        <button value="cancel" autofocus>Go back</button>
+        <button value="finish" id="confirm-finish">Finish cup</button>
+      </form>
+    </dialog>
+    <dialog id="discard-cup" aria-labelledby="discard-title" aria-describedby="discard-note">
+      <h2 id="discard-title">Change setup?</h2>
+      <p id="discard-note">This discards the cup-only lineups. Changes already saved to My Teams will stay.</p>
+      <form method="dialog" class="editor-footer">
+        <button value="cancel" autofocus>Go back</button>
+        <button value="discard" id="confirm-discard">Discard setup</button>
+      </form>
+    </dialog>
+    <div id="exhibition-view">
+    <section class="pitch" aria-label="Scoreboard">
+      <div class="fixture">
+        <p class="eyebrow">
+          <span id="phase">Exhibition match</span>
+          <span id="weather" class="match-weather" hidden>
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path/></svg>
+            <span></span>
+          </span>
+        </p>
+        <div class="team">
+          <span class="badge"><img id="home-badge" alt="" width="106" height="120"></span>
+          <h2 id="home"></h2>
+          <button class="change-team" id="change-home" aria-haspopup="dialog" aria-controls="picker">Change team</button>
+        </div>
+        <div id="score" class="match-score versus">vs</div>
+        <div class="team">
+          <span class="badge"><img id="away-badge" alt="" width="106" height="120"></span>
+          <h2 id="away"></h2>
+          <button class="change-team" id="change-away" aria-haspopup="dialog" aria-controls="picker">Change team</button>
+        </div>
+        <p id="outcome" class="match-outcome" hidden></p>
+        <div id="actions" class="match-actions">
+          <button id="replay" class="secondary" hidden>
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M3 4v6h6M3 10a9 9 0 1 1 2 8"/>
+            </svg>
+            Replay
+          </button>
+          <button id="simulate" class="gold-action"><span aria-hidden="true"></span><b>Simulate match</b></button>
+          <button id="shuffle">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path id="shuffle-icon" d="M3 6h2q3 0 5 3m4 6q2 3 5 3h2m-3-3 3 3-3 3M3 18h2c6 0 8-12 14-12h2m-3-3 3 3-3 3"/>
+            </svg>
+            Random matchup
+          </button>
+        </div>
+        <div id="playback" class="match-playback" role="group" aria-label="Match playback" hidden>
+          <button id="pause" class="match-pause gold-action"><span aria-hidden="true"></span><b>Pause</b></button>
+          <select id="speed" class="match-speed" aria-label="Playback speed">
+            <option value="0.5">0.5×</option>
+            <option value="1" selected>1×</option>
+            <option value="2">2×</option>
+            <option value="4">4×</option>
+            <option value="8">8×</option>
+          </select>
+          <button id="next" class="secondary">Next highlight
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+              <path d="M1 2v12l10-6zM12 2h2v12h-2z"/>
+            </svg>
+          </button>
+          <button id="skip" class="match-skip secondary">Skip to end
+            <svg width="17" height="14" viewBox="0 0 20 16" fill="currentColor" aria-hidden="true">
+              <path d="M1 2v12l8-6zM9 2v12l8-6zM17 2h2v12h-2z"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <p id="selection-error" role="alert" hidden>Could not change teams. Please choose two different teams and try again.</p>
+    <div class="wrap content">
+      <nav id="views" class="match-views" aria-label="Match report" hidden>
+        <button aria-controls="overview" aria-pressed="true">Overview</button>
+        <button aria-controls="conditions" aria-pressed="false">Conditions</button>
+        <button aria-controls="lineups" aria-pressed="false">Lineups</button>
+      </nav>
+      <section id="lineups" aria-labelledby="lineup-title">
+        <div class="section-title">
+          <h2 id="lineup-title">Starting lineups</h2>
+          <span>Base skill · 1–10</span>
+          <div class="file-actions">
+            <button id="import-teams" aria-haspopup="dialog">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M4 15v5h16v-5M12 16V3m-5 5 5-5 5 5"/>
+              </svg>Import
+            </button>
+            <button id="export-teams" aria-haspopup="dialog">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M4 15v5h16v-5M12 3v12m-5-5 5 5 5-5"/>
+              </svg>Export
+            </button>
+          </div>
+        </div>
+        <div class="columns" id="rosters"></div>
+      </section>
+      <div id="overview" class="columns" hidden>
+        <section class="card">
+          <div class="card-heading"><h2>Match statistics</h2></div>
+          <div id="stats" class="match-stats"></div>
+        </section>
+        <section class="card highlights">
+          <div class="card-heading">
+            <h2>Highlights</h2>
+            <select id="filter" class="match-filter" aria-label="Filter highlights">
+              <option value="all">All events</option>
+              <option value="points">Scoring plays</option>
+              <option value="saves">Saves</option>
+              <option value="other">Interruptions</option>
+            </select>
+          </div>
+          <ol id="events" class="match-events" aria-label="Match events, oldest first" tabindex="0"></ol>
+        </section>
+      </div>
+      <section id="conditions" aria-labelledby="conditions-title" hidden>
+        <h2 id="conditions-title">Match conditions</h2>
+        <dl id="factors" class="card"></dl>
+      </section>
+    </div>
+    </div>
+    <dialog id="picker" class="choice-dialog" aria-labelledby="picker-title" aria-describedby="selection-note">
+      <div class="picker-head">
+        <div class="picker-heading">
+          <h2 id="picker-title"></h2>
+          <form method="dialog"><button aria-label="Close team picker">×</button></form>
+        </div>
+        <label class="search">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/>
+          </svg>
+          <input type="search" id="team-search" aria-label="Search teams" aria-describedby="choice-help" placeholder="Name or country code" autocomplete="off" autofocus>
+        </label>
+        <div id="team-filters" class="choice-filters" role="group" aria-label="Team choices">
+          <button data-kind="all">All teams</button>
+          <button data-kind="mine">My Teams</button>
+          <button data-kind="country">Countries</button>
+          <button data-kind="house">Houses</button>
+          <button id="random-team" aria-label="Random team from these results">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <use href="#shuffle-icon"/>
+            </svg>
+            <span>Random<span> team</span></span>
+          </button>
+        </div>
+      </div>
+      <div id="team-options" class="choice-options" role="group" aria-label="Team results"></div>
+      <div class="picker-foot">
+        <span id="team-count" role="status"></span>
+        <span id="selection-note"></span>
+      </div>
+    </dialog>
+    <dialog id="team-files" class="json-dialog" aria-labelledby="files-title">
+      <h2 id="files-title"></h2>
+      <div id="import-source">
+        <p>Choose a JSON file saved by the simulator or the CLI. Your file stays in this browser.</p>
+        <input id="team-file" type="file" accept=".json,application/json" aria-label="Team file">
+      </div>
+      <div id="file-selection">
+        <p id="file-summary" role="status"></p>
+        <button id="toggle-file-teams" aria-controls="file-teams" hidden>Clear all</button>
+      </div>
+      <div id="file-teams"></div>
+      <label id="export-name-label" hidden>File name
+        <input id="export-name" type="text" maxlength="120" spellcheck="false" autocomplete="off" aria-describedby="file-note">
+      </label>
+      <label id="file-side-label">Play as
+        <select id="file-side">
+          <option value="home">Home</option>
+          <option value="away">Away</option>
+        </select>
+      </label>
+      <label id="file-conflict-label" hidden>Matching names
+        <select id="file-conflict">
+          <option value="keep">Keep existing</option>
+          <option value="replace">Replace existing</option>
+        </select>
+      </label>
+      <p id="file-note"></p>
+      <p id="file-error" role="alert" hidden></p>
+      <div class="editor-footer">
+        <button id="cancel-file">Cancel</button>
+        <button id="confirm-file"></button>
+      </div>
+    </dialog>
+    <dialog id="lineup-editor" aria-labelledby="editor-title" aria-describedby="editor-note">
+      <form id="lineup-form" autocomplete="off">
+        <div class="editor-heading">
+          <span class="badge"><img id="editor-badge" alt=""></span>
+          <div>
+            <span class="editor-label">Edit lineup</span>
+            <h2 id="editor-title"></h2>
+            <input id="new-team-name" type="text" maxlength="60" placeholder="Team name" aria-label="Team name" aria-describedby="editor-note" hidden>
+            <div class="badge-actions">
+              <button type="button" id="change-badge" aria-haspopup="dialog" aria-controls="badge-picker">Change badge</button>
+              <button type="button" id="rename-team" aria-controls="new-team-name" hidden>Rename</button>
+              <input type="file" id="badge-file" accept="image/png,image/jpeg,image/webp" hidden>
+            </div>
+          </div>
+          <div class="editor-rating" aria-live="polite" aria-atomic="true">Rating <strong id="draft-rating"></strong></div>
+        </div>
+        <div class="editor-tools">
+          <button type="button" id="random-skills">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <use href="#shuffle-icon"/>
+            </svg>
+            Random skills
+          </button>
+          <button type="button" id="clear-names" title="Clear custom names and keep skills">Clear names</button>
+          <button type="button" id="reset-lineup" title="Restore names, skills and badge from when you opened the editor">Reset</button>
+        </div>
+        <div id="editor-players"></div>
+        <div class="editor-footer">
+          <p id="editor-note" role="status"></p>
+          <p id="badge-error" role="alert" hidden>Choose a valid PNG, JPEG or WebP up to 5 MB.</p>
+          <p id="editor-error" role="alert" hidden>Could not update the lineup. Check the names and skills and try again.</p>
+          <button type="button" id="remove-team" aria-haspopup="dialog" aria-controls="remove-dialog" hidden>Remove</button>
+          <button type="button" id="cancel-lineup">Cancel</button>
+          <button id="save-lineup" type="submit">Apply to match</button>
+          <button id="save-team" type="submit">Save to My Teams</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="badge-picker" class="choice-dialog" aria-labelledby="badge-title">
+      <div class="picker-head">
+        <div class="picker-heading">
+          <h2 id="badge-title">Choose a badge</h2>
+          <form method="dialog"><button aria-label="Keep current badge">×</button></form>
+        </div>
+        <label class="search">
+          <input type="search" id="badge-search" aria-label="Search badges" aria-describedby="choice-help" placeholder="Name or country code" autocomplete="off" autofocus>
+        </label>
+        <div id="badge-filters" class="choice-filters" role="group" aria-label="Badge choices">
+          <button data-kind="all">All badges</button>
+          <button data-kind="country">Countries</button>
+          <button data-kind="house">Houses</button>
+        </div>
+      </div>
+      <span id="badge-count" class="sr-only" role="status"></span>
+      <div id="badge-options" class="choice-options" role="group" aria-label="Badge results"></div>
+      <div class="editor-footer">
+        <button id="restore-badge"><span class="badge"><img alt="" id="default-badge"></span>Use default</button>
+        <button id="upload-badge">Upload image</button>
+      </div>
+    </dialog>
+    <dialog id="replace-team" aria-labelledby="replace-title" aria-describedby="replace-note">
+      <h2 id="replace-title">Replace team?</h2>
+      <p id="replace-note"></p>
+      <div class="editor-footer">
+        <button id="cancel-replace" autofocus>Go back</button>
+        <button id="confirm-replace">Replace team</button>
+      </div>
+    </dialog>
+    <dialog id="remove-dialog" aria-labelledby="remove-title" aria-describedby="remove-note">
+      <h2 id="remove-title">Remove team?</h2>
+      <p id="remove-note"></p>
+      <label id="replacement-label" hidden>Replacement in Exhibition
+        <select id="replacement-team"></select>
+      </label>
+      <div class="editor-footer">
+        <button id="cancel-remove" autofocus>Go back</button>
+        <button id="confirm-remove">Remove team</button>
+      </div>
+    </dialog>
+    <dialog id="preferences-dialog" aria-labelledby="preferences-title">
+      <h2 id="preferences-title">Preferences</h2>
+      <form method="dialog" autocomplete="off">
+        <fieldset>
+          <legend>Motion</legend>
+          <label>
+            <input type="radio" name="motion" value="device" checked>
+            <span>Follow device<small id="device-motion"></small></span>
+          </label>
+          <label>
+            <input type="radio" name="motion" value="reduce">
+            <span>Always reduce motion<small>Turn off animations and transitions in the simulator.</small></span>
+          </label>
+        </fieldset>
+        <p>Changes apply immediately and keep your playback speed.</p>
+        <p id="preferences-warning" role="status" hidden>Your browser can only keep this change until you reload.</p>
+        <button>Done</button>
+      </form>
+    </dialog>
+    <dialog id="rules-dialog" aria-labelledby="rules-title">
+      <h2 id="rules-title">Match rules</h2>
+      <p>Each team fields three Chasers, two Beaters, a Keeper and a Seeker. Skills range from 1 to 10. Weather, injuries and other match conditions can change how well players perform.</p>
+      <p>Goals and successful penalties each earn <strong>10 points</strong>. Catching the Snitch earns <strong>150 points</strong> and ends the match.</p>
+      <p>The highest score wins, even if the other team catches the Snitch. Equal scores count as a draw in an exhibition match.</p>
+      <form method="dialog"><button>Close</button></form>
+    </dialog>
+  </main>
+</body>
+</html>

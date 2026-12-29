@@ -1,0 +1,174 @@
+import copy
+import json
+import random
+import unittest
+
+from web.python.bridge import MatchSetup
+from web.python.house_cup import HouseCupSession
+from web.python.world_cup import WorldCupSession
+
+
+def command(session, action, **fields):
+    return json.loads(session.command_json(json.dumps(dict(action=action, **fields))))
+
+
+def export(session):
+    return command(session, "export", cupId=session.cup_id)["snapshot"]
+
+
+class WorldCupFileTests(unittest.TestCase):
+    def setUp(self):
+        self.addCleanup(random.setstate, random.getstate())
+        self.source = WorldCupSession(MatchSetup())
+        self.fixture = MatchSetup()
+        self.target = WorldCupSession(self.fixture)
+        random.seed(1)
+
+    def test_all_formats_resume_the_same_draw_and_finish_like_uninterrupted_play(self):
+        for size in (16, 32, 64):
+            for rules in ("canon", "fifa"):
+                with self.subTest(size=size, rules=rules):
+                    source = self.source
+                    cup = command(source, "start", size=size, rules=rules)
+                    key = cup["cupId"]
+                    for action in ("simulate-next", "simulate-groups", "simulate-next", "finish-cup"):
+                        data = export(source)
+                        state = random.getstate()
+                        self.assertNotIn("cupId", data)
+                        self.assertNotIn("lockedIds", data)
+                        self.assertNotIn("previousRanks", data)
+                        self.assertEqual(len(data["results"]), cup["played"])
+                        restored = command(self.target, "restore", snapshot=data)
+                        self.assertEqual(export(self.target), data)
+                        self.assertEqual(restored["rounds"], cup["rounds"])
+                        self.assertEqual(restored["previousRanks"], cup["previousRanks"])
+                        self.assertEqual(restored["nextFixture"], cup["nextFixture"])
+                        self.assertEqual(random.getstate(), state)
+                        args = dict(fixtureNumber=cup["played"] + 1, confirmed=True)
+                        cup = command(source, action, cupId=key, **args)
+                        after = random.getstate()
+                        random.setstate(state)
+                        resumed = command(self.target, action, cupId=restored["cupId"], **args)
+                        self.assertEqual(random.getstate(), after)
+                        self.assertEqual(resumed, dict(cup, cupId=restored["cupId"]))
+                        command(self.target, "discard", cupId=restored["cupId"], confirmed=True)
+                    archive = export(source)
+                    final = command(self.target, "restore", snapshot=archive)
+                    self.assertEqual(final["champion"], cup["champion"])
+                    self.assertIsNone(final["nextFixture"])
+                    self.assertEqual(export(self.target), archive)
+                    for session in (source, self.target):
+                        command(session, "discard", cupId=session.cup_id)
+
+    def test_canon_expiry_and_tied_semifinal_keep_their_recordings(self):
+        for seed in (1, 49):
+            random.seed(seed)
+            command(self.source, "start", size=16, rules="canon")
+            command(self.source, "finish-cup", cupId=self.source.cup_id, fixtureNumber=1, confirmed=True)
+            data = export(self.source)
+            if seed == 1:
+                index = next(i for i, game in enumerate(data["results"])
+                             if game["events"][-1]["type"] == "time_limit" and game["events"][-2]["minute"] == 240)
+            else:
+                index = 25
+                semi = data["results"][index]
+                self.assertEqual(semi["team1_score"], semi["team2_score"])
+                self.assertEqual(data["results"][-1]["team2"], semi["snitch_catcher"])
+            cup = command(self.target, "restore", snapshot=data)
+            replay = command(self.target, "replay", cupId=cup["cupId"], fixtureNumber=index + 1)
+            self.assertEqual(replay["recording"], data["results"][index])
+            command(self.target, "end-replay", cupId=cup["cupId"], fixtureNumber=index + 1)
+            for session in (self.source, self.target):
+                command(session, "discard", cupId=session.cup_id)
+
+    def test_export_and_import_require_a_break_between_games(self):
+        draft = command(self.source, "setup", mode="temporary", size=16, rules="fifa")
+        key = draft["cupId"]
+        with self.assertRaises(ValueError):
+            export(self.source)
+        command(self.source, "start", cupId=key)
+        data = export(self.source)
+        for action, finish in (("watch-next", "finish-watched"), ("replay", "end-replay")):
+            command(self.source, action, cupId=key, fixtureNumber=1)
+            for blocked in ("export", "preview", "restore"):
+                with self.assertRaises(ValueError):
+                    command(self.source, blocked, snapshot=data, cupId=key, confirmed=True)
+            command(self.source, finish, cupId=key, fixtureNumber=1)
+        self.assertEqual(len(export(self.source)["results"]), 1)
+
+    def test_preview_choices_rechecked_and_only_selected_countries_locked(self):
+        command(self.source, "start", size=16, rules="fifa")
+        data = export(self.source)
+        a, b, c, d = data["lineups"][:4]
+        self.fixture.import_teams_json(json.dumps({"collectionOnly": True, "teams": [
+            a, dict(b, badge="house:slytherin"), dict(d, name="Gryffindor")]}))
+        house = HouseCupSession(self.fixture)
+        houses = command(house, "setup", mode="mine", linkedIds=["house:gryffindor"])
+        command(house, "start", cupId=houses["cupId"])
+        before = export(house)
+        self.fixture.select_json(json.dumps([b["id"], d["id"]]))
+        options = command(self.target, "preview", snapshot=data)["preview"]["linkOptions"]
+        self.assertEqual([options[slot["id"]] for slot in (a, b, c)], ["link", "replace", "save"])
+        links = {slot["id"]: options[slot["id"]] for slot in (a, b, c)}
+        self.fixture.locked = True
+        with self.assertRaises(ValueError):
+            command(self.target, "restore", snapshot=data, links=links)
+        self.assertNotIn(c["id"], self.fixture.rosters)
+        self.fixture.locked = False
+        restored = command(self.target, "restore", snapshot=data, links=links)
+        self.assertEqual(restored["lockedIds"], sorted(links))
+        self.assertIsNone(self.fixture.badges[b["id"]])
+        self.assertEqual(export(self.target), data)
+        args = dict(snapshot=data, cupId=restored["cupId"])
+        with self.assertRaises(ValueError):
+            command(self.target, "restore", **args)
+        private = command(self.target, "restore", **args, confirmed=True)
+        self.assertFalse(private["lockedIds"])
+        self.assertFalse(private["selectedIds"])
+        with self.assertRaises(ValueError):
+            command(self.target, "restore", **args, confirmed=True)
+        command(self.source, "finish-cup", cupId=self.source.cup_id, fixtureNumber=1, confirmed=True)
+        final = command(self.target, "restore", snapshot=export(self.source), confirmed=True,
+                        cupId=private["cupId"], links={d["id"]: "save"})
+        self.assertFalse(final["lockedIds"])
+        self.assertIn(d["id"], self.fixture.rosters)
+        self.assertEqual(self.fixture.cup_locks, {"house:gryffindor"})
+        self.assertEqual(export(house), before)
+
+    def test_inconsistent_files_do_not_change_the_active_tournament_or_collection(self):
+        command(self.source, "start", size=16, rules="canon")
+        command(self.source, "finish-cup", cupId=self.source.cup_id, fixtureNumber=1, confirmed=True)
+        data = export(self.source)
+        self.assertEqual(data["results"][0]["events"][-1]["type"], "time_limit")
+        key = command(self.target, "start", size=32, rules="fifa")["cupId"]
+        before = export(self.target)
+        collection = self.fixture.setup_json()
+        state = random.getstate()
+        cases = [
+            ("type", "teams"), ("version", True), ("format", "house-cup"), ("rules", "fifa"),
+            ("size", 32), ("mode", "invalid"), ("lineups.0", data["lineups"][1]),
+            ("lineups.0.id", "house:ravenclaw"), ("lineups.0.name", "Club"), ("lineups.0.source", "linked"),
+            ("lineups.0.players.0.skill", 0), ("lineups.0.badge", "data:image/png;base64,iVBORw0KGgoAAA=="),
+            ("stage", "groups"), ("currentRound", 1), ("rounds.0.fixtures.0.fixtureNumber", True),
+            ("rounds.0.standings.0.points", -1), ("rounds.1.qualifiers", []),
+            ("rounds.4.fixtures.0.team1", "Other"), ("rounds.4.fixtures.0.winner", "Other"),
+            ("rounds.5.fixtures.0.score", [0, 0]), ("champion", None), ("nextFixture", {}),
+            ("results", data["results"][1:]), ("results", data["results"] + [data["results"][0]]),
+            ("results.0.events.-1.minute", 239), ("results.0.events.-1.team", data["results"][0]["team1"]),
+            ("results.0.team1_stats.goals", -1), ("results.24.events.-1.type", "time_limit"),
+            ("results.26.events.-1.points", 0), ("results.26.team2_score", -1),
+        ]
+        for path, value in cases:
+            with self.subTest(path=path):
+                broken = copy.deepcopy(data)
+                parent = broken
+                *parts, last = path.split(".")
+                for part in parts:
+                    parent = parent[int(part)] if isinstance(parent, list) else parent[part]
+                parent[int(last) if isinstance(parent, list) else last] = value
+                with self.assertRaises(ValueError):
+                    command(self.target, "restore", snapshot=broken, confirmed=True, cupId=key,
+                            links={data["lineups"][2]["id"]: "save"})
+        self.assertEqual(export(self.target), before)
+        self.assertEqual(self.fixture.setup_json(), collection)
+        self.assertEqual(random.getstate(), state)

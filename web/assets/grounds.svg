@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 570">
+  <defs>
+    <g id="tower">
+      <path d="M-21 0v-150h42V0M-28-150l28-64 28 64"/>
+      <path d="M0-210v-38" stroke="#092328" stroke-width="3"/>
+      <path d="M0-247q10-6 20 0t21 0q-10 5-15 13-14-6-26 0" fill="#bc955a"/>
+      <path d="M-14-141h5v13h-5m12-13h5v13h-5m12-13h5v13h-5" fill="#d9b670"/>
+    </g>
+    <g id="stand" fill="#092328">
+      <path d="M0 338q93 67 326 126l155 106H0"/>
+      <use href="#tower" transform="translate(81 460) scale(1.35)"/>
+      <use href="#tower" transform="translate(216 478) scale(.93)"/>
+      <use href="#tower" transform="translate(323 493) scale(.67)"/>
+      <path d="M0 360q118 72 335 120M0 398q115 62 335 100" fill="none" stroke="#42706a" stroke-width="3"/>
+    </g>
+  </defs>
+  <path fill="#214d47" d="M0 210 66 242 147 211 226 282 296 265 441 374 563 312 809 416 926 315 1028 350 1150 259 1222 283 1377 169 1440 215V570H0Z"/>
+  <path fill="#153d39" d="M0 294 117 331 239 294 407 399 568 367 751 445 890 368 1000 421 1180 327 1260 340 1440 239V570H0Z"/>
+  <use href="#stand"/>
+  <use href="#stand" transform="translate(1440) scale(-1 1)"/>
+  <path d="M0 470Q720 538 1440 470V570H0Z" fill="#081f22"/>
+  <ellipse cx="720" cy="568" rx="478" ry="43" fill="none" stroke="#315150" stroke-width="2"/>
+</svg>

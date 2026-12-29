@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 300" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="mist">
+      <stop stop-color="#ccdfdc" stop-opacity=".27"/>
+      <stop offset=".44" stop-color="#ccdfdc" stop-opacity="0"/>
+      <stop offset=".56" stop-color="#ccdfdc" stop-opacity="0"/>
+      <stop offset="1" stop-color="#ccdfdc" stop-opacity=".3"/>
+    </linearGradient>
+    <linearGradient id="veil" x2="0" y2="1">
+      <stop stop-color="#ccdfdc" stop-opacity="0"/>
+      <stop offset=".75" stop-color="#ccdfdc" stop-opacity=".11"/>
+      <stop offset="1" stop-color="#ccdfdc" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#veil)" d="M0 0h1440v300H0z"/>
+  <g fill="url(#mist)">
+    <path d="M0 88C210 68 321 141 723 80S1200 91 1440 62V88C1196 101 1030 76 730 107S165 82 0 109Z" opacity=".45"/>
+    <path d="M0 138C232 104 470 210 760 166S1172 128 1440 146V188C1224 138 919 208 726 184S148 145 0 184Z" opacity=".62"/>
+    <path d="M0 199Q75 185 266 218T709 219T1135 202T1440 182V253Q1213 199 968 231T402 245T0 228Z"/>
+    <path d="M0 259Q149 214 430 255T976 264T1440 236V300H0Z" opacity=".75"/>
+  </g>
+</svg>

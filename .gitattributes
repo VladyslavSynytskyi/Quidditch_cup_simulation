@@ -2,3 +2,4 @@
 * text=auto
 *.py text eol=lf
 *.md text eol=lf
+web/assets/flags/* text eol=lf
