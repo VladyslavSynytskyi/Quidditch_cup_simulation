@@ -9,8 +9,8 @@
   font-size: var(--control-size);
   line-height: 1.4;
   padding: .55rem .75rem;
-  flex-shrink: 0;
 }
+.edit-lineup { flex-shrink: 0; }
 .edit-lineup:enabled:hover, .editor-tools button:enabled:hover { background: var(--soft-hover); }
 #match:has(#playback:not([hidden])) .edit-lineup { display: none; }
 body:has(#lineup-editor[open]) { overflow: hidden; }
@@ -47,7 +47,8 @@ body:has(#lineup-editor[open]) { overflow: hidden; }
 #editor-title { font-size: 1.7rem; line-height: 1.1; overflow-wrap: anywhere; }
 .editor-rating { flex-shrink: 0; margin-left: auto; font-size: .8rem; text-align: center; white-space: nowrap; }
 .editor-rating strong { display: block; font: 1.65rem Georgia, serif; color: var(--gold); }
-.editor-tools { border-bottom: 1px solid var(--rule); padding-block: .8rem; }
+.editor-tools { align-items: stretch; border-bottom: 1px solid var(--rule); padding-block: .8rem; }
+#match .editor-tools button { min-width: min-content; }
 #match #clear-names { margin-left: auto; }
 #editor-players { overflow: auto; padding: 0 1.35rem; overscroll-behavior: contain; }
 .editor-player {

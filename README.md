@@ -615,9 +615,11 @@ The gallery checks that the browser can decode each image.
 ### Automated release checks
 
 The [regression workflow](.github/workflows/checks.yml) runs on pushes,
-pull requests and manual runs. It runs the Python suite, builds one ZIP
-and checks that same ZIP in Chrome, Edge and Firefox. A successful run
-keeps `quidditch-cup.zip` as a downloadable artifact for seven days.
+pull requests and manual runs. Ubuntu runs the Python suite, builds the
+ZIP and tests it in Chrome and Firefox. Windows tests the same ZIP in
+Edge. The `edge-input` artifact transfers the build between the two jobs
+and expires after a day. Download `quidditch-cup.zip` for the verified
+build. It is available for seven days after all three browsers pass.
 The workflow has no deployment step.
 
 To reproduce the browser checks locally, build the ZIP and run the

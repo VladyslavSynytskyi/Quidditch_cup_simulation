@@ -1288,8 +1288,15 @@ async function checkSessionRoundTrip() {
         "Reloading Teams clears the previous collection and match");
   await resize(320, 540);
   await create("Draft");
-  check(focused() === get("new-team-name") && fits(get("lineup-editor")),
-        "On a narrow phone the editor fits and focuses the new team name");
+  check(focused() === get("new-team-name"), "The new team name receives focus at 320px");
+  const tools = get("lineup-editor").querySelector(".editor-tools");
+  const buttons = [...tools.querySelectorAll("button")];
+  const toolbarFits = () => fits(get("lineup-editor")) && fits(tools) && buttons.every(fits);
+  check(toolbarFits(), "The lineup editor and its tools fit at 320px");
+  // Exercise wider labels even on systems with a compact default font.
+  for (const button of buttons) button.style.fontSize = "1rem";
+  check(toolbarFits(), "Larger toolbar labels wrap without clipping at 320px");
+  for (const button of buttons) button.style.removeProperty("font-size");
   get("cancel-lineup").click();
   check(focused() === get("new-team"), "Cancelling a generated draft returns focus to Create team");
 

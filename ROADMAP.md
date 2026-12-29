@@ -17,7 +17,7 @@ match first, so the development phase numbers differ from the original ones.
 | 5. Team manager | Private and linked lineups, optional import choices and independent locks | Preserve keyboard navigation and lock feedback. |
 | 6. Tournament interface | Both cups complete, including standings, bracket navigation, champions and archived replays | Verify the hosted tournament flows. |
 | 7. Visual polish | Complete | Follow up on spoken match feedback in Narrator. |
-| 8. Testing and release | Regression workflow tested locally | Confirm the first Actions run, publish with approval and verify the hosted build. |
+| 8. Testing and release | Regression checks cover Ubuntu and Windows | Confirm the verified ZIP in Actions, publish with approval and verify the hosted build. |
 
 Development phase 1 covered the engine. Phase 2 delivered the browser runtime
 and playable exhibition. Phase 3 added team selection, random matchups,
@@ -559,9 +559,16 @@ browser passed 25 playback checks and 672 integration checks and loaded
 all 242 badges. A temporary ZIP missing `web/js/playback.js` failed the
 playback check in Chrome.
 
-After the branch is pushed, confirm the first Ubuntu run in Actions and
-check that the successful run contains `quidditch-cup.zip`. The deployment
-workflow can call these checks to reuse the tested package.
+The [first Ubuntu run](https://github.com/VladyslavSynytskyi/Quidditch_cup_simulation/actions/runs/52531454366)
+exposed an overflowing lineup toolbar in Chrome and Firefox. The editor
+now lets the button labels wrap. Separate checks cover name field focus,
+toolbar fit and larger labels at 320 pixels. Edge could not start with the
+Ubuntu runner's sandbox configuration. Windows now runs Edge against the
+same ZIP that Chrome and Firefox tested on Ubuntu.
+
+Before deploying, confirm that both jobs passed and use the verified
+`quidditch-cup.zip` artifact. The one-day `edge-input` artifact is for
+the transfer between jobs.
 
 ## Scope decisions to revisit
 
