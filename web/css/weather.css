@@ -1,0 +1,52 @@
+/* Limit vertical stretching when a phone stacks the playback controls. */
+.pitch[data-weather] {
+  --sky-size: 100% clamp(145px, 35vw, 100%);
+  --shade: linear-gradient(transparent 25%, #031b2133 70%, #031b2140);
+}
+.pitch[data-weather] :is(.eyebrow, .watch-title, .match-outcome, .team h2, .change-team, #shuffle) {
+  text-shadow: 0 1px 5px #031c20ad;
+}
+.pitch[data-weather="Sunny"] {
+  --sky: url("../assets/weather/sun.svg") left top / min(52%, 840px) auto no-repeat,
+    radial-gradient(ellipse 36% 80% at 8% 12%, #907849, transparent 90%),
+    radial-gradient(ellipse at 76% 105%, #636d4f, #224b43 46%, #123437 85%);
+}
+.pitch[data-weather="Cloudy"] {
+  --sky: url("../assets/weather/clouds.svg") center top / var(--sky-size) no-repeat,
+    linear-gradient(#142e3d, #345660 55%, #69877e);
+}
+.pitch[data-weather="Rainy"] {
+  --air: url("../assets/weather/rain.svg") center / 340px 220px repeat;
+  --sky: url("../assets/weather/clouds.svg") center top / var(--sky-size) no-repeat,
+    linear-gradient(#09192c, #183449 60%, #335960);
+}
+.pitch[data-weather="Windy"] {
+  --sky: url("../assets/weather/wind.svg") center 24% / var(--sky-size) no-repeat,
+    linear-gradient(165deg, #123432, #1d4947 50%, #426d5e);
+}
+.pitch[data-weather="Foggy"] {
+  --air: url("../assets/weather/mist.svg") center bottom / 100% min(85%, 350px) no-repeat;
+  --sky: radial-gradient(ellipse at 50% 0, #182f35 10%, #344f55 53%, #708883);
+}
+
+.match-weather {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  font-size: .85rem;
+  font-weight: 500;
+  color: #fff3d4;
+  text-transform: none;
+  letter-spacing: normal;
+}
+.match-weather svg { color: var(--gold); flex: none; }
+.pitch[data-weather] .eyebrow { gap: .8rem; }
+.pitch[data-weather] .eyebrow::after { order: 1; flex: none; }
+.pitch[data-weather] .eyebrow::before { display: none; }
+.pitch[data-weather] .match-weather { order: 2; }
+
+@media (max-width: 960px) {
+  .pitch[data-weather] .eyebrow { font-size: .68rem; letter-spacing: .13em; gap: .6rem; }
+  .match-weather { font-size: .78rem; gap: .3rem; }
+  .match-weather svg { width: 17px; }
+}

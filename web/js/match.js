@@ -131,12 +131,22 @@ function createPlayFeedback(get) {
   return { show, clear, settle };
 }
 
+const weatherIcons = {
+  Sunny: "M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0 M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5",
+  Cloudy: "M6 19a4.5 4.5 0 0 1-.7-9A6.5 6.5 0 0 1 18 10a4.5 4.5 0 0 1 0 9Z",
+  Rainy: "M5 15a3.5 3.5 0 0 1 .5-7A6 6 0 0 1 17 7a4 4 0 0 1 2 8M9 14l-2 4m6-2-2 5m6-7-2 4",
+  Windy: "M3 8h9a3 3 0 1 0-3-3M2 12h17a2.5 2.5 0 1 0-2.5-2.5M5 16h9a3 3 0 1 1-3 3",
+  Foggy: "M3 6h12m3 0h3M6 10h13M2 14h6m3 0h11M5 18h13",
+};
+
 function createMatchView(setPlaying, prefix = "") {
   const get = id => document.getElementById(prefix + id);
   const exhibition = !prefix;
   const page = document.getElementById(exhibition ? "exhibition-view" : "cups-view");
   const views = get("views").querySelectorAll("button");
   const filter = get("filter");
+  const weather = get("weather");
+  const pitch = weather.closest(".pitch");
   const playback = new MatchPlayback(showFrame, finish);
   const feedback = createPlayFeedback(get);
   const seekers = new Map();
@@ -178,9 +188,25 @@ function createMatchView(setPlaying, prefix = "") {
     showBadge(get(side + "-badge"), identity);
   }
 
+  function showWeather(description) {
+    // Both live and archived recordings store the weather in the first factor.
+    const name = /^Weather: ([A-Za-z]+)(?: \(|$)/.exec(description)?.[1];
+    weather.hidden = !Object.hasOwn(weatherIcons, name);
+    if (weather.hidden) {
+      delete pitch.dataset.weather;
+      weather.querySelector("span").textContent = "";
+      weather.querySelector("path").removeAttribute("d");
+      return;
+    }
+    pitch.dataset.weather = name;
+    weather.querySelector("path").setAttribute("d", weatherIcons[name]);
+    weather.querySelector("span").textContent = name;
+  }
+
   function clear() {
     playback.stop();
     feedback.clear();
+    showWeather();
     currentMatch = null;
     seekers.clear();
     for (const id of ["home", "away", "phase", "score", "outcome", "rosters", "stats", "events", "factors"]) {
@@ -280,6 +306,7 @@ function createMatchView(setPlaying, prefix = "") {
 
   function renderConditions(factors) {
     // The engine reports these descriptions in apply_all_factors order.
+    showWeather(factors[0]);
     const labels = ["Weather", "Weather effects", "Home crowd", "Away crowd", "Referee",
       "Brooms", "Injuries", "Bludgers", "Coaching"];
     const list = get("factors");

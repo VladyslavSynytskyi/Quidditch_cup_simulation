@@ -36,7 +36,7 @@ function select(id, value) {
 }
 
 function report() {
-  return ["phase", "outcome", "score", "stats", "events", "factors"].map(id => get(id).textContent).join("\n");
+  return ["phase", "weather", "outcome", "score", "stats", "events", "factors"].map(id => get(id).textContent).join("\n");
 }
 
 async function play() {
@@ -132,7 +132,27 @@ function checkPlayFeedback() {
       if ([1000, 250, 125].includes(delay)) tick = fn;
       else return timer.call(win, fn, delay, ...args);
     };
+    const weather = get("weather");
+    const pitch = weather.closest(".pitch");
+    const sky = () => win.getComputedStyle(pitch).backgroundImage;
+    for (const [name, asset] of Object.entries({
+      Cloudy: "clouds", Sunny: "sun", Rainy: "rain", Windy: "wind", Foggy: "mist",
+    })) {
+      result.random_factors = ["Weather: " + name + " (all players skill +0)"];
+      get("simulate").click();
+      check(pitch.dataset.weather === name && !weather.hidden && weather.textContent.trim() === name &&
+            weather.querySelector("path").getAttribute("d") && sky().includes("/weather/" + asset + ".svg") &&
+            !sky().includes("stars.svg"), name + " shows the recorded sky, label and icon at kickoff");
+      get("skip").click();
+    }
+    result.random_factors = ["Weather: Unknown (imported)"];
     get("simulate").click();
+    check(weather.hidden && !pitch.hasAttribute("data-weather") && sky().includes("stars.svg"),
+          "Unknown weather restores the ordinary pitch");
+    get("skip").click();
+    result.random_factors = [];
+    get("simulate").click();
+    check(weather.hidden && !weather.textContent.trim(), "A recording without weather leaves no old label");
     tick();
     check(cue("home") === "Goal +10" && score.firstElementChild.classList.contains("scored") &&
           animations().length === Number(moving), "A goal marks the scoring side and respects motion preferences");
@@ -1540,7 +1560,7 @@ async function checkWatchedCup() {
   const progress = count => get("cup-progress").textContent.startsWith(count + " of ");
   const table = () => get("cup-standings").textContent;
   const savedHouse = () => find('#directory [data-id="house:gryffindor"] button')[0];
-  const matchReport = () => ["phase", "outcome", "score", "events", "stats"].map(id => game(id).textContent).join("|");
+  const matchReport = () => ["phase", "weather", "outcome", "score", "events", "stats"].map(id => game(id).textContent).join("|");
   async function watch(number) {
     const before = table();
     get("watch-next").click();
@@ -1565,7 +1585,8 @@ async function checkWatchedCup() {
           "Watched game " + number + " records its full-time score once and offers no rematch");
     get("back-to-cup").click();
     check(get("cup-viewer").hidden && !get("cup-banner").hidden && progress(number) &&
-          !game("events").children.length && !game("rosters").children.length && !game("away-badge").hasAttribute("src"),
+          !game("events").children.length && !game("rosters").children.length && !game("away-badge").hasAttribute("src") &&
+          game("weather").hidden && !game("weather").closest(".pitch").hasAttribute("data-weather"),
           "Returning to the dashboard clears the viewer and preserves game " + number);
   }
   await navigate("cups");
@@ -1607,7 +1628,9 @@ async function checkWatchedCup() {
   check(matchReport() === paused && game("speed").value === "2" && game("pause").textContent.includes("Resume"),
         "Returning to Cups keeps the exact playback position and offers Resume");
   tab("conditions");
-  check(!game("conditions").hidden && find("#cup-game-factors dd").length > 0, "A watched game shows its conditions");
+  check(!game("conditions").hidden && !game("weather").hidden &&
+        find("#cup-game-factors dd")[0].textContent.startsWith("Weather: " + game("weather").textContent.trim() + " "),
+        "The House Cup pitch matches the watched game's conditions");
   tab("lineups");
   check(!game("lineups").hidden && game("rosters").textContent.includes("Cup seeker") &&
         game("away-badge").src.endsWith("KOR.svg"), "The viewer uses the frozen cup players and badge");
@@ -2102,7 +2125,7 @@ async function checkWorldCupSetup() {
   const option = (name, value) => find('#world-setup [name="' + name + '"][value="' + value + '"]')[0].click();
   const rows = () => [...find("#world-groups .world-country")];
   const game = id => get("world-game-" + id);
-  const matchReport = () => ["score", "outcome", "events", "stats", "rosters", "factors"]
+  const matchReport = () => ["score", "weather", "outcome", "events", "stats", "rosters", "factors"]
     .map(id => game(id).textContent).join("\n");
   const startReplay = async origin => {
     origin.click();
@@ -2577,6 +2600,9 @@ async function checkWorldCupFiles() {
   click("world-show-groups");
   find("#world-schedule .cup-replay")[0].click();
   await waitFor(() => !get("world-viewer").hidden, "restored World Cup replay");
+  check(!get("world-game-weather").hidden &&
+        snapshot.results[0].random_factors[0].startsWith("Weather: " + get("world-game-weather").textContent.trim() + " "),
+        "World Cup replay restores the weather from the imported match");
   check(get("export-world").disabled && get("import-world").disabled &&
         get("world-game-rosters").textContent.includes("Checkpoint captain") && get("world-game-home-badge").src === badge,
         "An archived group replay uses the original names and PNG and blocks file controls");
@@ -2890,10 +2916,15 @@ async function run() {
   check(image.src.endsWith("/assets/neutral.svg") && image.onerror === null,
         "Missing artwork falls back once to the neutral shield");
   check(get("speed").value === "1", "Playback defaults to 1×");
+  check(get("weather").hidden && !find(".pitch[data-weather]").length,
+        "The starting pitch stays neutral until the first simulation");
   await checkPreferences();
   await checkNavigation();
   checkPlayFeedback();
   await play();
+  check(!get("weather").hidden &&
+        find("#factors dd")[0].textContent.startsWith("Weather: " + get("weather").textContent.trim() + " "),
+        "The Exhibition pitch matches the engine weather while paused");
   check(get("score").textContent === "0 – 0" && !find(".event").length, "No early score or highlights");
   select("speed", "8");
   get("next").click();

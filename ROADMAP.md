@@ -398,8 +398,9 @@ its own controls.
 - [x] **2. Live match feedback.** Show one cue for the latest goal, save,
   penalty or Snitch catch in Exhibition and both cup viewers. Keep cues
   still at 4× and 8×, on manual jumps and with reduced motion enabled.
-- [ ] **3. Match atmosphere.** Reflect match conditions on the pitch
-  while keeping team names, scores and controls easy to read.
+- [x] **3. Match atmosphere.** Show all five recorded weather conditions
+  with still stadium artwork and a labeled icon beside the clock. Preserve
+  the weather on replay, including imported tournament recordings.
 - [ ] **4. Tournament progression.** Highlight standings changes,
   qualification and advancement through the knockout bracket.
 - [ ] **5. Champions.** Celebrate the winner of each cup and keep the
@@ -426,6 +427,15 @@ A controlled recording covered both penalty outcomes, a break, a filtered
 jump, replay and clock expiry. In Chrome, switching to reduced motion during
 a goal stopped the movement immediately. A separate finish confirmed that
 the Snitch label stays with the catcher even when the opponent wins.
+
+#### Commit 3 verification
+
+All 104 Python tests passed. Chrome, Edge and Firefox each passed 625
+integration checks and 25 playback checks and loaded all 242 badges.
+Checks covered all five skies, missing or unfamiliar weather, the House Cup
+viewer and a World Cup recording restored from a file. In Chrome, the
+weather label and clock fit at nine widths from 320 to 1920 pixels with
+reduced motion enabled.
 
 ### 8. Release · 2–4 hours
 

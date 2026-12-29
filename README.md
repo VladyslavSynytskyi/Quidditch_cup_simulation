@@ -403,6 +403,13 @@ Compare the starting lineups, then select
 each recorded event plays. Choose 0.5×, 1×, 2×, 4× or 8×. The default
 1× shows about one match minute per second. Long breaks are shortened.
 
+The stadium starts under a starry sky. At kickoff, the sky and the label
+beside the clock show the recorded weather. Sunny, cloudy, rainy, windy and
+foggy matches each have their own still background. Open **Conditions**
+to see how the weather affects play. Replays use the same weather, including
+matches in imported cups. If a recording has no recognizable weather,
+the starry sky stays in place.
+
 In Exhibition and both cups, a label beneath the crest identifies the
 latest goal, save, penalty or Snitch catch. A saved penalty marks the
 defending side. Gold highlights the score that just changed. The Snitch

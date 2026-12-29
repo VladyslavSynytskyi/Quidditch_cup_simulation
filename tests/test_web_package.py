@@ -63,6 +63,11 @@ class WebPackageTests(unittest.TestCase):
                 self.assertIn("web/css/team-files.css", names)
                 self.assertIn("web/css/match.css", names)
                 self.assertIn("web/assets/pitch.svg", names)
+                self.assertIn("web/css/weather.css", names)
+                self.assertIn("web/assets/stars.svg", names)
+                for sky in ("clouds", "sun", "rain", "wind", "mist"):
+                    svg = ElementTree.fromstring(archive.read(f"web/assets/weather/{sky}.svg"))
+                    self.assertEqual(svg.tag, "{http://www.w3.org/2000/svg}svg")
                 self.assertTrue(set(json.loads(archive.read("web/engine-files.json"))) <= names)
                 self.assertFalse(any(name.startswith(("tests/", "cli/", "tools/", ".git/")) for name in names))
                 self.assertNotIn("main.py", names)

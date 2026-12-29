@@ -40,8 +40,11 @@ h1 span {
 .masthead button svg { color: var(--gold); }
 #match .masthead button:hover { background: #183934; }
 .pitch {
-  background: url("../assets/pitch.svg") center bottom / max(100%, 1120px) 100% no-repeat,
+  --sky: url("../assets/stars.svg") center bottom / max(100%, 1120px) 100% no-repeat,
     radial-gradient(ellipse at 50% 110%, #39786c, #15453f 48%, #092328 95%);
+  background: var(--shade, none), var(--air, none),
+    url("../assets/pitch.svg?v=2") center bottom / max(100%, 1120px) 100% no-repeat,
+    var(--sky);
   color: #fff7df;
   border-bottom: 3px solid #d6b570;
   text-align: center;
