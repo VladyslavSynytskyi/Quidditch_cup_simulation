@@ -568,11 +568,25 @@ and look for **All checks passed**.
   reload a 64-country Canon cup during knockouts, reopen the completed
   results and replay the archived final.
 
-The two **BENCH** lines show the time from the 64-country draw through
-the final in a running worker, plus the size of the final summary in
-UTF-8 bytes. Startup, screen rendering and exported recordings are outside
-that measurement. See the [Phase 6 comparison](ROADMAP.md#commit-9-verification-and-performance)
-for the results across browsers.
+The integration page also replays the same six highlights at all five
+speeds with **Follow device** and **Always reduce motion**. It checks each
+score, cue and screen reader update, compares the full reports and restores
+the original preference. If the device already reduces motion, both
+settings keep the cues still.
+
+The **BENCH** lines measure two parts of the simulator.
+
+- **Replay** adds up the time spent processing 60 clock ticks across the
+  ten runs, including synchronous updates to the scoreboard, statistics
+  and highlights. The test drives the clock directly. The measurement
+  excludes timer waits and browser painting.
+- **World Cup** measures each 64-country draw through the final in a
+  running worker and reports the final summary size in UTF-8 bytes.
+  Startup, screen rendering and exported recordings are outside this
+  measurement.
+
+See the [Phase 7 results](ROADMAP.md#commit-7-verification-and-performance)
+for the browser comparison.
 
 Open the [badge gallery](http://127.0.0.1:8000/tests/badges.html) to inspect
 the four house emblems, the custom team shield and every country badge.

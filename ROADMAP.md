@@ -1,7 +1,8 @@
 # Browser simulator roadmap
 
-**Phase 7 is in progress.** Update the checklist in the same commit as each
-completed milestone.
+**Phase 7 is complete. Phase 8 covers release.** Update the checklist
+in the same commit as each completed milestone.
+
 The original plan grouped work by feature. We built a playable exhibition
 match first, so the development phase numbers differ from the original ones.
 
@@ -12,10 +13,10 @@ match first, so the development phase numbers differ from the original ones.
 | 1. Engine refactoring | Complete | Keep the CLI and browser on the same Python rules. |
 | 2. Browser integration | Complete | Keep the static package and Pyodide worker in sync. |
 | 3. Visual foundation | In place | Keep Exhibition, Teams and Cups usable across screen sizes. |
-| 4. Match simulator | Exhibition and both cups support playback, with all six World Cup formats verified | Keep match controls accessible during visual polish. |
+| 4. Match simulator | Exhibition and both cups support playback, with all six World Cup formats verified | Check playback on the hosted build. |
 | 5. Team manager | Private and linked lineups, optional import choices and independent locks | Preserve keyboard navigation and lock feedback. |
-| 6. Tournament interface | Both cups complete, including files, standings and replays | Polish bracket progression and champion presentation. |
-| 7. Visual polish | Partial | The pitch, shields and theme exist. Add tournament presentation and final accessibility polish. |
+| 6. Tournament interface | Both cups complete, including standings, bracket navigation, champions and archived replays | Verify the hosted tournament flows. |
+| 7. Visual polish | Complete | Follow up on spoken match feedback in Narrator. |
 | 8. Testing and release | Partial | Python tests, browser checks and a static ZIP exist. Verify the hosted build and publish when approved. |
 
 Development phase 1 covered the engine. Phase 2 delivered the browser runtime
@@ -27,6 +28,8 @@ Phase 5 delivered the four-house round robin with match playback, standings,
 replays and portable tournament files.
 Phase 6 delivered the World Cup in all six configurations, including
 group qualification, knockout brackets, playback and saved tournaments.
+Phase 7 added weather backgrounds, play cues, tournament progression,
+champion banners, motion preferences and keyboard and screen reader support.
 
 ## Development milestones
 
@@ -384,7 +387,7 @@ All six finished within 358 ms, and summary sizes changed by at most
 workloads varied. These single samples cannot establish a lasting
 performance change.
 
-### 7. Visual polish and accessibility · In progress · 3–6 hours
+### 7. Visual polish and accessibility · Complete
 
 Keep the score, controls and results easy to follow at every speed. Avoid
 flashes and overlapping effects. At high speed or when skipping, show the
@@ -409,7 +412,7 @@ its own controls.
 - [x] **6. Accessibility and responsive layouts.** Give each results grid
   one Tab stop, combine match announcements, improve field contrast and
   keep controls in view on short screens.
-- [ ] **7. Final verification.** Test the packaged interface across browsers,
+- [x] **7. Final verification.** Test the packaged interface across browsers,
   motion settings and playback speeds. Review performance and update the docs.
 
 #### Commit 1 verification
@@ -466,7 +469,54 @@ forced colors and viewport sizes equivalent to 200% and 400% zoom.
 The search border contrast against a light card increased from 1.7:1
 to 3.9:1. Keyboard checks included reaching Upload image from a long list
 and keeping playback controls visible in both cups at 320 by 256 pixels.
-Spoken output with a desktop screen reader still needs a listening check.
+Initial screen reader feedback described the experience as somewhat
+awkward. The automated checks cover the announcement text and when the
+page updates it. Follow up on how the spoken feedback sounds in Narrator.
+
+#### Commit 7 verification and performance
+
+All 105 Python tests passed. Chrome, Edge and Firefox each passed 668
+integration checks and 25 playback checks, and decoded all 242 badges
+from the packaged site under a project subdirectory. File dialogs were simulated.
+
+Each browser replayed six recorded plays at 0.5×, 1×, 2×, 4× and 8×
+under both motion preferences. The tests checked each play, the clock
+interval, the number of moving cues and the announcement text. All ten
+runs produced the same final report. A separate Chrome check with the
+real 8× clock finished a fresh match at a 375-pixel viewport width.
+Replaying it with device-level reduced motion preserved the full report.
+
+| Browser | 60 replay ticks | FIFA time | FIFA bytes | Canon time | Canon bytes |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Chrome | 348 ms | 745 ms | 22,430 | 298 ms | 22,893 |
+| Edge | 360 ms | 609 ms | 22,476 | 347 ms | 23,122 |
+| Firefox | 93 ms | 450 ms | 22,352 | 302 ms | 22,989 |
+
+Replay callbacks averaged 1.6–6.0 ms per tick across the ten runs,
+including synchronous layout work. The test clock skips the waits between
+ticks. These averages exclude painting and can hide slower individual plays.
+
+The World Cup columns cover a fresh 64-country draw through the final
+in a running worker and the final summary size. All six times were higher
+than the [Phase 6 samples](#commit-9-verification-and-performance).
+The browsers ran concurrently and match lengths varied.
+
+To investigate, a separate check ran one browser at a time with the
+Phase 6 worker (`7238121`) and the current worker. Each ruleset had two
+warm-up draws followed by six matched draws (test seeds 51–56), alternating
+which worker ran first. The seeds applied only to temporary benchmark
+copies. Normal matches still use fresh randomness.
+
+| Browser | FIFA median, Phase 6 → 7 | Canon median, Phase 6 → 7 |
+| --- | ---: | ---: |
+| Chrome | 256 → 250 ms | 273 → 276 ms |
+| Edge | 561.5 → 557 ms | 264 → 260 ms |
+| Firefox | 378 → 400.5 ms | 216 → 205 ms |
+
+Group and knockout results matched in all 36 measured pairs. The largest
+median increase was 22.5 ms in Firefox under FIFA rules. The small sample
+shows no consistent slowdown across browsers. Including previous ranks
+added 826–874 bytes to each final summary.
 
 ### 8. Release · 2–4 hours
 

@@ -93,6 +93,55 @@ async function checkPreferences() {
         "Done returns focus to Preferences and keeps the chosen motion setting");
 }
 
+// Replay one fixed report at every speed so random fixtures cannot mask differences.
+function checkReplaySettings(events, advance, animations) {
+  const options = get("preferences-dialog").querySelector("form").elements.motion;
+  const original = options.value;
+  const speed = get("speed").value;
+  const expected = report();
+  const deviceReduced = app.contentWindow.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let elapsed = 0, ticks = 0;
+  try {
+    for (const option of options) {
+      option.click();
+      const reduced = option.value === "reduce" || deviceReduced;
+      check(app.contentDocument.documentElement.dataset.motion === (reduced ? "reduced" : "standard") &&
+            (!reduced || !animations().length), "Replay respects the " + option.value + " motion setting immediately");
+      // Finish at slow speed so switching to reduced motion must settle the final cue.
+      for (const rate of [8, 4, 2, 1, 0.5]) {
+        const label = rate + "× with " + option.value + " motion";
+        const moving = !app.contentDocument.hidden && !reduced && rate <= 2;
+        select("speed", String(rate));
+        get("replay").click();
+        const kickoff = get("match-update").textContent;
+        for (const [index, play] of events.entries()) {
+          const start = performance.now();
+          advance(rate);
+          elapsed += performance.now() - start;
+          ticks++;
+          const hasCue = play.type !== "weather_timeout";
+          if (get("score").textContent !== play.score.join(" – ") ||
+              find("#events .event").length !== index + 1 ||
+              find("#exhibition-view .play-cue").length !== Number(hasCue) ||
+              animations().length !== Number(moving && hasCue)) {
+            throw new Error("Unexpected score, highlights or motion at " + label + ", play " + (index + 1));
+          }
+          const message = get("match-update").textContent;
+          if (index < events.length - 1 && (rate <= 1 ? !message.includes("Minute " + play.minute) : message !== kickoff)) {
+            throw new Error("Unexpected announcement at " + label + ", play " + (index + 1));
+          }
+        }
+        check(get("playback").hidden && report() === expected && get("match-update").textContent.includes("Full time"),
+              "Replay preserves every play and the final report at " + label);
+      }
+    }
+    results.textContent += "\nBENCH " + ticks + " replay clock callbacks took " + Math.round(elapsed) + " ms";
+  } finally {
+    Array.from(options).find(option => option.value === original).click();
+    select("speed", speed);
+  }
+}
+
 function checkPlayFeedback() {
   const win = app.contentWindow;
   const announcement = () => get("match-update").textContent;
@@ -123,15 +172,17 @@ function checkPlayFeedback() {
   };
 
   // Supply a known recording and advance the real viewer one clock tick at a time.
-  let tick;
+  let tick, interval;
   try {
     worker.postMessage = function (message, ...args) {
       if (message.type === "simulate") this.onmessage({ data: { type: "result", result } });
       else post.call(this, message, ...args);
     };
     win.setTimeout = (fn, delay, ...args) => {
-      if ([1000, 250, 125].includes(delay)) tick = fn;
-      else return timer.call(win, fn, delay, ...args);
+      if ([2000, 1000, 500, 250, 125].includes(delay)) {
+        tick = fn;
+        interval = delay;
+      } else return timer.call(win, fn, delay, ...args);
     };
     const weather = get("weather");
     const pitch = weather.closest(".pitch");
@@ -188,6 +239,11 @@ function checkPlayFeedback() {
           animations().length === Number(moving), "A natural finish credits the Snitch catcher");
     check(announcement().includes("Full time") && announcement().includes(away + " 160") &&
           announcement().includes(get("outcome").textContent), "Full time announces the result with the final score");
+    checkReplaySettings(result.events, rate => {
+      if (interval !== 1000 / rate) throw new Error("Wrong clock interval at " + rate + "×");
+      interval = null;
+      tick();
+    }, animations);
     get("replay").click();
     check(!find(".play-cue, .scored").length && !animations().length, "Replay clears all final cues");
     select("filter", "saves");
