@@ -1,6 +1,6 @@
 # Development guide
 
-[Quick start](../README.md) · [Player manual](manual.md) · [Engine reference](engine.md) · [Roadmap](../ROADMAP.md)
+[Quick start](../README.md) · [Player manual](manual.md) · [Engine reference](engine.md) · [Roadmap](roadmap.md)
 
 Run commands from the repository root. The command-line interface
 and the browser use the same Python engine. For the offline interface,
@@ -132,7 +132,7 @@ The **BENCH** lines measure two parts of the simulator.
   Startup, screen rendering and exported recordings are outside this
   measurement.
 
-See the [Phase 7 results](../ROADMAP.md#commit-7-verification-and-performance)
+See the [Phase 7 results](roadmap.md#commit-7-verification-and-performance)
 for the browser comparison.
 
 ## Package the browser preview

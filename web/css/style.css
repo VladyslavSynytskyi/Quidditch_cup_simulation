@@ -33,6 +33,15 @@ body { margin: 0; font: 1rem/1.5 system-ui, sans-serif; }
 }
 
 .crest { display: block; margin: 0 auto .6rem; }
+#startup > small { margin-top: 1.25rem; color: #fff5da; }
+.fan-notice {
+  padding: 1.25rem 1rem;
+  border-top: 1px solid var(--rule);
+  color: var(--muted);
+  font-size: .82rem;
+  text-align: center;
+  text-wrap: balance;
+}
 .title, h1, h2, h3 { margin: 0; font-family: Georgia, serif; font-weight: normal; }
 .title { font-size: clamp(2.35rem, 9.5vw, 5rem); line-height: 1.1; letter-spacing: -.045em; }
 .subtitle {

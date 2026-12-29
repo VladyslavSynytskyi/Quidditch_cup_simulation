@@ -22,7 +22,7 @@ needs a modern browser and an internet connection. No installation required.
 
 - **[Teams](docs/manual.md#create-and-edit-teams)** — Name your players, adjust their skills and choose a badge. Try [DenSKo.json](DenSKo.json) with **Import**.
 - **[House Cup](docs/manual.md#play-a-house-cup)** — Pick your lineups and play all six fixtures between the four houses.
-- **[World Cup](docs/manual.md#draw-a-world-cup)** — Draw 16, 32 or 64 countries and follow the group stage and knockouts under FIFA or Canon rules.
+- **[World Cup](docs/manual.md#draw-a-world-cup)** — Draw 16, 32 or 64 countries and follow the group stage and knockouts under Standard or Canon rules.
 
 **Export before reloading or closing the tab.** Use **Teams → Export** for rosters
 or **Export tournament** between games to [resume a cup](docs/manual.md#save-or-resume-a-tournament) later.
@@ -33,9 +33,9 @@ With Python 3 installed, run `python main.py` from the repository root to
 [play offline in the terminal](docs/manual.md#command-line).
 For the browser version, follow the [local server instructions](docs/development.md#run-locally).
 
-[Development guide](docs/development.md) · [Engine reference](docs/engine.md) · [Release notes](docs/releases/v2.0.0.md) · [Roadmap](ROADMAP.md)
+[Development guide](docs/development.md) · [Engine reference](docs/engine.md) · [Release notes](docs/releases/v2.0.0.md) · [Roadmap](docs/roadmap.md)
 
 ---
 
-An educational fan project with no official affiliation with the Harry Potter franchise.
-[Flag artwork and license](docs/engine.md#badge-artwork).
+This non-commercial fan project is unaffiliated with the Harry Potter franchise.
+[Credits and legal notices](docs/legal.md).

@@ -84,7 +84,7 @@ function createCupFiles(getFixture) {
     const next = cup.nextFixture;
     const count = world ? cup.played : cup.schedule.filter(game => game.score).length;
     const total = world ? cup.totalFixtures : cup.schedule.length;
-    const name = world ? "World Cup · " + (cup.rules === "fifa" ? "FIFA" : "Canon") + " · " + cup.size + " countries" : "House Cup";
+    const name = world ? "World Cup · " + (cup.rules === "fifa" ? "Standard" : "Canon") + " · " + cup.size + " countries" : "House Cup";
     summary.replaceChildren(element("strong", "", name + " · " + count + " of " + total + " played"));
     const round = world && next ? cup.rounds[cup.currentRound - 1] : null;
     const stage = round ? (round.fixtures.length === 1 ? "Final" : round.title) + " · " : "";

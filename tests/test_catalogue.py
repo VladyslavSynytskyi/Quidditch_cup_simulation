@@ -25,6 +25,27 @@ class CatalogueTests(unittest.TestCase):
         self.assertEqual([names["country:" + code] for code in ("ENG", "SCT", "WLS", "NIR")],
                          ["England", "Scotland", "Wales", "Northern Ireland"])
 
+    def test_draw_weights_include_separate_territories_and_home_nations(self):
+        names, weights = load_countries_by_continent(COUNTRY_DATA)
+        by_country = {name: weight for region in names
+                      for name, weight in zip(names[region], weights[region])}
+        self.assertEqual(len(by_country), 237)
+        self.assertTrue(all(weight > 0 for weight in by_country.values()))
+        # The simulator's legacy NFK ID represents the Northern Mariana Islands.
+        self.assertEqual(by_country["Northern Mariana Islands"], 57216)
+        self.assertEqual(by_country["England"], 56286961)
+        self.assertEqual(by_country["France"], 64829667)
+        self.assertEqual(by_country["French Guiana"], 294071)
+
+    def test_original_population_column_still_works_for_custom_draws(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "draw.csv"
+            path.write_text('Country/Territory,Continent,2022 Population\nExample,Asia,"1,234"\n',
+                            encoding="utf-8")
+            names, weights = load_countries_by_continent(path)
+            self.assertEqual(names["Asia"], ["Example"])
+            self.assertEqual(weights["Asia"], [1234])
+
     def test_country_id_survives_a_display_name_change(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "teams.csv"

@@ -50,7 +50,7 @@ function createWorldCupView(send, edit, files) {
     const groups = size / 4;
     const matches = groups * (fifa ? 8 : 7) - 1;
     get("world-format").textContent = size + " countries · " + matches + " matches";
-    get("world-title").textContent = draft || cup ? "World Cup · " + (fifa ? "FIFA" : "Canon") : "World Cup";
+    get("world-title").textContent = draft || cup ? "World Cup · " + (fifa ? "Standard" : "Canon") : "World Cup";
   }
 
   setup.onchange = updateFormat;
@@ -318,7 +318,7 @@ function createWorldCupView(send, edit, files) {
     get("world-last").hidden = !last;
     let result = "";
     if (last) {
-      const label = next ? "Full time" : cup.rules === "canon" ? "Canon final" : "FIFA final";
+      const label = next ? "Full time" : cup.rules === "canon" ? "Canon final" : "Standard final";
       result = label + " · " + last.team1 + " " + last.score.join(" – ") + " " + last.team2;
       if (last.winner && last.score[0] === last.score[1]) {
         result += " · " + last.winner + (next ? " advances" : " wins") + " with the Snitch";

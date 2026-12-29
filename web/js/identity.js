@@ -75,7 +75,7 @@ function appendTeamLabel(container, entry, status) {
   const detail = document.createElement("small");
   const category = entry.players
     ? "My Teams · Rating " + teamRating(entry.players)
-    : entry.continent || "Hogwarts";
+    : entry.continent || "House";
   detail.textContent = status || category;
   if (entry.players && !status) detail.title = teamRatingHint;
   label.append(detail);

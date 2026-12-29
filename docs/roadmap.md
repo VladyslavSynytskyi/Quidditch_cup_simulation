@@ -1,15 +1,21 @@
 # Browser simulator roadmap
 
 **Phase 8 is complete.** [Play Version 2.0.0](https://vladyslavsynytskyi.github.io/Quidditch_cup_simulation/)
-or [read the release notes](docs/releases/v2.0.0.md).
+or [read the release notes](releases/v2.0.0.md).
 Update the checklist in the same commit as each completed milestone.
 
 The original plan grouped work by feature. We built a playable exhibition
 match first, so the development phase numbers differ from the original ones.
 
 The `archive/browser-gui` tag preserves the [61 development commits](https://github.com/VladyslavSynytskyi/Quidditch_cup_simulation/commits/005be9fbdb926a825a8cf39baf4161ca12df838f/)
-that became Version 2.0.0 on `main`. See the [development guide](docs/development.md)
+that became Version 2.0.0 on `main`. See the [development guide](development.md)
 for local setup, tests and deployment.
+
+## After Version 2.0.1
+
+- [x] Document [third-party credits](legal.md) and display the fan project notice in both interfaces.
+- [x] Replace the population table with [Natural Earth draw weights](engine.md#draw-weights) and verify existing cup files.
+- [x] Rename the rules called FIFA in the historical notes below to **Standard**. Keep the saved format compatible.
 
 ## What shipped on the browser branch
 
@@ -557,7 +563,7 @@ manifest or catalogue module. These checks used a local server.
 
 #### Commit 2 verification
 
-The [regression workflow](.github/workflows/checks.yml) passed local
+The [regression workflow](../.github/workflows/checks.yml) passed local
 `actionlint` validation. All 106 Python tests passed. The new headless
 runner tested one ZIP in Chrome, Edge and Firefox on Windows. Each
 browser passed 25 playback checks and 672 integration checks and loaded
@@ -600,8 +606,8 @@ file transfers with simulated file dialogs.
 
 #### Commit 5 verification
 
-The [quick start](README.md) shows exhibition playback. The
-[player manual](docs/manual.md) illustrates the lineup editor, House Cup
+The [quick start](../README.md) shows exhibition playback. The
+[player manual](manual.md) illustrates the lineup editor, House Cup
 results and World Cup bracket. The [GitHub release](https://github.com/VladyslavSynytskyi/Quidditch_cup_simulation/releases/tag/v2.0.0)
 tags the deployed commit `86588bc` as `v2.0.0`. Its browser ZIP matches
 the 298-file archive verified by the publication workflow.

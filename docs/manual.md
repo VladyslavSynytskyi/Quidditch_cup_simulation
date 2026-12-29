@@ -298,7 +298,7 @@ Reloading the browser clears the session.
 
 1. Open [**Cups**](https://vladyslavsynytskyi.github.io/Quidditch_cup_simulation/web/#cups) and choose **World Cup**.
    You can switch between both cups without losing either draw or match results.
-2. Select 16, 32 or 64 countries. **FIFA** sends the top two from each
+2. Select 16, 32 or 64 countries. **Standard** sends the top two from each
    group into the knockouts. **Canon** advances group winners only and
    limits group games to 240 minutes. Expand the rules for bonuses and tie-breaks.
 3. Choose **Use My Teams** or **Temporary teams**, then **Draw groups**.
@@ -338,7 +338,7 @@ rose or fell in the latest match. Even after simulating several matches
 or importing a cup, the comparison covers just that group's last fixture.
 
 Gold **Provisional** rows above the dashed line show who would advance.
-After six games, green **Qualified** rows confirm the top two under FIFA
+After six games, green **Qualified** rows confirm the top two under Standard
 or the group winner under Canon. Once all groups finish, select
 **Qualified →** to find that country in the opening knockout round.
 
@@ -498,14 +498,15 @@ python main.py
 Follow the menu prompts to create teams, save or load them, simulate matches,
 or start tournaments. The CLI works offline.
 
-To simulate a Hogwarts House Cup, follow these steps.
+To simulate a House Cup, follow these steps.
 
 1. Choose **Play a tournament** from the menu.
 2. Enter `4` when asked for the number of teams.
 3. Watch the simulated matches and view the standings.
 
-For a World Cup, enter `16`, `32` or `64` teams, then type `fifa` or
-`canon` to choose the group stage rules.
+For a World Cup, enter `16`, `32` or `64` teams, then type `standard` or
+`canon` to choose the group stage rules. Older versions call Standard
+rules `fifa`. The current CLI still accepts that input.
 
 ### Save and load teams
 

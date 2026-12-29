@@ -2328,6 +2328,9 @@ async function checkWorldCupSetup() {
   button("show-world");
   check(get("house-view").hidden && !get("world-view").hidden && get("show-world").getAttribute("aria-pressed") === "true" &&
         get("cups-view").getAttribute("aria-labelledby") === "world-title", "Cups switches to World Cup setup");
+  const notice = find(".fan-notice")[0];
+  check(notice.getClientRects().length && notice.textContent.includes("Unofficial") &&
+        notice.textContent.includes("Warner Bros."), "The fan project notice remains visible on Cups");
   get("world-rules").open = true;
   await fit(320);
   await fit(1280);
@@ -2536,10 +2539,11 @@ async function checkWorldCupSetup() {
   await send("world-next");
   check(totals(7) === 1 && find("#world-standings .provisional").length === 2 &&
         !find("#world-standings .rank-change").length && find("#world-standings .provisional.qualification-line").length === 1 &&
-        find("#world-group option").length === 16, "FIFA allocates one point and two provisional places per group");
+        find("#world-group option").length === 16 && get("world-title").textContent === "World Cup · Standard",
+        "Standard allocates one point and two provisional places per group");
   button("world-ties");
   check(!get("world-head").textContent.includes("SC") && totals(3) === totals(4),
-        "FIFA tie-breaks show scoring totals without Canon catch statistics");
+        "Standard tie-breaks show scoring totals without Canon catch statistics");
   button("world-record");
   button("world-groups-finish");
   find('#world-confirm [value="cancel"]')[0].click();
@@ -2549,7 +2553,7 @@ async function checkWorldCupSetup() {
   const qualifiers = checkFinalGroups(16, 2);
   check(get("world-count").textContent === "96 of 127 played" && get("world-stage").textContent === "Round of 32" &&
         [...find("#world-matchup .cup-house")].every(team => qualifiers.has(team.textContent)) &&
-        get("world-next-group").disabled, "FIFA keeps every group available at the start of the round of 32");
+        get("world-next-group").disabled, "Standard keeps every group available at the start of the round of 32");
   const qualifier = find("#world-standings .qualified .cup-house")[0].textContent;
   find("#world-standings .advance-link")[0].click();
   const destination = app.contentDocument.activeElement;
@@ -2624,7 +2628,7 @@ async function checkWorldCupSetup() {
   check(app.contentDocument.activeElement === finalReplay, "Back to cup returns to the final card");
   find("#bracket-rounds button")[0].click();
   button("bracket-next");
-  check(!get("world-champion-actions").hidden && get("world-last").textContent.includes("FIFA final"),
+  check(!get("world-champion-actions").hidden && get("world-last").textContent.includes("Standard final"),
         "The World Cup banner keeps the final available while browsing earlier rounds");
   await startReplay(get("replay-final"));
   button("world-game-skip");

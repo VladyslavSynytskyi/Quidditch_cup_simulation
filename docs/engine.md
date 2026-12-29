@@ -24,6 +24,26 @@ and converting to lowercase. A matching country or house keeps its built-in
 ID. Custom teams default to a neutral winged ball shield. Choosing a badge
 does not change the team's ID or category.
 
+### Draw weights
+
+The World Cup draw uses the `Population` column in
+[`world_population.csv`](../world_population.csv). New estimates can change
+a seeded draw. Saved tournaments keep their original groups and results.
+
+To reproduce the weights from [Natural Earth](legal.md#population-estimates),
+use the following tables from version 5.1.2.
+
+1. Match each team code to `ISO_A3_EH` in
+   [Countries](https://github.com/nvkelso/natural-earth-vector/blob/v5.1.2/10m_cultural/ne_10m_admin_0_countries.dbf).
+   For Australia, Brazil and Kazakhstan use the row whose `ADM0_A3` also
+   matches. The simulator's historical `NFK` ID maps to `MNP` for the
+   Northern Mariana Islands.
+2. Use `GU_A3` in [Map Units](https://github.com/nvkelso/natural-earth-vector/blob/v5.1.2/10m_cultural/ne_10m_admin_0_map_units.dbf)
+   for `ENG`, `SCT`, `WLS`, `NIR`, `GUF`, `GLP`, `MTQ`, `MYT`, `REU` and
+   `TKL`. Use `FXX` for France so its overseas teams have separate weights.
+3. Round `POP_EST` to the nearest integer and copy `POP_YEAR` into
+   `Estimate year`. Keep team IDs, order, display names and regions stable.
+
 ### Badge artwork
 
 All 237 countries and territories use the same shield frame and local flags from
@@ -69,6 +89,7 @@ not rerun any matches.
 The World Cup screen requests a draft with `type: "world-cup"`,
 `action: "setup"`, a `size` of
 16, 32 or 64, `rules` set to `"fifa"` or `"canon"` and a lineup `mode`.
+Standard rules retain the original `"fifa"` identifier for saved cups.
 The response lists groups of four country IDs and lineups in draw order.
 Normal play uses fresh randomness for the weighted draw, skills and games.
 

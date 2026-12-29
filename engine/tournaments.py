@@ -48,8 +48,12 @@ def load_countries_by_continent(filename):
         country = row['Country/Territory']
         continent = row['Continent']
         try:
-            pop = int(row['2022 Population'].replace(',', ''))
+            # Keep supporting custom files in the original 2022 format.
+            value = row.get("Population", row.get("2022 Population"))
+            pop = int(value.replace(',', ''))
         except (ValueError, AttributeError):
+            continue
+        if pop <= 0:
             continue
         countries_by_continent[continent].append(country)
         populations_by_continent[continent].append(pop)

@@ -46,6 +46,7 @@ def print_menu():
     print("0. Exit")
 
 def main():
+    print("Unofficial, non-commercial fan project. No affiliation with or endorsement by Warner Bros. or J.K. Rowling.")
     teams = {}
 
     while True:
@@ -167,13 +168,13 @@ def main():
             if number_of_teams == 4:
                 tournament_4_teams()
             else:
-                style = input("Do you want to run the group stage in FIFA style or Canon style? (fifa/canon): ").strip().lower()
-                if style == "fifa":
+                style = input("Group rules (standard/canon): ").strip().lower()
+                if style in ("standard", "fifa"):
                     run_tournament(number_of_teams, True)
                 elif style == "canon":
                     run_tournament(number_of_teams, False)
                 else: 
-                    print("Invalid input. Please enter 'fifa' or 'canon'.")
+                    print("Invalid input. Please enter 'standard' or 'canon'.")
                     continue
 
         elif choice == "0":

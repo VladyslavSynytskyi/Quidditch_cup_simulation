@@ -69,12 +69,14 @@ class TournamentTests(unittest.TestCase):
         self.assertEqual(qualifiers, ["B", "A"])
         self.assertIn("B (2.0 pts, 20 diff, 450 for, 430 conceded)", self.output.getvalue())
 
-    def test_cli_offers_and_accepts_canon_rules(self):
-        with patch("builtins.input", side_effect=["9", "16", "Canon", "0"]) as prompts, \
-                patch("main.run_tournament") as play:
-            main.main()
-        self.assertIn("fifa/canon", prompts.call_args_list[2].args[0])
-        play.assert_called_once_with(16, False)
+    def test_cli_offers_both_rules_and_accepts_the_legacy_name(self):
+        for choice, standard in [("Standard", True), ("Canon", False), ("fifa", True)]:
+            with self.subTest(choice=choice), \
+                    patch("builtins.input", side_effect=["9", "16", choice, "0"]) as prompts, \
+                    patch("main.run_tournament") as play:
+                main.main()
+                self.assertIn("standard/canon", prompts.call_args_list[2].args[0])
+                play.assert_called_once_with(16, standard)
 
     def test_canon_margin_bonuses_and_four_hour_limit(self):
         for margin, bonus in [(50, 0), (60, 1), (100, 1), (110, 3), (150, 3), (160, 5)]:
