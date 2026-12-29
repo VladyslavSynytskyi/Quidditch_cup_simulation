@@ -17,7 +17,7 @@ match first, so the development phase numbers differ from the original ones.
 | 5. Team manager | Private and linked lineups, optional import choices and independent locks | Preserve keyboard navigation and lock feedback. |
 | 6. Tournament interface | Both cups complete, including standings, bracket navigation, champions and archived replays | Verify the hosted tournament flows. |
 | 7. Visual polish | Complete | Follow up on spoken match feedback in Narrator. |
-| 8. Testing and release | Regression checks cover Ubuntu and Windows | Confirm the verified ZIP in Actions, publish with approval and verify the hosted build. |
+| 8. Testing and release | Regression checks passed on GitHub and the Pages workflow is ready | Publish from `main` with approval, verify the hosted build and finish the release notes. |
 
 Development phase 1 covered the engine. Phase 2 delivered the browser runtime
 and playable exhibition. Phase 3 added team selection, random matchups,
@@ -527,8 +527,8 @@ added 826–874 bytes to each final summary.
   and updates under a project subdirectory.
 - [x] **2. Automate regression checks.** Run the Python suite, package
   checks and browser tests in GitHub Actions.
-- [ ] **3. Prepare GitHub Pages deployment.** Deploy the tested static
-  package through a separate workflow. Publish only with approval.
+- [x] **3. Prepare GitHub Pages deployment.** Add a manual workflow that
+  runs checks on `main` and publishes that run's verified ZIP.
 - [ ] **4. Verify the hosted simulator.** Test the public link, startup,
   exhibitions, both cups, file transfers and mobile layouts.
 - [ ] **5. Document the release.** Add the verified link, screenshots and
@@ -566,9 +566,22 @@ toolbar fit and larger labels at 320 pixels. Edge could not start with the
 Ubuntu runner's sandbox configuration. Windows now runs Edge against the
 same ZIP that Chrome and Firefox tested on Ubuntu.
 
-Before deploying, confirm that both jobs passed and use the verified
-`quidditch-cup.zip` artifact. The one-day `edge-input` artifact is for
-the transfer between jobs.
+The [next Actions run](https://github.com/VladyslavSynytskyi/Quidditch_cup_simulation/actions/runs/52534911038)
+passed both jobs and produced `quidditch-cup.zip`. All 106 Python tests
+passed. Chrome, Firefox and Edge each passed 674 integration checks and
+25 playback checks and loaded all 242 badges.
+
+#### Commit 3 verification
+
+Both workflows passed `actionlint`. A local dry run of the Pages extraction
+and archive steps preserved all 298 files byte for byte. Removing either
+HTML entry point, the engine manifest, `engine/__init__.py` or `.nojekyll`
+caused staging to fail in five separate checks. Chrome followed the local
+`/Quidditch_cup_simulation/` redirect, loaded both lineups and finished a match.
+
+The first live deployment and hosted checks are pending. After the merge,
+follow the [publication instructions](README.md#publish-to-github-pages)
+when the release is approved.
 
 ## Scope decisions to revisit
 

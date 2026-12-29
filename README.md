@@ -535,6 +535,24 @@ styles, artwork, engine and data, even if only a Python file changed.
 Deploy the whole build together and allow the browser to recheck the HTML
 on each visit. Rebuilding unchanged sources keeps the same version.
 
+### Publish to GitHub Pages
+
+Publishing is manual. Pushing a commit or merging a pull request runs
+regression checks and leaves the public site unchanged.
+
+1. Once [Publish simulator](.github/workflows/pages.yml) is on the default
+   branch, open **Settings → Pages** and set **Build and deployment → Source**
+   to **GitHub Actions**. This is a [one-time setup](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site#publishing-with-a-custom-github-actions-workflow).
+2. When you're ready to publish, open **Actions → Publish simulator**,
+   select **Run workflow**, choose `main` and [start the run](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow).
+   Only `main` can deploy through this workflow.
+3. Wait for the Python suite and all three browsers to pass. The workflow
+   extracts that run's verified ZIP, checks the site files and sends them
+   to the `github-pages` environment. If the environment requires approval,
+   review the pending deployment.
+4. Open the deployment URL in the run summary. Check that the root takes
+   you to `web/`, two lineups appear and a match plays through full time.
+
 ## Run the tests
 
 From the repository root, run the Python suite. It runs the packaged
