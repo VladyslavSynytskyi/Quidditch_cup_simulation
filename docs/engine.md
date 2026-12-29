@@ -1,0 +1,161 @@
+# Engine reference
+
+[Development guide](development.md) · [Player manual](manual.md) · [Quick start](../README.md)
+
+The CLI calls Python directly. The browser sends commands to a worker
+that runs the same engine through Pyodide. See the [Python bridge](../web/python/bridge.py)
+and [worker](../web/js/worker.js) for the interface between them.
+
+- [Team catalogue](#team-catalogue) and [badge artwork](#badge-artwork)
+- [Run a tournament in Python](#running-a-tournament-without-the-cli)
+- [World Cup commands](#world-cup-commands-in-the-browser-worker)
+- [World Cup files](#world-cup-checkpoints-in-the-browser-worker) and [House Cup files](#house-cup-checkpoints-in-the-browser-worker)
+
+## Team catalogue
+
+`engine.catalogue.load_catalogue()` lists the four houses and the countries
+and territories in `world_population.csv`. Each entry has an ID, a display
+name, a kind and, for countries, a continent. Country IDs use the CSV's
+three-letter codes, such as `country:DNK`. Houses use IDs such as
+`house:ravenclaw`. Loading the catalogue generates no players or matches.
+
+The browser matches names after trimming whitespace, normalizing Unicode
+and converting to lowercase. A matching country or house keeps its built-in
+ID. Custom teams default to a neutral winged ball shield. Choosing a badge
+does not change the team's ID or category.
+
+### Badge artwork
+
+All 237 countries and territories use the same shield frame and local flags from
+[flag-icons 7.10.0](https://github.com/lipis/flag-icons)
+under its [MIT license](../web/assets/flags/LICENSE.txt). The ZIP includes
+the license alongside the flags. The four original house illustrations
+live in `web/assets/houses/`. The simulator only requests the badges it displays.
+
+To refresh the bundled flags, download the
+[flag-icons archive](https://registry.npmjs.org/flag-icons/-/flag-icons-7.10.0.tgz)
+to `dist/` and run the following command from the project root.
+
+```bash
+python -m tools.import_flags dist/flag-icons-7.10.0.tgz
+```
+
+The importer matches territory names and saves each SVG under the project's
+three-letter code. For example, the CSV uses `NFK` for the Northern Mariana
+Islands, so `NFK.svg` contains the upstream `mp` flag. The normal build
+uses the checked-in assets and needs no download.
+
+## Running a tournament without the CLI
+
+```python
+from engine.tournaments import Tournament
+
+cup = Tournament.world_cup(16, fifa_style=False)  # Canon rules
+first_match = cup.simulate_next()
+cup.simulate_round()        # Finish the current group
+cup.simulate_group_stage()  # Stop before the first knockout match
+champion = cup.simulate_remaining()
+```
+
+Use `Tournament.house_cup()` for the four houses. In either format, inspect
+`cup.stage`, `cup.current_round` and `cup.next_fixture` before advancing.
+Once the stage is `"complete"`, there is no next fixture and `simulate_next()`
+raises `RuntimeError`. Each round retains its completed matches in `results`.
+Reading them or exporting a JSON-ready snapshot with `cup.to_dict()` does
+not rerun any matches.
+
+### World Cup commands in the browser worker
+
+The World Cup screen requests a draft with `type: "world-cup"`,
+`action: "setup"`, a `size` of
+16, 32 or 64, `rules` set to `"fifa"` or `"canon"` and a lineup `mode`.
+The response lists groups of four country IDs and lineups in draw order.
+Normal play uses fresh randomness for the weighted draw, skills and games.
+
+Both modes start with private teams. In `"temporary"` mode, edits stay
+within this cup. In `"mine"` mode, choose saved teams individually after
+the draw or save a generated lineup. Linked edits immediately update My
+Teams and any matching Exhibition side. Cancelling or redrawing drops
+private edits and keeps changes already saved to My Teams.
+
+| Draft action | Behaviour |
+| --- | --- |
+| `status` | Refresh linked players and badges. A deleted or renamed link needs a new choice before kickoff. |
+| `choose` | Send a drawn country's `id` and `source`. Use `"linked"` for its saved team or `"private"` for a fresh lineup. |
+| `edit` | Send `id`, seven `players` and a `badge` (bundled ID, PNG or null). Use `save: true` to save a private team. Replacing an existing lineup requires its ID as `replaceId`. |
+| `redraw` | Send `confirmed: true` to draw new groups under the same settings. Use the new `cupId` from the response. |
+| `start` | Freeze this draft and lock its linked teams until the final or abandonment. |
+| `discard` | Close the draft. House Cup and Exhibition locks stay in effect. |
+
+Include the returned `cupId` on draft commands. To skip the draft entirely,
+send `start` with `size` and `rules` and omit `cupId`. This quick simulation
+uses temporary teams with the CLI's numbered player labels.
+
+Use the returned `cupId` for subsequent requests. To advance, also send
+the current `nextFixture.fixtureNumber`. Fixture numbers start at 1 and
+continue across groups and knockout rounds.
+
+| Action | Behaviour |
+| --- | --- |
+| `status` | Read the schedule, scores, ranked tables, confirmed qualifiers, knockout winners and current progress. |
+| `watch-next` | Generate the next recording and hold its result until full time. |
+| `finish-watched` | Record the pending match once using its original fixture number. |
+| `replay` | Open a completed recording by fixture number without drawing any new random values. |
+| `end-replay` | Close the matching replay, including when leaving early. |
+| `simulate-next` | Play one match. |
+| `simulate-round` | Finish the current group or knockout round. |
+| `simulate-groups` | Finish the group stage and stop before the first knockout game. |
+| `finish-cup` | Play through the final with `confirmed: true`. |
+| `lineups` | Read the original players, badges, catalogue IDs and lineup sources frozen at kickoff. |
+| `recording` | Fetch a completed game's full report by `fixtureNumber` without playing it again. |
+| `export` | Return a World Cup `snapshot` at kickoff, between matches or after the final. |
+| `preview` | Validate a `snapshot` and return the draw, progress, lineups and available My Teams choices without changing the session. |
+| `restore` | Validate again and open the saved World Cup with a new ID. To replace a draft or cup, include its current `cupId` and `confirmed: true`. |
+| `discard` | Close the World Cup. An unfinished cup requires `confirmed: true`. |
+
+During playback, the worker accepts only `status`, `lineups` and the
+matching `finish-watched` or `end-replay` command.
+
+### World Cup checkpoints in the browser worker
+
+World Cup files use `type: "quidditch-tournament"`, `version: 1` and
+`format: "world-cup"`. The file records the size, rules, original lineup
+mode, players and badges. The order of `lineups` gives the draw, with four
+countries per group. The `results` array holds completed recordings in
+fixture order. Session IDs, locks and random generator state stay out of
+the file.
+
+The worker checks the countries and continent allocation, validates each
+recording, then rebuilds the group tables, qualifiers, knockout fixtures
+and champion. A mismatch with the saved progress returns `fileError` on
+preview or restore and leaves the current cup and My Teams unchanged.
+Reopening the same checkpoint restores the same completed matches.
+Unplayed fixtures use fresh randomness.
+
+Use the preview's `linkOptions` to choose which countries to include in
+the optional `links` object. The choices work like the House Cup options
+below. Omitted teams stay private. Selected teams stay locked until the
+final. Opening a completed tournament adds no locks.
+
+### House Cup checkpoints in the browser worker
+
+The browser file controls use version 1 of the `quidditch-tournament`
+JSON format. The worker handles these commands through `HouseCupSession`.
+
+| Cup action | Behaviour |
+| --- | --- |
+| `export` | Returns a `snapshot` after kickoff, between fixtures or after the final. Finish the current match or leave its replay first. |
+| `preview` | Validates the snapshot and returns the houses, table, schedule, next fixture or champion, and available team links without changing the session. |
+| `restore` | Validates again and opens the saved cup under a new ID. Replacing an open cup requires its current ID and explicit confirmation. |
+
+The file includes the rules, house order, lineup sources, players, badges
+and complete match recordings. The worker checks the event sequence,
+scores and statistics and rebuilds the standings from completed games.
+Loading and replaying leave the random generator untouched. Future games
+use fresh randomness.
+
+The optional `links` object maps selected house IDs to the choices offered
+in the preview. Use `link` for an identical saved team, `save` for a missing
+one or `replace` to explicitly overwrite a different unlocked lineup.
+Omitted houses stay private. The snapshot preserves the original setup
+mode and lineup sources. Each import makes fresh choices for My Teams.

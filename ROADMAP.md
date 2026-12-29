@@ -1,10 +1,15 @@
 # Browser simulator roadmap
 
-**Phase 8 is in progress.** Update the checklist
-in the same commit as each completed milestone.
+**Phase 8 is complete.** [Play Version 2.0.0](https://vladyslavsynytskyi.github.io/Quidditch_cup_simulation/)
+or [read the release notes](docs/releases/v2.0.0.md).
+Update the checklist in the same commit as each completed milestone.
 
 The original plan grouped work by feature. We built a playable exhibition
 match first, so the development phase numbers differ from the original ones.
+
+The `archive/browser-gui` tag preserves the [61 development commits](https://github.com/VladyslavSynytskyi/Quidditch_cup_simulation/commits/005be9fbdb926a825a8cf39baf4161ca12df838f/)
+that became Version 2.0.0 on `main`. See the [development guide](docs/development.md)
+for local setup, tests and deployment.
 
 ## What shipped on the browser branch
 
@@ -13,11 +18,11 @@ match first, so the development phase numbers differ from the original ones.
 | 1. Engine refactoring | Complete | Keep the CLI and browser on the same Python rules. |
 | 2. Browser integration | Complete | Keep the static package and Pyodide worker in sync. |
 | 3. Visual foundation | In place | Keep Exhibition, Teams and Cups usable across screen sizes. |
-| 4. Match simulator | Exhibition and both cups support playback, with all six World Cup formats verified | Check playback on the hosted build. |
+| 4. Match simulator | Playback verified on the public site | Keep playback tests green. |
 | 5. Team manager | Private and linked lineups, optional import choices and independent locks | Preserve keyboard navigation and lock feedback. |
-| 6. Tournament interface | Both cups complete, including standings, bracket navigation, champions and archived replays | Verify the hosted tournament flows. |
+| 6. Tournament interface | House Cup and all six World Cup formats verified online | Keep tournament exports compatible. |
 | 7. Visual polish | Complete | Follow up on spoken match feedback in Narrator. |
-| 8. Testing and release | Regression checks passed on GitHub and the Pages workflow is ready | Publish from `main` with approval, verify the hosted build and finish the release notes. |
+| 8. Testing and release | [Version 2.0.0 released](https://github.com/VladyslavSynytskyi/Quidditch_cup_simulation/releases/tag/v2.0.0) | Keep release notes and screenshots current as the interface changes. |
 
 Development phase 1 covered the engine. Phase 2 delivered the browser runtime
 and playable exhibition. Phase 3 added team selection, random matchups,
@@ -529,10 +534,10 @@ added 826–874 bytes to each final summary.
   checks and browser tests in GitHub Actions.
 - [x] **3. Prepare GitHub Pages deployment.** Add a manual workflow that
   runs checks on `main` and publishes that run's verified ZIP.
-- [ ] **4. Verify the hosted simulator.** Test the public link, startup,
+- [x] **4. Verify the hosted simulator.** Test the public link, startup,
   exhibitions, both cups, file transfers and mobile layouts.
-- [ ] **5. Document the release.** Add the verified link, screenshots and
-  release notes. Confirm the release tag before publishing it.
+- [x] **5. Document the release.** Add screenshots and release notes.
+  Confirm the release tag before publishing it.
 
 #### Commit 1 verification
 
@@ -579,9 +584,27 @@ HTML entry point, the engine manifest, `engine/__init__.py` or `.nojekyll`
 caused staging to fail in five separate checks. Chrome followed the local
 `/Quidditch_cup_simulation/` redirect, loaded both lineups and finished a match.
 
-The first live deployment and hosted checks are pending. After the merge,
-follow the [publication instructions](README.md#publish-to-github-pages)
-when the release is approved.
+#### Commit 4 verification
+
+The [first Pages deployment](https://github.com/VladyslavSynytskyi/Quidditch_cup_simulation/actions/runs/52573807557)
+published Version 2.0.0 (`86588bc`) from `main`. All 106 Python tests
+passed. Chrome, Firefox and Edge each passed the packaged browser suites.
+
+In a fresh Chrome profile, the public HTTPS link opened the simulator,
+loaded 14 players and finished an exhibition at a 320-pixel viewport width.
+The desktop revisit started successfully. All 14 engine files returned
+HTTP 200. The local test pages ran against the hosted simulator and
+passed 674 integration checks and 25 playback checks. All 242 badges
+loaded. The integration checks covered both cups, archived replays and
+file transfers with simulated file dialogs.
+
+#### Commit 5 verification
+
+The [quick start](README.md) shows exhibition playback. The
+[player manual](docs/manual.md) illustrates the lineup editor, House Cup
+results and World Cup bracket. The [GitHub release](https://github.com/VladyslavSynytskyi/Quidditch_cup_simulation/releases/tag/v2.0.0)
+tags the deployed commit `86588bc` as `v2.0.0`. Its browser ZIP matches
+the 298-file archive verified by the publication workflow.
 
 ## Scope decisions to revisit
 
