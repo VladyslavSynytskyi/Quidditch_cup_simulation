@@ -1,6 +1,6 @@
 # Quidditch Cup Simulation
 
-**[Play in your browser](https://vladyslavsynytskyi.github.io/Quidditch_cup_simulation/)** · [Player manual](docs/manual.md) · [Download the browser ZIP](https://github.com/VladyslavSynytskyi/Quidditch_cup_simulation/releases/download/v2.0.0/quidditch-cup.zip)
+**[Play in your browser](https://vladyslavsynytskyi.github.io/Quidditch_cup_simulation/)** · [Player manual](docs/manual.md) · [Download the browser ZIP](https://github.com/VladyslavSynytskyi/Quidditch_cup_simulation/releases/latest/download/quidditch-cup.zip)
 
 Watch a match, build a team or run a tournament. The online simulator
 needs a modern browser and an internet connection. No installation required.
@@ -33,7 +33,7 @@ With Python 3 installed, run `python main.py` from the repository root to
 [play offline in the terminal](docs/manual.md#command-line).
 For the browser version, follow the [local server instructions](docs/development.md#run-locally).
 
-[Development guide](docs/development.md) · [Engine reference](docs/engine.md) · [Release notes](docs/releases/v2.0.0.md) · [Roadmap](docs/roadmap.md)
+[Development guide](docs/development.md) · [Engine reference](docs/engine.md) · [Release notes](https://github.com/VladyslavSynytskyi/Quidditch_cup_simulation/releases/latest) · [Roadmap](docs/roadmap.md)
 
 ---
 

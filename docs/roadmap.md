@@ -1,7 +1,7 @@
 # Browser simulator roadmap
 
-**Phase 8 is complete.** [Play Version 2.0.0](https://vladyslavsynytskyi.github.io/Quidditch_cup_simulation/)
-or [read the release notes](releases/v2.0.0.md).
+**Phase 8 is complete.** [Play the simulator](https://vladyslavsynytskyi.github.io/Quidditch_cup_simulation/)
+or [read the latest release notes](https://github.com/VladyslavSynytskyi/Quidditch_cup_simulation/releases/latest).
 Update the checklist in the same commit as each completed milestone.
 
 The original plan grouped work by feature. We built a playable exhibition
@@ -11,11 +11,12 @@ The `archive/browser-gui` tag preserves the [61 development commits](https://git
 that became Version 2.0.0 on `main`. See the [development guide](development.md)
 for local setup, tests and deployment.
 
-## After Version 2.0.1
+## [Version 2.0.2](releases/v2.0.2.md)
 
 - [x] Document [third-party credits](legal.md) and display the fan project notice in both interfaces.
 - [x] Replace the population table with [Natural Earth draw weights](engine.md#draw-weights) and verify existing cup files.
 - [x] Rename the rules called FIFA in the historical notes below to **Standard**. Keep the saved format compatible.
+- [x] Publish the [tested browser ZIP](https://github.com/VladyslavSynytskyi/Quidditch_cup_simulation/releases/tag/v2.0.2) from the [Pages deployment](https://github.com/VladyslavSynytskyi/Quidditch_cup_simulation/actions/runs/52595171813).
 
 ## What shipped on the browser branch
 

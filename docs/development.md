@@ -206,3 +206,11 @@ regression checks and leaves the public site unchanged.
    review the pending deployment.
 4. Open the deployment URL in the run summary. Check that the root takes
    you to `web/`, two lineups appear and a match plays through full time.
+
+## Publish a GitHub release
+
+Tag the deployed commit and attach the verified `quidditch-cup.zip` from
+that Pages run to the release. Keep this filename for every stable release.
+The README uses [GitHub's latest release links](https://docs.github.com/en/repositories/releasing-projects-on-github/linking-to-releases)
+for both the notes and the download. After publishing, check that the
+download matches the deployment artifact's SHA-256 checksum.
