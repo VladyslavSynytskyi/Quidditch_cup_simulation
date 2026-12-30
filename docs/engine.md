@@ -102,10 +102,10 @@ private edits and keeps changes already saved to My Teams.
 | Draft action | Behaviour |
 | --- | --- |
 | `status` | Refresh linked players and badges. A deleted or renamed link needs a new choice before kickoff. |
-| `update-draw` | Send all `groups` with four positions each. Use a country ID or `null` for each position. Keep the original group count and use each team name only once. |
+| `update-draw` | Send all `groups` with four positions each. Use a country, house or saved club ID or `null` for each position. Keep the original group count and use each team name only once. |
 | `randomise-group` | Send a one-based `group` number. Include `confirmed: true` if it has any teams. Draw four countries absent from the current draw. |
 | `fill-empty` | Draw countries only for vacant positions across all groups. A full draw stays unchanged and consumes no randomness. |
-| `choose` | Send a drawn country's `id` and `source`. Use `"linked"` for its saved team or `"private"` for a fresh lineup. |
+| `choose` | Send a country or house's `id` and `source`. Use `"linked"` for its saved team or `"private"` for a fresh lineup. |
 | `edit` | Send `id`, seven `players` and a `badge` (bundled ID, PNG or null). Use `save: true` to save a private team. Replacing an existing lineup requires its ID as `replaceId`. |
 | `redraw` | Send `confirmed: true` to draw new groups under the same settings. Use the new `cupId` from the response. |
 | `start` | Require every position and lineup to be filled. Freeze the draw and lock its linked teams until the final or abandonment. |
@@ -116,10 +116,14 @@ a new ID. To swap two teams, exchange their IDs in
 `groups` and submit both changes together. The worker validates the whole
 draw before changing any lineup. Teams that move keep their players,
 badges and saved links. Removing a team releases its link and discards any
-private edits. A newly added country starts with a private lineup unless
-its ID is in the optional `linkedIds` array. The worker accepts those links
-only in `"mine"` mode and only for newly added, unlocked saved teams.
-An invalid link rejects the entire change.
+private edits. A newly added country or house starts with a private lineup
+unless its ID is in the optional `linkedIds` array. Custom clubs require a
+link. Removing a club from My Teams leaves an empty position in the draft.
+
+Links require `"mine"` mode and a newly added saved team that is outside
+an active Exhibition match. An invalid link rejects the entire change.
+Each cup tracks its own links and locks. Two cups can share a saved house.
+Once either starts, the lineup stays read-only until the last lock clears.
 
 Only `groups` includes empty positions. The `lineups` array lists occupied
 positions in draw order. Match lineups to positions by ID.
@@ -164,23 +168,25 @@ matching `finish-watched` or `end-replay` command.
 World Cup files use `type: "quidditch-tournament"` and `format: "world-cup"`.
 Automatic draws retain `version: 1` and the continent allocation check.
 Manually edited draws use `version: 2` and `draw: "custom"`. These draws
-allow any continent distribution. A full automatic redraw resets the
-format to version 1.
+allow any continent distribution, houses and linked clubs. A full automatic
+redraw resets the format to version 1. Club IDs are local to each session.
+The worker matches clubs by normalized name, keeps the file IDs in the
+frozen draw and locks the corresponding local IDs when selected.
 
 The file records the size, rules, original lineup
 mode, players and badges. The order of `lineups` gives the draw, with four
-countries per group. The `results` array holds completed recordings in
+teams per group. The `results` array holds completed recordings in
 fixture order. Session IDs, locks and random generator state stay out of
 the file.
 
-The worker checks the country IDs and lineups, validates each
+The worker checks the team IDs and lineups, validates each
 recording, then rebuilds the group tables, qualifiers, knockout fixtures
 and champion. A mismatch with the saved progress returns `fileError` on
 preview or restore and leaves the current cup and My Teams unchanged.
 Reopening the same checkpoint restores the same completed matches.
 Unplayed fixtures use fresh randomness.
 
-Use the preview's `linkOptions` to choose which countries to include in
+Use the preview's `linkOptions` to choose which teams to include in
 the optional `links` object. The choices work like the House Cup options
 below. Omitted teams stay private. Selected teams stay locked until the
 final. Opening a completed tournament adds no locks.

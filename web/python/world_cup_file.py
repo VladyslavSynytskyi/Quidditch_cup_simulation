@@ -1,5 +1,6 @@
 """World Cup checkpoints. The frozen lineup order is the original draw."""
 
+import re
 from collections import Counter
 
 from engine.tournaments import (SCHEDULE_INDICES, Tournament, get_team_allocation,
@@ -73,14 +74,28 @@ def restore(data, fixture):
     if not isinstance(lineups, list) or len(lineups) != size:
         raise ValueError(f"Expected {size} World Cup lineups.")
     names = {}
+    used = set()
+    builtins = {fixture._name_key(e.name) for e in fixture.catalogue.values() if e.kind != "custom"}
     continents = Counter()
     for slot in lineups:
         key = slot.get("id") if isinstance(slot, dict) else None
         entry = fixture.catalogue.get(key) if isinstance(key, str) else None
-        if not entry or entry.kind != "country" or key in names:
-            raise ValueError("Each country in the draw must have a unique catalogue ID.")
-        names[key] = entry.name
-        continents[entry.continent] += 1
+        if custom and isinstance(key, str) and re.fullmatch(r"custom:[1-9][0-9]*", key):
+            name = slot.get("name")
+            if (not isinstance(name, str) or not 1 <= len(name) <= 60 or not name.isprintable()
+                    or name.strip() != name or fixture._name_key(name) in builtins
+                    or data.get("mode") != "mine" or slot.get("source") != "linked"):
+                raise ValueError("Invalid custom club in the World Cup draw.")
+        elif entry and (entry.kind == "country" or (custom and entry.kind == "house")):
+            name = entry.name
+            continents[entry.continent] += 1
+        else:
+            raise ValueError("Invalid team in the World Cup draw.")
+        normalized = fixture._name_key(name)
+        if key in names or normalized in used:
+            raise ValueError("Each team must have a unique ID and name.")
+        used.add(normalized)
+        names[key] = name
     if not custom and continents != get_team_allocation(size):
         raise ValueError("The country draw does not match the World Cup continent allocation.")
     teams = checked_teams(lineups, data.get("mode"), fixture.checked_badge, names)

@@ -102,6 +102,80 @@ class WorldCupSessionTests(unittest.TestCase):
     def save(self, *teams):
         self.fixture.import_teams_json(json.dumps({"teams": teams, "collectionOnly": True}))
 
+    def test_temporary_draw_uses_fresh_houses_and_excludes_custom_clubs(self):
+        draft = self.draft("temporary")
+        first = draft["lineups"][0]
+        self.save(dict(first, name="Gryffindor", badge="house:slytherin"), dict(first, name="Owls"))
+        groups = draft["groups"]
+        groups[0][0] = "custom:1"
+        for links in ([], ["custom:1"]):
+            with self.assertRaises(ValueError):
+                self.send("update-draw", cupId=draft["cupId"], groups=groups, linkedIds=links)
+        groups[0][0] = "house:gryffindor"
+        with self.assertRaises(ValueError):
+            self.send("update-draw", cupId=draft["cupId"], groups=groups, linkedIds=[groups[0][0]])
+        updated = self.send("update-draw", cupId=draft["cupId"], groups=groups)
+        house = updated["lineups"][0]
+        self.assertEqual(house["source"], "private")
+        self.assertIsNone(house["badge"])
+        self.send("start", cupId=updated["cupId"])
+        self.assertFalse(self.fixture.cup_locks)
+        data = self.send("export", cupId=updated["cupId"])["snapshot"]
+        self.assertEqual(self.send("preview", snapshot=data)["preview"]["lineups"][0], house)
+
+    def test_club_rename_and_removal_follow_the_draw_without_reusing_a_link(self):
+        draft = self.draft()
+        self.save(dict(draft["lineups"][0], name="Owls", badge="house:ravenclaw"))
+        groups = draft["groups"]
+        groups[1][2] = "custom:1"
+        with self.assertRaises(ValueError):
+            self.send("update-draw", cupId=draft["cupId"], groups=groups)
+        updated = self.send("update-draw", cupId=draft["cupId"], groups=groups, linkedIds=["custom:1"])
+        key = updated["cupId"]
+        club = updated["lineups"][6]
+        self.assertEqual(club["badge"], "house:ravenclaw")
+        with self.assertRaises(ValueError):
+            self.send("choose", cupId=key, id=club["id"], source="private")
+        self.fixture.save_lineup(dict(club, name="Snowy Owls"))
+        self.assertEqual(self.send("status")["lineups"][6]["name"], "Snowy Owls")
+        self.fixture.remove_team_json(json.dumps({"id": club["id"]}))
+        self.assertIsNone(self.send("status")["groups"][1][2])
+        with self.assertRaises(ValueError):
+            self.send("start", cupId=key)
+        self.assertEqual(len(self.send("fill-empty", cupId=key)["lineups"]), 16)
+        self.assertFalse(self.fixture.cup_links)
+
+    def test_one_house_can_share_a_lineup_and_hold_two_independent_locks(self):
+        draft = self.draft()
+        self.save(dict(draft["lineups"][0], name="Gryffindor"))
+        house = HouseCupSession(self.fixture)
+        def houses(action, **fields):
+            return json.loads(house.command_json(json.dumps(dict(action=action, **fields))))
+
+        key = "house:gryffindor"
+        house_id = houses("setup", mode="mine", linkedIds=[key])["cupId"]
+        groups = draft["groups"]
+        groups[0][0] = key
+        private = self.send("update-draw", cupId=draft["cupId"], groups=groups)
+        self.assertEqual(private["lineups"][0]["source"], "private")
+        world_id = private["cupId"]
+        shared = self.send("choose", cupId=world_id, id=key, source="linked")
+        players = shared["lineups"][0]["players"]
+        players[0]["name"] = "Shared captain"
+        self.send("edit", cupId=world_id, id=key, players=players, badge="house:slytherin")
+        self.assertEqual(next(s for s in houses("status")["lineups"] if s["id"] == key),
+                         self.send("status")["lineups"][0])
+        self.send("start", cupId=world_id)
+        with self.assertRaises(ValueError):
+            houses("edit", cupId=house_id, id=key, players=players)
+        self.assertEqual(houses("start", cupId=house_id)["lockedIds"], [key])
+        houses("finish-cup", cupId=house_id, fixtureNumber=1, confirmed=True)
+        self.assertEqual(self.fixture.cup_locks, {key})
+        with self.assertRaises(ValueError):
+            self.fixture.remove_team_json(json.dumps({"id": key}))
+        self.send("discard", cupId=world_id, confirmed=True)
+        self.assertFalse(self.fixture.cup_locks)
+
     def test_swapping_positions_keeps_private_edits_and_saved_links(self):
         draft = self.draft()
         key = draft["cupId"]

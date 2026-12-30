@@ -84,7 +84,7 @@ function createCupFiles(getFixture) {
     const next = cup.nextFixture;
     const count = world ? cup.played : cup.schedule.filter(game => game.score).length;
     const total = world ? cup.totalFixtures : cup.schedule.length;
-    const name = world ? "World Cup · " + (cup.rules === "fifa" ? "Standard" : "Canon") + " · " + cup.size + " countries" : "House Cup";
+    const name = world ? "World Cup · " + (cup.rules === "fifa" ? "Standard" : "Canon") + " · " + cup.size + " teams" : "House Cup";
     summary.replaceChildren(element("strong", "", name + " · " + count + " of " + total + " played"));
     const round = world && next ? cup.rounds[cup.currentRound - 1] : null;
     const stage = round ? (round.fixtures.length === 1 ? "Final" : round.title) + " · " : "";
@@ -127,7 +127,8 @@ function createCupFiles(getFixture) {
     if (getCup()) changes.push("Replace the open " + (world ? "World Cup" : "House Cup") + " and its replays.");
     const replace = preview.lineups.filter(slot => choices[slot.id] === "replace");
     if (replace.length) changes.push("Replace " + replace.map(slot => slot.name).join(", ") + " in My Teams.");
-    if (getFixture().some(team => ["replace", "save"].includes(choices[team.catalogueId]))) {
+    const changed = preview.lineups.filter(slot => ["replace", "save"].includes(choices[slot.id]));
+    if (getFixture().some(team => changed.some(slot => teamNameKey(slot.name) === teamNameKey(team.name)))) {
       changes.push("Update the Exhibition lineup and clear its current report.");
     }
     get("cup-file-changes").textContent = changes.join(" ");
@@ -210,7 +211,7 @@ function createCupFiles(getFixture) {
         group.append(element("h3", "", round.title), ...round.standings.map(teamRow));
         countries.append(group);
       }
-      countries.append(element("p", "", "No matching countries."));
+      countries.append(element("p", "", "No matching teams."));
       filterCountries();
     } else {
       houses.append(...preview.standings.map(teamRow));

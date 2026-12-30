@@ -2325,13 +2325,20 @@ async function checkWorldCupSetup() {
           [...find("#world-view .card")].every(card => card.scrollWidth <= card.clientWidth),
           "World Cup " + (get("world-setup").hidden ? get("world-title").textContent : "setup") + " fits at " + width + "px");
   };
+  await navigate("teams");
+  button("new-team");
+  await waitFor(() => get("lineup-editor").open, "new World Cup club");
+  typeTeamName("Harbour Owls");
+  get("player-name-0").value = "Club captain";
+  button("change-badge");
+  find('#badge-options [data-id="house:hufflepuff"]')[0].click();
+  await send("save-team");
   await navigate("cups");
   button("new-cup");
   await send("confirm-discard");
   find('#cup-setup [value="mine"]')[0].click();
   for (const input of find("#cup-choices input")) if (!input.checked) input.click();
   await send("prepare-cup");
-  const houses = get("cup-lineups").textContent;
   button("show-world");
   check(get("house-view").hidden && !get("world-view").hidden && get("show-world").getAttribute("aria-pressed") === "true" &&
         get("cups-view").getAttribute("aria-labelledby") === "world-title", "Cups switches to World Cup setup");
@@ -2341,6 +2348,26 @@ async function checkWorldCupSetup() {
   get("world-rules").open = true;
   await fit(320);
   await fit(1280);
+  option("mode", "mine");
+  await send("draw-world");
+  change(rows()[0]).click();
+  pick("house:gryffindor").click();
+  await waitFor(() => !get("cups-view").inert, "linking a house in both drafts");
+  rows()[0].open = true;
+  rows()[0].querySelector(".world-edit").click();
+  check(get("editor-note").textContent.includes("both cups"), "A shared lineup warns before editing both drafts");
+  get("player-name-0").value = "From the World Cup";
+  await send("save-lineup");
+  button("show-house");
+  const sharedHouse = () => find('#cup-lineups [data-id="house:gryffindor"]')[0];
+  check(sharedHouse().textContent.includes("From the World Cup"), "The House Cup receives World Cup edits");
+  sharedHouse().querySelector(".cup-edit").click();
+  get("player-name-0").value = "From the House Cup";
+  await send("save-lineup");
+  const houses = get("cup-lineups").textContent;
+  button("show-world");
+  check(rows()[0].textContent.includes("From the House Cup"), "The World Cup receives House Cup edits");
+  await confirm("change-world");
   for (const [size, fifa, canon] of [[16, 31, 27], [32, 63, 55], [64, 127, 111]]) {
     option("size", size);
     for (const [rules, total] of [["fifa", fifa], ["canon", canon]]) {
@@ -2382,8 +2409,12 @@ async function checkWorldCupSetup() {
         pick(originalIds[60]).disabled && pick(originalIds[0]).textContent.includes("Swap · Group 1"),
         "Temporary picker hides My Teams and identifies occupied positions across filtered groups");
   await fit(320);
-  check(get("picker").scrollWidth <= get("picker").clientWidth && find("#team-options button").length === 237,
-        "Country choices fit a phone screen");
+  check(get("picker").scrollWidth <= get("picker").clientWidth && find("#team-options button").length === 241 &&
+        !get("team-options").textContent.includes("Harbour Owls"), "Temporary choices show only countries and houses on a phone");
+  get("team-filters").querySelector('[data-kind="house"]').click();
+  check(find("#team-options button").length === 4 && !pick("house:gryffindor").disabled &&
+        hasBadge(pick("house:gryffindor").querySelector("img"), "gryffindor.svg"),
+        "Temporary houses use their default badges even when a saved house is playing");
   button("random-team");
   check(get("world-confirm").open && get("world-confirm-note").textContent.includes("cup-only edits"),
         "Random replacements skip occupied teams and warn before discarding private edits");
@@ -2501,7 +2532,7 @@ async function checkWorldCupSetup() {
   check(country().textContent.includes("Shared captain"), "A shared change reaches the pending draw");
   const position = rows().indexOf(country());
   change(country()).click();
-  const unused = [...find("#team-options button")].find(b => !rows().some(row => row.dataset.id === b.dataset.id));
+  const unused = [...find('#team-options [data-id^="country:"]')].find(b => !rows().some(row => row.dataset.id === b.dataset.id));
   get("team-search").value = unused.dataset.id.slice(8);
   get("team-search").dispatchEvent(new Event("input"));
   check(get("team-options").firstElementChild === pick(unused.dataset.id), "World Cup search recognises country codes");
@@ -2524,6 +2555,19 @@ async function checkWorldCupSetup() {
   check(rows()[position] === country() && country().dataset.source === "linked" &&
         country().textContent.includes("Shared captain") && hasBadge(country().querySelector("img"), "ravenclaw.svg"),
         "Filling another group keeps the saved lineup and badge linked");
+  change(rows()[5]).click();
+  mine.click();
+  const club = [...find("#team-options button")].find(b => b.textContent.includes("Harbour Owls"));
+  club.click();
+  await waitFor(() => !get("cups-view").inert, "adding a saved club");
+  check(rows()[5].textContent.includes("Club captain") && rows()[5].dataset.source === "linked" &&
+        hasBadge(rows()[5].querySelector("img"), "hufflepuff.svg"), "My Teams includes custom clubs with their badge and players");
+  change(rows()[6]).click();
+  mine.click();
+  pick("house:gryffindor").click();
+  await waitFor(() => !get("cups-view").inert, "adding a house from a running cup");
+  check(rows()[6].dataset.source === "linked" && rows()[6].querySelector(".world-edit").disabled &&
+        !get("start-world").disabled, "An active House Cup lineup can join the World Cup read-only");
   await navigate("exhibition");
   button("change-home");
   check(!get("team-filters").querySelector('[data-kind="house"]').hidden &&
@@ -2617,6 +2661,8 @@ async function checkWorldCupSetup() {
   await navigate("teams");
   check(saved().disabled && saved().textContent.includes("World Cup") && house().disabled && house().textContent.includes("House Cup"),
         "Both cups lock their own saved teams simultaneously");
+  check(house().textContent.includes("World Cup") && find('#directory [data-id="' + club.dataset.id + '"] button')[0].disabled,
+        "The shared house shows both locks and the custom club is locked too");
   await navigate("cups");
   await confirm("world-groups-finish");
   check(get("world-show-groups").nextElementSibling === get("world-show-bracket"),

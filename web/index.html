@@ -37,17 +37,17 @@
   <link rel="stylesheet" href="css/bracket.css?v=4">
   <script defer src="js/playback.js?v=5"></script>
   <!-- Version changed assets so cached visits use the scripts for this page. -->
-  <script defer src="js/identity.js?v=10"></script>
-  <script defer src="js/team-files.js?v=15"></script>
+  <script defer src="js/identity.js?v=11"></script>
+  <script defer src="js/team-files.js?v=16"></script>
   <script defer src="js/match.js?v=13"></script>
-  <script defer src="js/picker.js?v=14"></script>
-  <script defer src="js/lineup.js?v=14"></script>
+  <script defer src="js/picker.js?v=15"></script>
+  <script defer src="js/lineup.js?v=15"></script>
   <script defer src="js/navigation.js?v=14"></script>
-  <script defer src="js/cup-files.js?v=5"></script>
-  <script defer src="js/cups.js?v=15"></script>
+  <script defer src="js/cup-files.js?v=6"></script>
+  <script defer src="js/cups.js?v=16"></script>
   <script defer src="js/bracket.js?v=4"></script>
-  <script defer src="js/world-cup.js?v=14"></script>
-  <script defer src="js/app.js?v=24"></script>
+  <script defer src="js/world-cup.js?v=15"></script>
+  <script defer src="js/app.js?v=25"></script>
 </head>
 <body>
   <div id="startup">
@@ -300,10 +300,10 @@
               <legend>Team lineups</legend>
               <div class="cup-modes">
                 <label class="card"><input type="radio" name="mode" value="mine" checked>
-                  <span><strong>Use My Teams</strong>Choose saved countries after the draw or save new lineups. Linked teams share edits with My Teams.</span>
+                  <span><strong>Use My Teams</strong>Add countries, houses or any saved club. Linked teams share edits with My Teams.</span>
                 </label>
                 <label class="card"><input type="radio" name="mode" value="temporary">
-                  <span><strong>Temporary teams</strong>Generate fresh lineups. All your changes stay in this cup.</span>
+                  <span><strong>Temporary teams</strong>Choose countries or houses with fresh lineups. Changes stay in this cup.</span>
                 </label>
               </div>
             </fieldset>
@@ -412,9 +412,9 @@
       </label>
       <div id="cup-country-tools" hidden>
         <label for="cup-country-search">My Teams · optional</label>
-        <input id="cup-country-search" type="search" aria-label="Find a country" placeholder="Find a country" autocomplete="off">
+        <input id="cup-country-search" type="search" aria-label="Find a team" placeholder="Find a team" autocomplete="off">
         <button id="cup-country-toggle">Select all</button>
-        <button id="cup-country-skip">Skip country list</button>
+        <button id="cup-country-skip">Skip team list</button>
       </div>
       <div id="cup-file-houses"></div>
       <div id="cup-file-countries" hidden></div>

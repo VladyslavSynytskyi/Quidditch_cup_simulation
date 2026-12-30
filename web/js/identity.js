@@ -3,8 +3,14 @@
 const neutralBadge = "assets/neutral.svg";
 const badgeVersion = new URL(document.currentScript.src).search;
 
+function isCupLinked(entry) {
+  return entry.houseLinked || entry.worldLinked;
+}
+
 function cupName(entry) {
-  return entry.kind === "country" ? "World Cup" : "House Cup";
+  const house = entry.cupLocked ? entry.houseLocked : entry.houseLinked;
+  const world = entry.cupLocked ? entry.worldLocked : entry.worldLinked;
+  return house && world ? "House Cup and World Cup" : world ? "World Cup" : "House Cup";
 }
 
 function teamNameKey(name) {

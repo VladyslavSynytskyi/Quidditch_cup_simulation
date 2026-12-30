@@ -68,8 +68,11 @@ class WorldCupSession:
                 if key is None:
                     continue
                 entry = self.fixture.catalogue.get(key) if isinstance(key, str) else None
-                if not entry or entry.kind != "country":
-                    raise ValueError("Choose a country from the catalogue.")
+                if not entry:
+                    raise ValueError("Choose a team from the catalogue.")
+                if entry.kind == "custom" and key not in self.lineups.links and (
+                        not isinstance(links, list) or key not in links):
+                    raise ValueError("Custom clubs must be linked from My Teams.")
                 name = self.fixture._name_key(entry.name)
                 if name in used:
                     raise ValueError("Each team can appear only once in the World Cup.")
@@ -113,6 +116,18 @@ class WorldCupSession:
                     group[index] = self.country_ids[next(picks)]
         return self._update_draw(groups, [])
 
+    def _sync_clubs(self):
+        # A renamed club keeps its ID. Removing it also removes its catalogue entry.
+        for key in list(self.lineups.names):
+            entry = self.fixture.catalogue.get(key)
+            if entry:
+                self.lineups.names[key] = entry.name
+            else:
+                del self.lineups.names[key]
+                for group in self.groups:
+                    if key in group:
+                        group[group.index(key)] = None
+
     def _command(self, request):
         action = request.get("action")
         if action in ("preview", "restore"):
@@ -131,6 +146,8 @@ class WorldCupSession:
             return self._draft()
         if self.lineups is None:
             raise ValueError("Set up a World Cup first.")
+        if not self.cup:
+            self._sync_clubs()
         if action == "status":
             return self._summary() if self.cup else self._draft()
         cup_id = request.get("cupId")
@@ -227,7 +244,7 @@ class WorldCupSession:
 
         active_id = self.cup_id if self.lineups else None
         links, changes = apply_links(self.fixture, request, options, active_id)
-        # A replacement draw can have a completely different set of countries.
+        # A replacement draw can have a completely different set of teams.
         if self.lineups:
             self.lineups.release()
         self.lineups = CupLineups(self.fixture, {slot["id"]: slot["name"] for slot in lineups})

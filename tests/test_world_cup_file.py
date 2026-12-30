@@ -24,6 +24,27 @@ class WorldCupFileTests(unittest.TestCase):
         self.target = WorldCupSession(self.fixture)
         random.seed(1)
 
+    def test_club_links_resolve_by_name_across_sessions_and_keep_the_original_file_ids(self):
+        draft = command(self.source, "setup", mode="mine", rules="canon", size=16)
+        club = dict(draft["lineups"][0], name="Owls", badge="house:hufflepuff")
+        for fixture, name in [(self.source.fixture, "Owls"), (self.fixture, "Falcons")]:
+            fixture.import_teams_json(json.dumps({"collectionOnly": True, "teams": [dict(club, name=name)]}))
+        groups = draft["groups"]
+        groups[0][:2] = ["custom:1", "house:gryffindor"]
+        updated = command(self.source, "update-draw", groups=groups, linkedIds=["custom:1"], cupId=draft["cupId"])
+        command(self.source, "start", cupId=updated["cupId"])
+        command(self.source, "simulate-next", cupId=updated["cupId"], fixtureNumber=1)
+        data = export(self.source)
+        preview = command(self.target, "preview", snapshot=data)["preview"]
+        self.assertEqual(preview["linkOptions"]["custom:1"], "save")
+        restored = command(self.target, "restore", snapshot=data, links={"custom:1": "save"})
+        self.assertEqual(restored["lockedIds"], ["custom:2"])
+        self.assertEqual(self.fixture.catalogue["custom:1"].name, "Falcons")
+        self.assertEqual(self.fixture.catalogue["custom:2"].name, "Owls")
+        self.assertEqual(self.fixture.badges["custom:2"], club["badge"])
+        self.assertEqual(export(self.target), data)
+        self.assertEqual(command(self.target, "preview", snapshot=data)["preview"]["linkOptions"]["custom:1"], "link")
+
     def test_all_formats_resume_the_same_draw_and_finish_like_uninterrupted_play(self):
         for size in (16, 32, 64):
             for rules in ("canon", "fifa"):

@@ -21,7 +21,7 @@ function createWorldCupView(send, edit, files, showPicker) {
   let replayOrigin;
   let draft, cup, pending, focusId;
   let rounds = [];
-  let countries = new Map();
+  let entrants = new Map();
   const edited = new Set();
   let frozen = new Map();
   const updateTools = files.connect("world", request, () => cup, () => !!draft || !viewer.hidden);
@@ -50,7 +50,7 @@ function createWorldCupView(send, edit, files, showPicker) {
     const fifa = setup.elements.rules.value === "fifa";
     const groups = size / 4;
     const matches = groups * (fifa ? 8 : 7) - 1;
-    get("world-format").textContent = size + " countries · " + matches + " matches";
+    get("world-format").textContent = size + (draft ? " teams · " : " countries · ") + matches + " matches";
     get("world-title").textContent = draft || cup ? "World Cup · " + (fifa ? "Standard" : "Canon") : "World Cup";
   }
 
@@ -85,7 +85,7 @@ function createWorldCupView(send, edit, files, showPicker) {
       if (id) locations.set(id, index + 1);
     }));
     const slots = new Map(draft.lineups.map(team => [team.id, team]));
-    const entries = Array.from(countries.values(), entry => {
+    const entries = Array.from(entrants.values(), entry => {
       const { id, name, kind, continent } = entry;
       const saved = !temporary && entry.players;
       const team = saved ? { ...entry } : { id, name, kind, continent };
@@ -96,13 +96,13 @@ function createWorldCupView(send, edit, files, showPicker) {
     showPicker(entries, {
       title: (slot ? "Change team" : "Choose team") + " · Group " + (group + 1),
       note: !slot ? "Choosing a team in the draw moves it here."
-        : temporary ? "Choose a country in the draw to swap."
+        : temporary ? "Choose a team in the draw to swap."
         : "Saved teams link to My Teams. Drawn teams swap places.",
       current: slot?.id, groups: locations, temporary,
       select(id) {
         const next = draft.groups.map(ids => [...ids]);
         const other = locations.get(id);
-        const name = countries.get(id).name;
+        const name = entrants.get(id).name;
         const fields = { groups: next };
         focusId = id;
         next[group][position] = id;
@@ -122,7 +122,7 @@ function createWorldCupView(send, edit, files, showPicker) {
             "? Both teams keep their lineups and badges.", "Swap teams", "update-draw", fields);
           return;
         }
-        if (!temporary && countries.get(id).players) fields.linkedIds = [id];
+        if (!temporary && entrants.get(id).players) fields.linkedIds = [id];
         if (slot && edited.has(slot.id)) {
           confirmAction("Replace " + slot.name + "?", "Choosing " + name + " will discard your cup-only edits to " +
             slot.name + ".", "Replace team", "update-draw", fields);
@@ -168,8 +168,8 @@ function createWorldCupView(send, edit, files, showPicker) {
     return actions;
   }
 
-  function countryRow(slot, open, group, position) {
-    const entry = countries.get(slot.id);
+  function teamRow(slot, open, group, position) {
+    const entry = entrants.get(slot.id);
     const linked = slot.source === "linked";
     const missing = slot.source === "missing";
     const saved = draft.mode === "mine" && entry.players;
@@ -178,7 +178,8 @@ function createWorldCupView(send, edit, files, showPicker) {
     row.dataset.source = slot.source;
     const summary = element("summary");
     const label = element("strong", "", slot.name);
-    const source = missing ? "Choose a lineup" : linked ? (entry.locked ? "In match · Locked" : "My Teams")
+    const source = missing ? "Choose a lineup" : linked && entry.cupLocked ? "House Cup · Locked"
+      : linked ? (entry.locked ? "In match · Locked" : "My Teams")
       : saved ? (entry.locked ? "Saved team in play" : "Saved lineup available") : "Cup only";
     label.append(element("small", "", source));
     summary.append(cupCrest(slot), label);
@@ -203,8 +204,8 @@ function createWorldCupView(send, edit, files, showPicker) {
       };
       actions.append(button);
     }
-    if (linked || missing) actions.append(chooseButton(slot, "private"));
-    if (!linked && saved && !entry.locked) actions.append(chooseButton(slot, "linked"));
+    if ((linked || missing) && entry.kind !== "custom") actions.append(chooseButton(slot, "private"));
+    if (!linked && saved && !entry.exhibitionLocked) actions.append(chooseButton(slot, "linked"));
     row.append(actions);
     row.open = open || missing;
     const change = element("button", "world-change", "⇄");
@@ -223,24 +224,29 @@ function createWorldCupView(send, edit, files, showPicker) {
   filter.onchange = showGroups;
 
   function setTeams(catalogue, releasedId) {
-    countries = new Map(catalogue.filter(e => e.kind === "country").map(e => [e.id, e]));
-    for (const country of countries.values()) country.cupLinked = false;
+    for (const entry of catalogue) entry.worldLinked = false;
     if (!draft) return;
+    entrants = new Map(catalogue.filter(e => draft.mode === "mine" || e.kind !== "custom").map(e => [e.id, e]));
+    // Removing a custom club also removes its identity. Built-ins can still generate a new lineup.
+    if (releasedId && !entrants.has(releasedId)) {
+      draft.lineups = draft.lineups.filter(slot => slot.id !== releasedId);
+      draft.groups = draft.groups.map(ids => ids.map(id => id === releasedId ? null : id));
+    }
     const slots = new Map(draft.lineups.map(slot => [slot.id, slot]));
     const open = new Set([...groups.querySelectorAll("details[open]")].map(row => row.dataset.id));
     let linked = 0, available = 0, locked = false;
     for (const slot of draft.lineups) {
-      const country = countries.get(slot.id);
+      const entry = entrants.get(slot.id);
       if (slot.source === "linked") {
-        if (releasedId === slot.id || !country.players) {
+        if (releasedId === slot.id || !entry.players) {
           Object.assign(slot, { source: "missing", players: null, badge: null });
         } else {
-          country.cupLinked = true;
+          entry.worldLinked = true;
           linked++;
-          if (country.locked) locked = true;
-          Object.assign(slot, { players: country.players, badge: country.badge });
+          if (entry.exhibitionLocked) locked = true;
+          Object.assign(slot, { name: entry.name, players: entry.players, badge: entry.badge });
         }
-      } else if (country.players && !country.locked) available++;
+      } else if (entry.players && !entry.exhibitionLocked) available++;
     }
     const vacancies = draft.size - draft.lineups.length;
     const missing = draft.groups.findIndex(ids => ids.some(id => slots.get(id)?.source === "missing"));
@@ -251,7 +257,7 @@ function createWorldCupView(send, edit, files, showPicker) {
       const heading = element("div", "card-heading");
       heading.append(element("h3", "", "Group " + (i + 1)), element("span", "", "Rating"));
       card.append(heading, ...ids.map((id, position) => id
-        ? countryRow(slots.get(id), open.has(id), i, position) : emptyRow(i, position)),
+        ? teamRow(slots.get(id), open.has(id), i, position) : emptyRow(i, position)),
         groupActions(i, ids.every(id => id === null)));
       return card;
     });
@@ -262,7 +268,7 @@ function createWorldCupView(send, edit, files, showPicker) {
     get("fill-world").disabled = !vacancies;
     const count = vacancies + (vacancies === 1 ? " empty slot" : " empty slots");
     get("world-summary").textContent = mode + ". " + (vacancies
-      ? count + " across all groups." : "Select a country to review its players. Use ⇄ to change teams.");
+      ? count + " across all groups." : "Select a team to review its players. Use ⇄ to change teams.");
     get("start-world").disabled = !!vacancies || missing >= 0 || locked;
     get("world-note").textContent = missing >= 0 ? "Choose a replacement in Group " + (missing + 1) + " before kickoff."
       : vacancies ? "Choose teams or use Fill empty slots before kickoff. " + count + " remaining."
@@ -280,7 +286,7 @@ function createWorldCupView(send, edit, files, showPicker) {
   function renderTable(group) {
     const canon = cup.rules === "canon";
     const showTies = ties.getAttribute("aria-pressed") === "true";
-    const columns = [["#", "Rank and change since the last match"], ["Country", "Country"]];
+    const columns = [["#", "Rank and change since the last match"], ["Team", "Team"]];
     if (showTies) {
       if (canon) columns.push(["SC", "Snitches caught"], ["Min", "Total catching time in minutes"]);
       columns.push(["+/-", "Score difference"], ["For", "Points scored"], ["Ag", "Points conceded"]);
@@ -418,7 +424,7 @@ function createWorldCupView(send, edit, files, showPicker) {
     get("world-groups-finish").hidden = !inGroups || cup.currentRound === rounds.length;
     get("world-finish").hidden = cup.totalFixtures - cup.played <= 1;
     get("close-world").hidden = !next;
-    get("world-lock-note").textContent = cup.lockedIds.length ? "Linked countries are locked until the cup ends."
+    get("world-lock-note").textContent = cup.lockedIds.length ? "Linked teams are locked until the cup ends."
       : next ? "Lineups are fixed for this cup." : "All matches are complete.";
     const last = fixtures.filter(game => game.score).at(-1);
     get("world-last").hidden = !last;
@@ -621,7 +627,7 @@ function createWorldCupView(send, edit, files, showPicker) {
   };
   get("fill-world").onclick = () => request("fill-empty");
   get("change-world").onclick = () => confirmAction("Change setup?", discardNote, "Discard draw", "discard");
-  get("redraw-world").onclick = () => confirmAction("Draw new groups?", "All countries will be drawn again. " + discardNote, "Redraw all", "redraw");
+  get("redraw-world").onclick = () => confirmAction("Draw new groups?", "Replace every group with a fresh country draw. " + discardNote, "Redraw all", "redraw");
   get("start-world").onclick = () => request("start");
   watch.onclick = () => {
     if (cup?.nextFixture && viewer.hidden) request("watch-next", { fixtureNumber: cup.nextFixture.fixtureNumber });

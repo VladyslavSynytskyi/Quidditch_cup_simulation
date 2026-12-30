@@ -23,7 +23,7 @@ can appear only once across the whole cup.
    a team already in another position.
 3. [x] Clear or randomise one group, clear the whole draw, fill only empty
    positions and keep the existing full redraw.
-4. [ ] Allow countries and houses in both modes. Include all saved teams
+4. [x] Allow countries and houses in both modes. Include all saved teams
    and custom clubs in **Use My Teams**. Keep **Temporary teams** isolated.
    Coordinate saved lineup edits and locks across Exhibition and both cups.
 5. [ ] Show each group's seven player skills and team ratings below the

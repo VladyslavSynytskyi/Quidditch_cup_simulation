@@ -156,7 +156,7 @@ function createTeamPicker(onSelect) {
     const current = entry.id === selection.current;
     const opponent = entry.id === selection.opponent;
     const group = selection.groups?.get(entry.id);
-    const locked = !group && selection.groups && entry.players && entry.locked;
+    const locked = !group && selection.groups && entry.players && entry.exhibitionLocked;
     button.dataset.id = entry.id;
     button.disabled = !!(current || opponent || locked);
     if (current) button.setAttribute("aria-current", "true");
@@ -168,7 +168,7 @@ function createTeamPicker(onSelect) {
 
   const open = createChoiceList(dialog, choice, choose, matches => {
     candidates = selection.groups
-      ? matches.filter(entry => !selection.groups.has(entry.id) && !(entry.players && entry.locked))
+      ? matches.filter(entry => !selection.groups.has(entry.id) && !(entry.players && entry.exhibitionLocked))
       : matches.filter(entry => !ids.includes(entry.id));
     randomTeam.disabled = !candidates.length;
     document.getElementById("team-count").textContent = matches.length + (matches.length === 1 ? " team" : " teams");
@@ -178,10 +178,7 @@ function createTeamPicker(onSelect) {
     selection = context;
     document.getElementById("picker-title").textContent = context.title;
     document.getElementById("selection-note").textContent = context.note;
-    dialog.querySelector('[data-kind="house"]').hidden = !!context.groups;
     dialog.querySelector('[data-kind="mine"]').hidden = !!context.temporary;
-    dialog.querySelector('[data-kind="country"]').hidden = !!context.temporary;
-    dialog.querySelector('[data-kind="all"]').textContent = context.temporary ? "Countries" : "All teams";
     open(entries);
   }
 

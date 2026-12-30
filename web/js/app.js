@@ -37,10 +37,12 @@ const navigationView = createNavigation(matchView.pause, () => {
   worldView.pause();
 }, entry => editor.openDirectory(entry));
 
-function updateLocks(cupIds, kind) {
+function updateLocks(cupIds, type) {
   for (const entry of catalogue) {
-    if (cupIds && entry.kind === kind) entry.cupLocked = cupIds.includes(entry.id);
-    entry.locked = entry.cupLocked || (playing && fixture.some(t => t.catalogueId === entry.id));
+    if (cupIds) entry[type === "world-cup" ? "worldLocked" : "houseLocked"] = cupIds.includes(entry.id);
+    entry.cupLocked = entry.houseLocked || entry.worldLocked;
+    entry.exhibitionLocked = playing && fixture.some(t => t.catalogueId === entry.id);
+    entry.locked = entry.cupLocked || entry.exhibitionLocked;
   }
 }
 
@@ -174,7 +176,11 @@ function start() {
           (!previous?.players || previous.name !== data.entry.name));
         if (data.type === "imported") teamFiles.accept(data.entries);
         if (data.action === "restore" && data.entries) {
-          for (const entry of data.entries) Object.assign(catalogue.find(e => e.id === entry.id), entry);
+          for (const entry of data.entries) {
+            const saved = catalogue.find(e => e.id === entry.id);
+            if (saved) Object.assign(saved, entry);
+            else catalogue.push(entry);
+          }
         }
         if (data.entry || data.releasedId) editor.accept(data.entry, data.releasedId);
         if (data.teams) {
@@ -186,15 +192,13 @@ function start() {
           picker.setTeams(fixture, catalogue);
           matchView.prepare(fixture, catalogue);
         }
-        if (data.lockedIds) updateLocks(data.lockedIds, data.type === "world-cup" ? "country" : "house");
+        if (data.lockedIds) updateLocks(data.lockedIds, data.type);
         setBusy(false);
         editor.setTeams(fixture, catalogue);
         if (data.type === "cup") cupView.accept(data, catalogue);
-        else if (data.type === "world-cup") worldView.accept(data, catalogue);
-        else {
-          cupView.setTeams(catalogue, data.releasedId);
-          worldView.setTeams(catalogue, data.releasedId);
-        }
+        else cupView.setTeams(catalogue, data.releasedId);
+        if (data.type === "world-cup") worldView.accept(data, catalogue);
+        else worldView.setTeams(catalogue, data.releasedId);
         document.getElementById("selection-error").hidden = true;
         startup.hidden = true;
         matchPage.hidden = false;
