@@ -64,7 +64,7 @@
 #world-confirm button[value=cancel] { background: transparent; }
 #world-view .section-title, .world-actions, .world-filter { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem; }
 .world-filter { justify-content: space-between; margin-bottom: 1rem; }
-#world-filter, #world-group {
+#world-filter, #world-group, #knockout-sort {
   color: var(--ink);
   background: #fffef9;
   border: 1px solid #bec9bb;
@@ -237,7 +237,11 @@
 
 .world-comparison { margin-top: 1.15rem; }
 .world-comparison .card-heading { padding: .75rem 1.05rem; flex-wrap: wrap; gap: .25rem .75rem; }
-.world-comparison .card-heading span { font-size: .85rem; color: var(--muted); }
+.world-comparison .card-heading > div { flex: 1; display: flex; justify-content: space-between; align-items: center; }
+.world-comparison .card-heading:has(#knockout-sort-label:not([hidden])) > div { display: block; }
+#world-skills-note, #knockout-sort-label { font-size: .85rem; color: var(--muted); }
+#knockout-sort-label { display: flex; align-items: center; gap: .6rem; }
+#knockout-sort { font-weight: 600; }
 .world-skills { width: 100%; border-collapse: collapse; table-layout: fixed; text-align: center; }
 .world-skills th { font-weight: 600; }
 .world-skills thead { background: #f8f8f1; font-size: .8rem; color: var(--muted); }
@@ -264,6 +268,11 @@
 }
 .world-skills td:nth-child(5) .meter { --team: #bc8027; }
 .skill-rating { background: #edf5ef; color: #145748; font-size: 1.2rem; font-weight: 700; }
+#knockout-skills small { display: block; margin-left: calc(25px + .55rem); color: var(--muted); font-size: .78rem; }
+#knockout-skills .skill-pair { border-top: 2px solid #c5d2c8; }
+#knockout-skills .skill-next { background: #fbf0ce; }
+#knockout-skills .skill-next th { box-shadow: inset 4px 0 #d9aa53; }
+#knockout-skills .skill-next small { color: #815115; }
 
 @media (max-width: 1000px) {
   .world-columns { grid-template-columns: 1fr; }
@@ -271,7 +280,13 @@
 @media (max-width: 780px) {
   .world-comparison .card-heading { display: block; padding: .75rem; }
   .world-comparison h3 { font-size: 1.2rem; }
-  .world-comparison .card-heading span { font-size: .78rem; }
+  .world-comparison .card-heading > div { display: block; }
+  #world-skills-note { font-size: .78rem; }
+  #knockout-sort-label { margin-top: .55rem; }
+  #knockout-sort { flex: 1; }
+  #knockout-skills small { margin-left: 0; }
+  #knockout-skills .skill-next { box-shadow: inset 4px 0 #d9aa53; }
+  #knockout-skills .skill-next th { box-shadow: none; }
   .world-skills thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .world-skills tbody tr {
     display: grid;

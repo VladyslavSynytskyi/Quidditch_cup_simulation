@@ -8,6 +8,7 @@ function createWorldCupView(send, edit, files, showPicker) {
   const groups = get("world-groups");
   const filter = get("world-filter");
   const groupSelect = get("world-group");
+  const knockoutSort = get("knockout-sort");
   const ties = get("world-ties");
   const confirmation = get("world-confirm");
   const bracket = createWorldBracket(participant, replay);
@@ -21,6 +22,7 @@ function createWorldCupView(send, edit, files, showPicker) {
   let replayOrigin;
   let draft, cup, pending, focusId;
   let rounds = [];
+  let survivors = [];
   let entrants = new Map();
   const edited = new Set();
   let frozen = new Map();
@@ -376,6 +378,26 @@ function createWorldCupView(send, edit, files, showPicker) {
     return row;
   }
 
+  function renderKnockoutSkills() {
+    const teams = survivors.slice();
+    const rating = team => teamRating(frozen.get(team.name).players);
+    if (knockoutSort.value === "rating") teams.sort((a, b) => rating(b) - rating(a));
+    if (knockoutSort.value === "name") teams.sort((a, b) => a.name.localeCompare(b.name, "en"));
+    get("knockout-skills-title").textContent = cup.champion ? "Champion" : teams.length + " teams remaining";
+    get("knockout-skills").replaceChildren(...teams.map(({ name, match, waitingFor }, i) => {
+      const row = skillRow(name);
+      if (!match) return row;
+      const next = match === cup.nextFixture.fixtureNumber;
+      if (next) row.classList.add("skill-next");
+      if (knockoutSort.value === "bracket" && i && match !== teams[i - 1].match) row.classList.add("skill-pair");
+      const label = waitingFor ? "Awaits winner of match " + waitingFor
+        : (next ? "Next · " : "") + "Match " + match;
+      row.cells[0].append(element("small", "", label));
+      return row;
+    }));
+  }
+  knockoutSort.onchange = renderKnockoutSkills;
+
   function renderGroup() {
     const group = rounds[groupSelect.selectedIndex];
     get("world-prev-group").disabled = groupSelect.selectedIndex === 0;
@@ -434,7 +456,8 @@ function createWorldCupView(send, edit, files, showPicker) {
       const status = r.qualifiers.length ? "Complete" : r === round ? "Current" : "Upcoming";
       return new Option(r.title + " · " + status, r.roundNumber);
     }));
-    bracket.update(cup);
+    survivors = bracket.update(cup);
+    if (survivors.length) renderKnockoutSkills();
     viewGroup(viewed);
     get("world-stage").textContent = inGroups
       ? round.title + " · Match " + (round.fixtures.findIndex(g => !g.score) + 1) + " of " + round.fixtures.length
@@ -544,6 +567,9 @@ function createWorldCupView(send, edit, files, showPicker) {
     get("world-standings").replaceChildren();
     get("world-schedule").replaceChildren();
     get("world-skills").replaceChildren();
+    survivors = [];
+    get("knockout-skills").replaceChildren();
+    knockoutSort.value = "bracket";
     ties.setAttribute("aria-pressed", "false");
     get("world-record").setAttribute("aria-pressed", "true");
     get("world-live").hidden = true;

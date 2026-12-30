@@ -28,7 +28,7 @@ can appear only once across the whole cup.
    Coordinate saved lineup edits and locks across Exhibition and both cups.
 5. [x] Show each group's seven player skills and team ratings below the
    fixtures in standings order.
-6. [ ] Show surviving teams in bracket order, paired by fixture. Highlight
+6. [x] Show surviving teams in bracket order, paired by fixture. Highlight
    the next match and offer rating and alphabetical sorting.
 7. [ ] Extend custom draw files to cover houses and clubs. Check imports,
    saved-team conflicts and resuming old and new cups.

@@ -2290,6 +2290,9 @@ function checkCompletedBracket(qualifiers) {
         entrants[0] === get("world-matchup").textContent && !get("world-new").hidden &&
         get("world-record-summary").textContent.match(/\d+/g).reduce((sum, n) => sum + Number(n), 0) === 3 + rounds.length,
         "All " + matches + " knockout winners advance in order and the final agrees with the champion and record");
+  check(get("knockout-sort-label").hidden && get("knockout-skills").children.length === 1 &&
+        find("#knockout-skills .cup-house")[0].textContent === entrants[0] && !find("#knockout-skills .skill-next").length,
+        "The champion keeps its comparison row when browsing earlier rounds");
 }
 
 async function checkWorldCupSetup() {
@@ -2696,7 +2699,25 @@ async function checkWorldCupSetup() {
         "Group stage comes before Knockouts in display and keyboard order");
   check(!get("world-bracket").hidden && get("world-tables").hidden && find(".bracket-game").length === 3 &&
         find(".bracket-final .bracket-placeholder").length === 2, "The Canon semifinals feed an undecided final");
+  const knockoutNames = (filter = "tr") => [...find("#knockout-skills " + filter + " .cup-house")].map(el => el.textContent);
+  const nextTeams = () => [...find("#world-matchup .cup-house")].map(el => el.textContent);
+  const matchesNext = () => knockoutNames(".skill-next").sort().join() === nextTeams().sort().join();
+  const semis = [...find(".bracket-column.selected .cup-house")].map(el => el.textContent);
+  check(get("world-skills").hidden && !get("knockout-skills").hidden && !get("knockout-sort-label").hidden &&
+        get("knockout-sort").value === "bracket" && knockoutNames().join() === semis.join() && matchesNext() &&
+        find("#knockout-skills .skill-pair").length === 1 && find("#knockout-skills .skill-values b").length === 28,
+        "Canon lists both semifinal pairings in bracket order and highlights the next match");
+  select("knockout-sort", "rating");
+  const ratings = [...find("#knockout-skills .skill-rating")].map(el => Number(el.textContent));
+  check(ratings.every((value, i) => !i || value <= ratings[i - 1]) && matchesNext() && !find("#knockout-skills .skill-pair").length,
+        "Rating order keeps the next match highlighted without grouping unrelated rows");
+  select("knockout-sort", "name");
+  check(knockoutNames().join() === [...semis].sort((a, b) => a.localeCompare(b, "en")).join() &&
+        [...find(".bracket-column.selected .cup-house")].map(el => el.textContent).join() === semis.join(),
+        "Alphabetical sorting leaves the bracket unchanged");
   button("world-show-groups");
+  check(get("knockout-skills").hidden && get("knockout-sort-label").hidden && !get("world-skills").hidden &&
+        groupSkillsMatchStandings(), "Group comparisons keep standings order independently of knockout sorting");
   const winners = checkFinalGroups(4, 1);
   check(get("world-count").textContent === "24 of 27 played" && get("world-stage").textContent === "Semifinals" &&
         !get("world-round").hidden && get("world-groups-finish").hidden &&
@@ -2716,8 +2737,9 @@ async function checkWorldCupSetup() {
   check(!get("world-progress").hidden && find(".bracket-score").length === 6,
         "Cancelling a new World Cup preserves the completed bracket");
   await confirm("world-new");
-  check(!get("world-setup").hidden && !find(".bracket-game").length && !get("world-skills").children.length,
-        "Confirmed restart clears the old bracket and group comparison");
+  check(!get("world-setup").hidden && !find(".bracket-game").length && !get("world-skills").children.length &&
+        !get("knockout-skills").children.length && get("knockout-sort").value === "bracket",
+        "Confirmed restart clears both comparisons and resets bracket order");
   await navigate("teams");
   check(!saved().disabled && house().disabled, "Closing the World Cup keeps the House Cup lock");
   await navigate("cups");
@@ -2759,6 +2781,10 @@ async function checkWorldCupSetup() {
   button("bracket-next");
   check(find(".bracket-game")[0].dataset.fixture === "101" && get("world-count").textContent === "96 of 127 played",
         "Paging through the opening round leaves the tournament unchanged");
+  check(knockoutNames().length === 32 && new Set(knockoutNames()).size === 32 &&
+        knockoutNames().every(name => qualifiers.has(name)) && matchesNext() &&
+        knockoutNames().slice(8, 16).join() === [...find(".bracket-column.selected .cup-house")].map(el => el.textContent).join(),
+        "The comparison covers every qualifier across bracket pages in fixture order");
   get("bracket-next").focus();
   button("bracket-next");
   button("bracket-next");
@@ -2770,6 +2796,8 @@ async function checkWorldCupSetup() {
   await fit(320);
   check([...find(".bracket-column")].filter(col => col.clientWidth).length === 1,
         "A phone shows the selected knockout round");
+  check([...find("#knockout-skills td")].every(cell => cell.scrollWidth <= cell.clientWidth) &&
+        get("knockout-sort").getClientRects().length, "A phone fits the sort control and all 32 skill rows");
   await fit(1280);
   await send("world-watch");
   check(!find(".bracket-game .cup-replay").length && !find(".bracket-score").length &&
@@ -2777,6 +2805,9 @@ async function checkWorldCupSetup() {
   await send("world-game-skip");
   button("world-back");
   const winner = find(".bracket-game .winner .cup-house")[0].textContent;
+  check(knockoutNames().length === 31 && knockoutNames()[0] === winner && matchesNext() &&
+        get("knockout-skills").firstElementChild.textContent.includes("Awaits winner of match 98"),
+        "The first winner stays in position with its deciding fixture while the losing team leaves");
   check(find('[data-fixture="113"] .cup-house')[0].textContent === winner &&
         find('[data-fixture="113"] .bracket-placeholder').length === 1 &&
         find(".bracket-game[aria-current]")[0].dataset.fixture === "98",
@@ -2792,11 +2823,19 @@ async function checkWorldCupSetup() {
   check(get("world-confirm-note").textContent.includes("15 matches"), "Finish round counts only the unplayed fixtures");
   find('#world-confirm [value="cancel"]')[0].click();
   check(get("world-count").textContent === "97 of 127 played", "Cancelling Finish round preserves progress");
+  await send("world-next");
+  const nextPair = [...find('[data-fixture="113"] .cup-house')].map(el => el.textContent);
+  check(nextPair.length === 2 && knockoutNames().length === 30 && knockoutNames().slice(0, 2).join() === nextPair.join() &&
+        [...find("#knockout-skills small")].slice(0, 2).every(el => el.textContent === "Match 113") && matchesNext(),
+        "Adjacent winners pair up immediately while the rest of the round continues");
+  select("knockout-sort", "rating");
   for (const [played, stage] of [[112, "Round of 16"], [120, "Quarterfinals"], [124, "Semifinals"], [126, "Final"]]) {
     await confirm("world-round");
     check(get("world-count").textContent === played + " of 127 played" && get("world-stage").textContent === stage &&
           !get("world-bracket").hidden && find(".bracket-game[aria-current]")[0].dataset.fixture === String(played + 1),
           "Finish round stops before " + stage + " and follows the next fixture");
+    check(knockoutNames().length === 128 - played && matchesNext() && get("knockout-sort").value === "rating",
+          stage + " keeps the chosen sort and only the remaining teams");
   }
   check(get("world-round").hidden && get("world-finish").hidden && get("world-next").textContent === "Simulate final",
         "The final has a single simulation control");
@@ -2984,6 +3023,12 @@ async function checkWorldCupFiles() {
         find(".bracket-game[aria-current]")[0].dataset.fixture === "98" &&
         get("world-matchup").textContent.includes(snapshot.nextFixture.team1),
         "Reload and import restore the saved rules, bracket and next fixture");
+  const opening = snapshot.rounds.find(round => !round.standings);
+  const remaining = opening.fixtures.flatMap(game => game.winner ? [game.winner] : [game.team1, game.team2]);
+  check([...find("#knockout-skills .cup-house")].map(el => el.textContent).join() === remaining.join() &&
+        [...find("#knockout-skills .skill-next .cup-house")].map(el => el.textContent).join() ===
+        [snapshot.nextFixture.team1, snapshot.nextFixture.team2].join(),
+        "A mid-round import rebuilds the surviving field and next pairing from saved results");
   await navigate("teams");
   check(find("#directory li").length === 1 && saved(first.id).disabled && saved(first.id).querySelector("img").src === badge,
         "Only the selected country is added to My Teams and locked");

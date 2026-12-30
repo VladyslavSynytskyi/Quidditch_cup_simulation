@@ -33,7 +33,7 @@
   <link rel="stylesheet" href="css/team-files.css?v=10">
   <link rel="stylesheet" href="css/navigation.css?v=12">
   <link rel="stylesheet" href="css/cups.css?v=13">
-  <link rel="stylesheet" href="css/world-cup.css?v=10">
+  <link rel="stylesheet" href="css/world-cup.css?v=11">
   <link rel="stylesheet" href="css/bracket.css?v=4">
   <script defer src="js/playback.js?v=5"></script>
   <!-- Version changed assets so cached visits use the scripts for this page. -->
@@ -45,8 +45,8 @@
   <script defer src="js/navigation.js?v=14"></script>
   <script defer src="js/cup-files.js?v=6"></script>
   <script defer src="js/cups.js?v=16"></script>
-  <script defer src="js/bracket.js?v=4"></script>
-  <script defer src="js/world-cup.js?v=16"></script>
+  <script defer src="js/bracket.js?v=5"></script>
+  <script defer src="js/world-cup.js?v=17"></script>
   <script defer src="js/app.js?v=25"></script>
 </head>
 <body>
@@ -335,8 +335,8 @@
           <div id="world-progress" hidden>
             <div class="world-stage-nav" id="world-stage-nav" hidden>
               <div role="group" aria-label="Tournament stage">
-                <button id="world-show-groups" aria-pressed="false" aria-controls="world-tables">Group stage</button>
-                <button id="world-show-bracket" aria-pressed="true" aria-controls="world-bracket">Knockouts</button>
+                <button id="world-show-groups" aria-pressed="false" aria-controls="world-tables world-skills">Group stage</button>
+                <button id="world-show-bracket" aria-pressed="true" aria-controls="world-bracket knockout-skills">Knockouts</button>
               </div>
             </div>
             <section id="world-bracket" aria-label="Knockout bracket" hidden>
@@ -383,12 +383,25 @@
                 <ol id="world-schedule"></ol>
               </section>
             </div>
-            <section class="card world-comparison" aria-labelledby="world-skills-title">
+            </div>
+            <section class="card world-comparison" aria-labelledby="comparison-title">
               <div class="card-heading">
-                <h3 id="world-skills-title">Team comparison</h3>
-                <span id="world-skills-note">Skills 1–10 · Seeker counts 4× in the rating</span>
+                <div>
+                  <h3 id="comparison-title">
+                    <span id="world-skills-title">Team comparison</span>
+                    <span id="knockout-skills-title" hidden></span>
+                  </h3>
+                  <span id="world-skills-note">Skills 1–10 · Seeker counts 4× in the rating</span>
+                </div>
+                <label id="knockout-sort-label" hidden>Sort by
+                  <select id="knockout-sort" aria-controls="knockout-skills">
+                    <option value="bracket">Bracket order</option>
+                    <option value="rating">Highest rating</option>
+                    <option value="name">Name (A–Z)</option>
+                  </select>
+                </label>
               </div>
-              <table class="world-skills" aria-labelledby="world-skills-title" aria-describedby="world-skills-note">
+              <table class="world-skills" aria-labelledby="comparison-title" aria-describedby="world-skills-note">
                 <thead>
                   <tr>
                     <th scope="col">Team</th>
@@ -400,9 +413,9 @@
                   </tr>
                 </thead>
                 <tbody id="world-skills"></tbody>
+                <tbody id="knockout-skills" hidden></tbody>
               </table>
             </section>
-            </div>
             <div class="cup-actions">
               <p id="world-lock-note"></p>
               <button id="close-world" aria-haspopup="dialog">Abandon cup</button>

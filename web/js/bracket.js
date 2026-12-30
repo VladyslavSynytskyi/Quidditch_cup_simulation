@@ -23,6 +23,21 @@ function knockoutRounds(cup) {
   return rounds;
 }
 
+// A winner occupies its next bracket position immediately, even while the
+// neighbouring fixture is undecided. Keep that position in the comparison.
+function survivingTeams(rounds, index) {
+  const following = rounds[index + 1];
+  return rounds[index].fixtures.flatMap((game, i) => {
+    if (!game.winner) {
+      return [game.team1, game.team2].map(name => ({ name, match: game.fixtureNumber }));
+    }
+    if (!following) return [{ name: game.winner }];
+    const next = following.fixtures[Math.floor(i / 2)];
+    const waitingFor = next.team1 && next.team2 ? null : next.sources[1 - i % 2];
+    return [{ name: game.winner, match: next.fixtureNumber, waitingFor }];
+  });
+}
+
 function createWorldBracket(participant, onReplay) {
   const get = id => document.getElementById(id);
   const tree = get("bracket-tree");
@@ -41,6 +56,9 @@ function createWorldBracket(participant, onReplay) {
   function showBracket(show) {
     view.hidden = !show;
     tables.hidden = show;
+    get("world-skills").hidden = get("world-skills-title").hidden = show;
+    get("knockout-skills").hidden = get("knockout-skills-title").hidden = !show;
+    get("knockout-sort-label").hidden = !show || !nextNumber;
     bracketButton.setAttribute("aria-pressed", String(show));
     groupsButton.setAttribute("aria-pressed", String(!show));
   }
@@ -168,7 +186,7 @@ function createWorldBracket(participant, onReplay) {
   }
 
   function update(cup) {
-    if (cup.stage === "groups") return;
+    if (cup.stage === "groups") return [];
     rounds = knockoutRounds(cup);
     nextNumber = cup.nextFixture?.fixtureNumber;
     nav.hidden = false;
@@ -179,7 +197,9 @@ function createWorldBracket(participant, onReplay) {
       button.onclick = () => selectRound(i);
       return button;
     }));
-    selectRound(cup.champion ? rounds.length - 1 : rounds.findIndex(r => r.roundNumber === cup.currentRound));
+    const current = cup.champion ? rounds.length - 1 : rounds.findIndex(r => r.roundNumber === cup.currentRound);
+    selectRound(current);
+    return survivingTeams(rounds, current);
   }
 
   return { update, reset, focusReplay, advanceLink };

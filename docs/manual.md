@@ -387,6 +387,17 @@ a time. Use the arrows to page through larger rounds. Browsing leaves the
 next fixture unchanged. After a simulation the bracket returns to the
 next scheduled match.
 
+Below the bracket, compare the skills and ratings of **all remaining
+teams** across every page. **Bracket order** pairs opponents and highlights
+the next match in gold. A winner waiting for an opponent shows which
+match will decide their pairing. Once both winners are known, they appear
+together under their new match number.
+
+Use **Sort by** to switch to **Highest rating** or **Name (A–Z)**. The
+highlight follows the next two opponents in either order. Sorting only
+changes the comparison. The group tables and bracket keep their order.
+After the final, only the champion's lineup remains in the comparison.
+
 **Simulate next** plays one game. **Finish round** plays the remaining
 games in that round after confirmation, then stops before the next round.
 **Simulate final** reveals the champion, final score and tournament record.
