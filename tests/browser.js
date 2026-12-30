@@ -2410,6 +2410,49 @@ async function checkWorldCupSetup() {
   await waitFor(() => !get("cups-view").inert, "a random country replacement");
   check(!originalIds.includes(rows()[60].dataset.id) && new Set(rows().map(row => row.dataset.id)).size === 64,
         "Random selection replaces just one country with an unused team");
+  const drawIds = () => [...find("#world-groups .world-slot")].map(slot => slot.querySelector("details")?.dataset.id);
+  const groupAction = (index, action) => find(".world-group")[index].querySelector(".world-" + action + "-group");
+  const beforeClear = drawIds();
+  groupAction(15, "clear").click();
+  find('#world-confirm [value="cancel"]')[0].click();
+  check(drawIds().every((id, i) => id === beforeClear[i]) && get("fill-world").disabled,
+        "Cancelling a group clear preserves the full draw");
+  groupAction(15, "clear").click();
+  await send("world-confirm-action");
+  const vacancies = () => find("#world-groups .world-empty");
+  check(vacancies().length === 4 && groupAction(15, "clear").disabled && get("start-world").disabled &&
+        !get("fill-world").disabled && get("world-filter").value === "16" &&
+        app.contentDocument.activeElement === vacancies()[0] && rows().every((row, i) => row.dataset.id === beforeClear[i]),
+        "Clearing a filtered group leaves four keyboard-accessible vacancies without shifting other teams");
+  await fit(320);
+  vacancies()[1].click();
+  check(pick(beforeClear[0]).textContent.includes("Move from Group 1"), "Empty positions offer moves instead of swaps");
+  pick(beforeClear[0]).click();
+  await send("world-confirm-action");
+  check(drawIds()[61] === beforeClear[0] && !drawIds()[0] && vacancies().length === 4 &&
+        rows().some(row => row.dataset.id === beforeClear[0] && row.textContent.includes("Temporary captain")),
+        "Moving an edited team to a vacancy transfers the vacancy to its old group");
+  find(".world-group")[15].querySelector(".world-empty").click();
+  pick(beforeClear[60]).click();
+  await waitFor(() => drawIds()[60] === beforeClear[60], "choosing a new country for a vacancy");
+  const partialDraw = drawIds();
+  await send("fill-world");
+  check(!vacancies().length && !get("start-world").disabled && get("fill-world").disabled &&
+        new Set(drawIds()).size === 64 && drawIds().every((id, i) => !partialDraw[i] || id === partialDraw[i]) &&
+        rows()[61].textContent.includes("Temporary captain"), "Fill completes even hidden groups and preserves chosen lineups");
+  const beforeShuffle = drawIds();
+  groupAction(15, "randomise").click();
+  check(get("world-confirm-note").textContent.includes("Cup-only edits"), "Randomising an edited group warns before replacing it");
+  await send("world-confirm-action");
+  check(drawIds().every((id, i) => i < 60 ? id === beforeShuffle[i] : !beforeShuffle.includes(id)) &&
+        app.contentDocument.activeElement === groupAction(15, "randomise"),
+        "Randomise draws four fresh countries for just the selected group");
+  await confirm("clear-world");
+  check(vacancies().length === 64 && !get("world-filter").value && get("clear-world").disabled &&
+        get("start-world").disabled && !get("fill-world").disabled, "Clear all groups resets the filter and prevents kickoff");
+  groupAction(0, "randomise").click();
+  await waitFor(() => rows().length === 4, "drawing an empty group");
+  check(vacancies().length === 60 && get("start-world").disabled, "Drawing one empty group leaves every other vacancy open");
   await fit(1280);
   await confirm("redraw-world");
   check(!get("world-filter").value && rows().length === 64 && !get("world-groups").textContent.includes("Temporary captain"),
@@ -2474,6 +2517,13 @@ async function checkWorldCupSetup() {
   await waitFor(() => !get("cups-view").inert, "linking a replacement from My Teams");
   check(country().dataset.source === "linked" && country().textContent.includes("Shared captain") &&
         rows()[position] === country(), "Choosing a saved country directly links its original players");
+  const otherGroup = position < 4 ? 1 : 0;
+  groupAction(otherGroup, "clear").click();
+  await send("world-confirm-action");
+  await send("fill-world");
+  check(rows()[position] === country() && country().dataset.source === "linked" &&
+        country().textContent.includes("Shared captain") && hasBadge(country().querySelector("img"), "ravenclaw.svg"),
+        "Filling another group keeps the saved lineup and badge linked");
   await navigate("exhibition");
   button("change-home");
   check(!get("team-filters").querySelector('[data-kind="house"]').hidden &&

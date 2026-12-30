@@ -1,8 +1,9 @@
 import json
 import random
 import unittest
+from collections import Counter
 
-from engine.tournaments import Tournament, knockout_winner, ranked_names
+from engine.tournaments import Tournament, get_team_allocation, knockout_winner, ranked_names
 from web.python.bridge import MatchSetup
 from web.python.house_cup import HouseCupSession
 from web.python.world_cup import WorldCupSession
@@ -220,6 +221,83 @@ class WorldCupSessionTests(unittest.TestCase):
                 self.send("start", cupId=key)
                 self.assertEqual(self.send("export", cupId=key)["snapshot"]["version"], 1)
                 self.send("discard", cupId=key, confirmed=True)
+
+    def test_fill_empty_keeps_manual_positions_and_draws_the_remaining_regions(self):
+        for size in (16, 32, 64):
+            with self.subTest(size=size):
+                draft = self.send("setup", size=size, rules="canon", mode="temporary")
+                groups = draft["groups"]
+                for group in groups:
+                    group[1] = group[3] = None
+                partial = self.send("update-draw", cupId=draft["cupId"], groups=groups)
+                filled = self.send("fill-empty", cupId=partial["cupId"])
+                self.assertEqual(filled["lineups"][::2], draft["lineups"][::2])
+                ids = [key for group in filled["groups"] for key in group]
+                self.assertEqual(len(set(ids)), size)
+                regions = Counter(self.fixture.catalogue[key].continent for key in ids)
+                self.assertEqual(regions, get_team_allocation(size))
+                state = random.getstate()
+                self.assertEqual(self.send("fill-empty", cupId=filled["cupId"]), filled)
+                self.assertEqual(random.getstate(), state)
+                self.send("discard", cupId=filled["cupId"])
+
+    def test_fill_accepts_custom_regions_and_leaves_existing_links_alone(self):
+        draft = self.draft()
+        european = [e.id for e in self.fixture.catalogue.values() if e.continent == "Europe"][:12]
+        saved = self.fixture.catalogue[european[0]]
+        self.save(dict(draft["lineups"][0], name=saved.name, badge="house:ravenclaw"))
+        groups = [european[i:i + 3] + [None] for i in range(0, 12, 3)]
+        partial = self.send("update-draw", cupId=draft["cupId"], groups=groups, linkedIds=[saved.id])
+        filled = self.send("fill-empty", cupId=partial["cupId"])
+        self.assertEqual(filled["lineups"][0], partial["lineups"][0])
+        for old, new in zip(groups, filled["groups"]):
+            self.assertEqual(old[:3], new[:3])
+            self.assertNotEqual(self.fixture.catalogue[new[3]].continent, "Europe")
+        self.assertEqual(self.send("start", cupId=filled["cupId"])["lockedIds"], [saved.id])
+
+    def test_randomise_group_excludes_the_original_teams_and_preserves_other_vacancies(self):
+        draft = self.draft()
+        first, removed = draft["lineups"][0], draft["lineups"][4]
+        self.save(first, removed)
+        key = draft["cupId"]
+        for team in (first, removed):
+            self.send("choose", cupId=key, id=team["id"], source="linked")
+        groups = draft["groups"]
+        groups[2][1] = None
+        partial = self.send("update-draw", cupId=key, groups=groups)
+        saved = self.fixture.setup_json()
+        result = self.send("randomise-group", cupId=partial["cupId"], group=2, confirmed=True)
+        self.assertEqual(self.fixture.setup_json(), saved)
+        self.assertEqual(self.fixture.cup_links, {first["id"]})
+        self.assertEqual(result["lineups"][:4], partial["lineups"][:4])
+        self.assertEqual(result["lineups"][8:], partial["lineups"][8:])
+        self.assertIsNone(result["groups"][2][1])
+        self.assertTrue(set(result["groups"][1]).isdisjoint(slot["id"] for slot in partial["lineups"]))
+        self.assertEqual(len(set(result["groups"][1])), 4)
+        self.assertTrue(all(slot["source"] == "private" for slot in result["lineups"][4:8]))
+
+    def test_invalid_group_actions_are_atomic_and_kickoff_freezes_the_draw(self):
+        draft = self.draft()
+        key = draft["cupId"]
+        state = random.getstate()
+        for number in (None, 0, False, True, 1.0, "2", 5, -1):
+            with self.subTest(number=number), self.assertRaises(ValueError):
+                self.send("randomise-group", cupId=key, group=number, confirmed=True)
+        with self.assertRaises(ValueError):
+            self.send("randomise-group", cupId=key, group=1)
+        self.assertEqual(self.send("status"), draft)
+        self.assertEqual(random.getstate(), state)
+        empty = self.send("update-draw", cupId=key, groups=[[None] * 4 for _ in range(4)])
+        drawn = self.send("randomise-group", cupId=empty["cupId"], group=4)
+        self.assertEqual(drawn["groups"][:3], empty["groups"][:3])
+        with self.assertRaises(ValueError):
+            self.send("fill-empty", cupId=empty["cupId"])
+        full = self.send("fill-empty", cupId=drawn["cupId"])
+        started = self.send("start", cupId=full["cupId"])
+        for action in ("fill-empty", "randomise-group"):
+            with self.assertRaises(ValueError):
+                self.send(action, cupId=full["cupId"], fixtureNumber=1, group=1, confirmed=True)
+        self.assertEqual(self.send("status"), started)
 
     def test_invalid_and_stale_draws_leave_lineups_links_and_randomness_untouched(self):
         draft = self.draft()

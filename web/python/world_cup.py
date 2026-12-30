@@ -2,7 +2,7 @@
 
 import json
 
-from engine.tournaments import draw_world_cup
+from engine.tournaments import draw_replacements, draw_world_cup
 from models import create_random_team
 from web.python.bridge import random_roster
 from web.python.cup_lineups import CupLineups, apply_links, link_options
@@ -90,6 +90,29 @@ class WorldCupSession:
         self.groups = None
         return self._summary()
 
+    def _fill(self, request):
+        groups = [group.copy() for group in self.groups]
+        if request["action"] == "randomise-group":
+            number = request.get("group")
+            if type(number) is not int or not 1 <= number <= len(groups):
+                raise ValueError("Choose a group in this draw.")
+            if any(groups[number - 1]) and request.get("confirmed") is not True:
+                raise ValueError("Confirm before replacing a group.")
+            groups[number - 1] = [None] * 4
+            targets = [groups[number - 1]]
+        else:
+            targets = groups
+        count = sum(group.count(None) for group in targets)
+        if not count:
+            return self._draft()
+        retained = {self.lineups.names[key] for group in groups for key in group if key is not None}
+        picks = iter(draw_replacements(4 * len(groups), count, retained, self.lineups.names.values()))
+        for group in targets:
+            for index, key in enumerate(group):
+                if key is None:
+                    group[index] = self.country_ids[next(picks)]
+        return self._update_draw(groups, [])
+
     def _command(self, request):
         action = request.get("action")
         if action in ("preview", "restore"):
@@ -128,6 +151,8 @@ class WorldCupSession:
                 return self._start()
             if action == "update-draw":
                 return self._update_draw(request.get("groups"), request.get("linkedIds", []))
+            if action in ("fill-empty", "randomise-group"):
+                return self._fill(request)
             if action == "redraw":
                 if request.get("confirmed") is not True:
                     raise ValueError("Confirm before replacing the draw.")

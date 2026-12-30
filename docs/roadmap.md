@@ -21,7 +21,7 @@ can appear only once across the whole cup.
    reject incomplete draws at kickoff and support saving edited country draws.
 2. [x] Reuse the Exhibition picker to replace a team or confirm a swap with
    a team already in another position.
-3. [ ] Clear or randomise one group, clear the whole draw, fill only empty
+3. [x] Clear or randomise one group, clear the whole draw, fill only empty
    positions and keep the existing full redraw.
 4. [ ] Allow countries and houses in both modes. Include all saved teams
    and custom clubs in **Use My Teams**. Keep **Temporary teams** isolated.

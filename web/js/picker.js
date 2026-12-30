@@ -161,7 +161,7 @@ function createTeamPicker(onSelect) {
     button.disabled = !!(current || opponent || locked);
     if (current) button.setAttribute("aria-current", "true");
     appendTeamLabel(button, entry, current ? "Selected" : opponent ? "Opponent"
-      : group ? "Swap · Group " + group : locked ? "In play · Locked"
+      : group ? (selection.current ? "Swap · Group " : "Move from Group ") + group : locked ? "In play · Locked"
       : entry.cupLocked ? cupName(entry) + " · Lineup locked" : "");
     return button;
   }

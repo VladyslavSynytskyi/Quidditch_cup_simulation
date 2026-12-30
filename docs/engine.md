@@ -103,14 +103,16 @@ private edits and keeps changes already saved to My Teams.
 | --- | --- |
 | `status` | Refresh linked players and badges. A deleted or renamed link needs a new choice before kickoff. |
 | `update-draw` | Send all `groups` with four positions each. Use a country ID or `null` for each position. Keep the original group count and use each team name only once. |
+| `randomise-group` | Send a one-based `group` number. Include `confirmed: true` if it has any teams. Draw four countries absent from the current draw. |
+| `fill-empty` | Draw countries only for vacant positions across all groups. A full draw stays unchanged and consumes no randomness. |
 | `choose` | Send a drawn country's `id` and `source`. Use `"linked"` for its saved team or `"private"` for a fresh lineup. |
 | `edit` | Send `id`, seven `players` and a `badge` (bundled ID, PNG or null). Use `save: true` to save a private team. Replacing an existing lineup requires its ID as `replaceId`. |
 | `redraw` | Send `confirmed: true` to draw new groups under the same settings. Use the new `cupId` from the response. |
 | `start` | Require every position and lineup to be filled. Freeze the draw and lock its linked teams until the final or abandonment. |
 | `discard` | Close the draft. House Cup and Exhibition locks stay in effect. |
 
-Use the latest `cupId` on draft commands. An `update-draw` that changes
-any position returns a new ID. To swap two teams, exchange their IDs in
+Use the latest `cupId` on draft commands. Changing any position returns
+a new ID. To swap two teams, exchange their IDs in
 `groups` and submit both changes together. The worker validates the whole
 draw before changing any lineup. Teams that move keep their players,
 badges and saved links. Removing a team releases its link and discards any
@@ -121,6 +123,12 @@ An invalid link rejects the entire change.
 
 Only `groups` includes empty positions. The `lineups` array lists occupied
 positions in draw order. Match lineups to positions by ID.
+
+For partial draws, the engine subtracts retained countries from each
+continent's usual allocation. It samples the remaining places without
+replacement and draws unused countries by population within each region.
+If a manual draw already exceeds a region's target, all chosen teams stay.
+New countries start with private lineups in both modes.
 
 To skip the draft entirely,
 send `start` with `size` and `rules` and omit `cupId`. This quick simulation

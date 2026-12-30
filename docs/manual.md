@@ -316,9 +316,26 @@ Reloading the browser clears the session.
    change names, skills or its badge. In **Use My Teams** mode, choose
    **Use saved lineup** to link an existing team, or **Save to My Teams**
    in the editor to share a new one. Linked edits apply everywhere.
-   **Redraw groups** replaces the draw and cup-only edits. Saved changes stay.
-7. **Start cup** fixes the lineups and locks each linked country until the
-   cup finishes or you abandon it.
+7. Fill all four positions in every group. **Start cup** fixes the lineups
+   and locks each linked country until the cup finishes or you abandon it.
+
+### Customise the draw
+
+To build a cup from scratch, select **Clear all groups**, then **Choose team**
+in any empty position. Picking a team already in the draw lets you move it
+with its lineup and badge. Its old position becomes empty.
+
+| Control | Effect |
+| --- | --- |
+| **Clear group** | Empty only the four positions in that group. |
+| **Randomise** | Replace the entire group with four countries outside the current draw. |
+| **Fill empty slots** | Fill gaps across all groups, including hidden ones. Keep every occupied position and lineup. |
+| **Clear all groups** | Empty every group and reset the group filter. |
+| **Redraw all** | Generate a new draw and fresh lineups under the same settings. |
+
+Random draws create cup-only lineups. In **Use My Teams**, you can link
+saved lineups afterwards. Clearing or replacing a team discards its
+cup-only edits and leaves **My Teams** unchanged.
 
 ### Play the group stage
 
