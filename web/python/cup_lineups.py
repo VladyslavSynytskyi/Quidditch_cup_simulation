@@ -1,4 +1,4 @@
-"""Private and shared lineups for a single tournament's fixed draw."""
+"""Private and shared lineups for a single tournament."""
 
 import json
 
@@ -100,6 +100,17 @@ class CupLineups:
         if not isinstance(key, str) or key not in self.names or key not in self.fixture.rosters:
             raise ValueError("Choose a saved team in this draw.")
         self.fixture._check_unlocked(key)
+
+    def reorder(self, names):
+        """Apply a validated draft in playing order. Only newcomers need players."""
+        private = {key: self.private[key] for key in names if key in self.private}
+        for key, name in names.items():
+            if key not in self.names:
+                private[key] = (random_roster(name), None)
+        # Retained teams may be linked, private or awaiting a missing lineup.
+        self.fixture.cup_links.difference_update(self.names.keys() - names.keys())
+        self.names = names
+        self.private = private
 
     def draft(self):
         # Resolve links on every read so imports and edits in other views are visible.

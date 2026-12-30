@@ -101,6 +101,103 @@ class WorldCupSessionTests(unittest.TestCase):
     def save(self, *teams):
         self.fixture.import_teams_json(json.dumps({"teams": teams, "collectionOnly": True}))
 
+    def test_swapping_positions_keeps_private_edits_and_saved_links(self):
+        draft = self.draft()
+        key = draft["cupId"]
+        private, linked = draft["lineups"][0], draft["lineups"][9]
+        self.save(linked)
+        self.send("choose", cupId=key, id=linked["id"], source="linked")
+        private["players"][0]["name"] = "Captain"
+        edited = self.send("edit", cupId=key, id=private["id"], players=private["players"],
+                           badge="house:ravenclaw")
+        groups = draft["groups"]
+        groups[0][0], groups[2][1] = groups[2][1], groups[0][0]
+        state = random.getstate()
+        swapped = self.send("update-draw", cupId=key, groups=groups)
+        self.assertNotEqual(swapped["cupId"], key)
+        self.assertEqual(swapped["groups"], groups)
+        expected = edited["lineups"]
+        expected[0], expected[9] = expected[9], expected[0]
+        self.assertEqual(swapped["lineups"], expected)
+        with self.assertRaises(ValueError):
+            self.send("start", cupId=key)
+        key = swapped["cupId"]
+        cup = self.send("start", cupId=key)
+        self.assertEqual(cup["lockedIds"], [linked["id"]])
+        self.assertEqual([row["name"] for group in cup["rounds"] for row in group["standings"]],
+                         [slot["name"] for slot in expected])
+        self.assertEqual(self.send("lineups", cupId=key)["lineups"], expected)
+        with self.assertRaises(ValueError):
+            self.send("update-draw", cupId=key, groups=edited["groups"], fixtureNumber=1)
+        self.assertEqual(self.send("status"), cup)
+        self.assertEqual(random.getstate(), state)
+
+    def test_empty_positions_never_shift_other_groups_or_delete_saved_teams(self):
+        draft = self.draft()
+        key = draft["cupId"]
+        removed = draft["lineups"][4]
+        self.save(removed)
+        self.send("choose", cupId=key, id=removed["id"], source="linked")
+        before = self.fixture.setup_json()
+        groups = draft["groups"]
+        groups[1] = [None] * 4
+        partial = self.send("update-draw", cupId=key, groups=groups)
+        self.assertEqual(partial["size"], 16)
+        self.assertEqual(partial["groups"], groups)
+        self.assertEqual(partial["lineups"], draft["lineups"][:4] + draft["lineups"][8:])
+        self.assertFalse(self.fixture.cup_links)
+        self.assertEqual(self.fixture.setup_json(), before)
+        with self.assertRaises(ValueError):
+            self.send("start", cupId=partial["cupId"])
+        self.assertFalse(self.fixture.cup_locks)
+        self.assertEqual(self.send("status"), partial)
+        groups[1] = [slot["id"] for slot in draft["lineups"][4:8]]
+        filled = self.send("update-draw", cupId=partial["cupId"], groups=groups)
+        self.assertEqual(filled["lineups"][4]["source"], "private")
+        self.assertEqual(filled["lineups"][8:], draft["lineups"][8:])
+        self.assertEqual(self.send("start", cupId=filled["cupId"])["lockedIds"], [])
+
+    def test_clear_all_then_redraw_keeps_original_size_and_mode(self):
+        for size in (16, 32, 64):
+            with self.subTest(size=size):
+                draft = self.send("setup", size=size, rules="fifa", mode="temporary")
+                groups = [[None] * 4 for _ in draft["groups"]]
+                empty = self.send("update-draw", cupId=draft["cupId"], groups=groups)
+                self.assertEqual(empty["lineups"], [])
+                self.assertEqual(empty["size"], size)
+                with self.assertRaises(ValueError):
+                    self.send("start", cupId=empty["cupId"])
+                fresh = self.send("redraw", cupId=empty["cupId"], confirmed=True)
+                self.assertEqual((fresh["size"], fresh["mode"], fresh["rules"]), (size, "temporary", "fifa"))
+                self.assertEqual(len(fresh["lineups"]), size)
+                key = fresh["cupId"]
+                self.send("start", cupId=key)
+                self.assertEqual(self.send("export", cupId=key)["snapshot"]["version"], 1)
+                self.send("discard", cupId=key, confirmed=True)
+
+    def test_invalid_and_stale_draws_leave_lineups_links_and_randomness_untouched(self):
+        draft = self.draft()
+        first = draft["lineups"][0]
+        self.save(first)
+        key = draft["cupId"]
+        self.send("choose", cupId=key, id=first["id"], source="linked")
+        before = self.send("status")
+        groups = draft["groups"]
+        new_id = next(k for k in self.session.country_ids.values() if k not in self.session.lineups.names)
+        state = random.getstate()
+        self.assertEqual(self.send("update-draw", cupId=key, groups=groups), before)
+        invalid = [None, {}, groups[:-1], groups + [groups[0]], [[], *groups[1:]], ["1234", *groups[1:]]]
+        for bad in (False, [], {}, "unknown", groups[1][1], new_id):
+            invalid.append([[new_id, None, None, bad], *groups[1:]])
+        for proposal in invalid:
+            with self.subTest(proposal=proposal), self.assertRaises(ValueError):
+                self.send("update-draw", cupId=key, groups=proposal)
+        with self.assertRaises(ValueError):
+            self.send("update-draw", cupId=key - 1, groups=[[None] * 4, *groups[1:]])
+        self.assertEqual(self.send("status"), before)
+        self.assertEqual(self.fixture.cup_links, {first["id"]})
+        self.assertEqual(random.getstate(), state)
+
     def test_watch_commits_only_the_pending_fixture_once(self):
         before = self.send("start", size=16, rules="canon")
         key = dict(cupId=before["cupId"], fixtureNumber=1)

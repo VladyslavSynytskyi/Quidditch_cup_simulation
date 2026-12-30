@@ -2920,6 +2920,23 @@ async function checkWorldCupDraft(send, badge) {
 }
 
 async function checkWorldCupWorker(send) {
+  const type = "world-cup";
+  const draft = await send({ type, action: "setup", size: 16, rules: "canon", mode: "temporary" });
+  const groups = draft.groups;
+  const first = groups[0][0];
+  groups[0][0] = null;
+  const partial = await send({ type, action: "update-draw", cupId: draft.cupId, groups });
+  check(partial.groups[0][0] === null && partial.size === 16 && partial.lineups.length === 15 &&
+        partial.groups[1][0] === draft.lineups[4].id, "Empty draft positions preserve later groups");
+  groups[0][0] = groups[1][0];
+  groups[1][0] = first;
+  const edited = await send({ type, action: "update-draw", cupId: partial.cupId, groups });
+  const started = await send({ type, action: "start", cupId: edited.cupId });
+  check(started.nextFixture.team1 === draft.lineups[4].name &&
+        started.rounds[1].fixtures[0].team1 === draft.lineups[0].name,
+        "The World Cup schedule uses the edited draw");
+  await send({ type, action: "discard", cupId: started.cupId, confirmed: true });
+
   for (const size of [16, 32, 64]) {
     for (const rules of ["fifa", "canon"]) {
       const label = size + "-country " + rules + " World Cup";

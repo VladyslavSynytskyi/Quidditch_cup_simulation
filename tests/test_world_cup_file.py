@@ -60,6 +60,31 @@ class WorldCupFileTests(unittest.TestCase):
                     for session in (source, self.target):
                         command(session, "discard", cupId=session.cup_id)
 
+    def test_edited_draw_ignores_only_the_automatic_quota_and_resumes_in_order(self):
+        draft = command(self.source, "setup", mode="temporary", size=16, rules="canon")
+        europe = [entry.id for entry in self.fixture.catalogue.values() if entry.continent == "Europe"][:16]
+        groups = [europe[i:i + 4] for i in range(0, 16, 4)]
+        changed = command(self.source, "update-draw", cupId=draft["cupId"], groups=groups)
+        key = changed["cupId"]
+        command(self.source, "start", cupId=key)
+        before = command(self.source, "simulate-next", cupId=key, fixtureNumber=1)
+        data = export(self.source)
+        self.assertEqual((data["version"], data["draw"]), (2, "custom"))
+        self.assertEqual([slot["id"] for slot in data["lineups"]], europe)
+        automatic = dict(data, version=1)
+        del automatic["draw"]
+        with self.assertRaisesRegex(ValueError, "continent allocation"):
+            command(self.target, "restore", snapshot=automatic)
+        for invalid in [dict(data, draw="unknown"), dict(data, version=3),
+                        dict(data, lineups=[data["lineups"][1], *data["lineups"][1:]]),
+                        dict(data, played=0)]:
+            with self.assertRaises(ValueError):
+                command(self.target, "restore", snapshot=invalid)
+        restored = command(self.target, "restore", snapshot=data)
+        self.assertEqual(restored["nextFixture"], before["nextFixture"])
+        self.assertEqual(restored["rounds"], before["rounds"])
+        self.assertEqual(export(self.target), data)
+
     def test_canon_expiry_and_tied_semifinal_keep_their_recordings(self):
         for seed in (1, 49):
             random.seed(seed)

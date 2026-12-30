@@ -14,6 +14,8 @@ class WorldCupSession:
     def __init__(self, fixture):
         self.fixture = fixture
         self.lineups = self.frozen = None
+        self.groups = None
+        self.custom_draw = False
         self.rules = None
         self.country_ids = {entry.name: entry.id for entry in fixture.catalogue.values()
                             if entry.kind == "country"}
@@ -41,20 +43,51 @@ class WorldCupSession:
             self.lineups.release()
         self.lineups = CupLineups(self.fixture, names)
         self.lineups.setup(mode, roster_factory=roster_factory)
+        ids = list(names)
+        self.groups = [ids[i:i + 4] for i in range(0, size, 4)]
+        self.custom_draw = False
         self.rules = rules
         self.cup_id += 1
 
     def _draft(self):
-        slots = self.lineups.draft()
-        ids = list(self.lineups.names)
         return {
             "cupId": self.cup_id, "stage": "draft", "mode": self.lineups.mode,
-            "size": len(ids), "rules": self.rules, "lineups": slots,
-            "groups": [ids[i:i + 4] for i in range(0, len(ids), 4)],
+            "size": 4 * len(self.groups), "rules": self.rules,
+            "lineups": self.lineups.draft(), "groups": self.groups,
         }
 
+    def _update_draw(self, groups):
+        """Validate all positions before removing links or generating any players."""
+        if (not isinstance(groups, list) or len(groups) != len(self.groups)
+                or any(not isinstance(group, list) or len(group) != 4 for group in groups)):
+            raise ValueError("Keep four positions in each World Cup group.")
+        names = {}
+        used = set()
+        for group in groups:
+            for key in group:
+                if key is None:
+                    continue
+                entry = self.fixture.catalogue.get(key) if isinstance(key, str) else None
+                if not entry or entry.kind != "country":
+                    raise ValueError("Choose a country from the catalogue.")
+                name = self.fixture._name_key(entry.name)
+                if name in used:
+                    raise ValueError("Each team can appear only once in the World Cup.")
+                used.add(name)
+                names[key] = entry.name
+        if groups != self.groups:
+            self.lineups.reorder(names)
+            self.groups = groups
+            self.custom_draw = True
+            # A picker or confirmation opened on the old draw is now stale.
+            self.cup_id += 1
+        return self._draft()
+
     def _start(self):
+        if any(None in group for group in self.groups):
+            raise ValueError("Fill every group before starting the World Cup.")
         self.cup, self.frozen = self.lineups.start(fifa_style=self.rules == "fifa")
+        self.groups = None
         return self._summary()
 
     def _command(self, request):
@@ -88,15 +121,17 @@ class WorldCupSession:
             if self.cup and self.cup.next_fixture and request.get("confirmed") is not True:
                 raise ValueError("Confirm before abandoning a live World Cup.")
             self.lineups.release()
-            self.lineups = self.frozen = self.cup = self.rules = None
+            self.lineups = self.frozen = self.cup = self.rules = self.groups = None
             return {"cupId": cup_id, "lockedIds": []}
         if not self.cup:
             if action == "start":
                 return self._start()
+            if action == "update-draw":
+                return self._update_draw(request.get("groups"))
             if action == "redraw":
                 if request.get("confirmed") is not True:
                     raise ValueError("Confirm before replacing the draw.")
-                self._setup(len(self.lineups.names), self.rules, self.lineups.mode)
+                self._setup(4 * len(self.groups), self.rules, self.lineups.mode)
                 return self._draft()
             if action in ("choose", "edit"):
                 change = self.lineups.change(request)
@@ -105,7 +140,8 @@ class WorldCupSession:
         if action == "lineups":
             return {"cupId": cup_id, "mode": self.lineups.mode, "lineups": self.frozen}
         if action == "export":
-            return {"snapshot": snapshot(self.cup, self.lineups.mode, self.frozen)}
+            return {"snapshot": snapshot(self.cup, self.lineups.mode, self.frozen,
+                                         custom_draw=self.custom_draw)}
 
         number = request.get("fixtureNumber")
         if type(number) is not int or number < 1:
@@ -172,6 +208,8 @@ class WorldCupSession:
         self.lineups = CupLineups(self.fixture, {slot["id"]: slot["name"] for slot in lineups})
         self.lineups.restore(data["mode"], links if candidate.next_fixture else ())
         self.cup_id += 1
+        self.groups = None
+        self.custom_draw = data.get("draw") == "custom"
         self.cup, self.frozen, self.rules = candidate, lineups, data["rules"]
         return {**self._summary(), "mode": self.lineups.mode, "lineups": lineups,
                 "selectedIds": sorted(links), **changes}

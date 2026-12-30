@@ -8,6 +8,7 @@ from web.python.tournament_file import checked_teams, restore_progress
 
 
 HEADER = {"type": "quidditch-tournament", "version": 1, "format": "world-cup"}
+CUSTOM_HEADER = {**HEADER, "version": 2, "draw": "custom"}
 
 
 def played(cup):
@@ -50,18 +51,22 @@ def progress(cup):
     }
 
 
-def snapshot(cup, mode, lineups):
+def snapshot(cup, mode, lineups, *, custom_draw=False):
+    header = CUSTOM_HEADER if custom_draw else HEADER
     return {
-        **HEADER, "mode": mode, "lineups": lineups, **progress(cup),
+        **header, "mode": mode, "lineups": lineups, **progress(cup),
         "results": [game.to_dict() for round_ in cup.rounds for game in round_.results],
     }
 
 
 def restore(data, fixture):
     """Build a candidate without drawing countries or generating any results."""
-    if (not isinstance(data, dict) or type(data.get("version")) is not int
-            or any(data.get(k) != v for k, v in HEADER.items())):
-        raise ValueError("Expected a version 1 World Cup tournament file.")
+    if not isinstance(data, dict) or type(data.get("version")) is not int:
+        raise ValueError("Expected a World Cup tournament file.")
+    custom = data["version"] == 2
+    header = CUSTOM_HEADER if custom else HEADER
+    if any(data.get(k) != v for k, v in header.items()):
+        raise ValueError("Unsupported World Cup tournament file.")
     size, rules, lineups = data.get("size"), data.get("rules"), data.get("lineups")
     if type(size) is not int or size not in (16, 32, 64) or rules not in ("fifa", "canon"):
         raise ValueError("Invalid World Cup size or rules.")
@@ -76,8 +81,8 @@ def restore(data, fixture):
             raise ValueError("Each country in the draw must have a unique catalogue ID.")
         names[key] = entry.name
         continents[entry.continent] += 1
-    if continents != get_team_allocation(size):
+    if not custom and continents != get_team_allocation(size):
         raise ValueError("The country draw does not match the World Cup continent allocation.")
     teams = checked_teams(lineups, data.get("mode"), fixture.checked_badge, names)
     cup = Tournament(teams, fifa_style=rules == "fifa")
-    return restore_progress(data, cup, HEADER, progress)
+    return restore_progress(data, cup, header, progress)

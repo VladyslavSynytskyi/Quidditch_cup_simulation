@@ -102,13 +102,24 @@ private edits and keeps changes already saved to My Teams.
 | Draft action | Behaviour |
 | --- | --- |
 | `status` | Refresh linked players and badges. A deleted or renamed link needs a new choice before kickoff. |
+| `update-draw` | Send all `groups` with four positions each. Use a country ID or `null` for each position. Keep the original group count and use each team name only once. |
 | `choose` | Send a drawn country's `id` and `source`. Use `"linked"` for its saved team or `"private"` for a fresh lineup. |
 | `edit` | Send `id`, seven `players` and a `badge` (bundled ID, PNG or null). Use `save: true` to save a private team. Replacing an existing lineup requires its ID as `replaceId`. |
 | `redraw` | Send `confirmed: true` to draw new groups under the same settings. Use the new `cupId` from the response. |
-| `start` | Freeze this draft and lock its linked teams until the final or abandonment. |
+| `start` | Require every position and lineup to be filled. Freeze the draw and lock its linked teams until the final or abandonment. |
 | `discard` | Close the draft. House Cup and Exhibition locks stay in effect. |
 
-Include the returned `cupId` on draft commands. To skip the draft entirely,
+Use the latest `cupId` on draft commands. An `update-draw` that changes
+any position returns a new ID. To swap two teams, exchange their IDs in
+`groups` and submit both changes together. The worker validates the whole
+draw before changing any lineup. Teams that move keep their players,
+badges and saved links. Removing a team releases its link and discards any
+private edits. A newly added country starts with a private lineup.
+
+Only `groups` includes empty positions. The `lineups` array lists occupied
+positions in draw order. Match lineups to positions by ID.
+
+To skip the draft entirely,
 send `start` with `size` and `rules` and omit `cupId`. This quick simulation
 uses temporary teams with the CLI's numbered player labels.
 
@@ -139,14 +150,19 @@ matching `finish-watched` or `end-replay` command.
 
 ### World Cup checkpoints in the browser worker
 
-World Cup files use `type: "quidditch-tournament"`, `version: 1` and
-`format: "world-cup"`. The file records the size, rules, original lineup
+World Cup files use `type: "quidditch-tournament"` and `format: "world-cup"`.
+Automatic draws retain `version: 1` and the continent allocation check.
+Manually edited draws use `version: 2` and `draw: "custom"`. These draws
+allow any continent distribution. A full automatic redraw resets the
+format to version 1.
+
+The file records the size, rules, original lineup
 mode, players and badges. The order of `lineups` gives the draw, with four
 countries per group. The `results` array holds completed recordings in
 fixture order. Session IDs, locks and random generator state stay out of
 the file.
 
-The worker checks the countries and continent allocation, validates each
+The worker checks the country IDs and lineups, validates each
 recording, then rebuilds the group tables, qualifiers, knockout fixtures
 and champion. A mismatch with the saved progress returns `fileError` on
 preview or restore and leaves the current cup and My Teams unchanged.
