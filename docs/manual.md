@@ -344,6 +344,12 @@ The banner shows the next match. Use the group menu or arrows to browse
 standings and all six fixtures in each group. Browsing keeps the playing
 order unchanged. **Go to Group** returns to the current group.
 
+Below the fixtures, **Team comparison** shows the four teams in standings
+order. Read across each team to compare its three Chasers, two Beaters,
+Keeper and Seeker. Each skill ranges from 1 to 10. The rating adds the
+six other skills to four times the Seeker's skill, for a total of 10–100.
+The comparison uses the lineups from kickoff, even when you reopen a cup.
+
 | Control | Where play stops |
 | --- | --- |
 | **Watch next** | At full time, with the match report open. Choose **Back to cup** to see the updated table. |

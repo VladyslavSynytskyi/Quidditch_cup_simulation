@@ -345,6 +345,37 @@ function createWorldCupView(send, edit, files, showPicker) {
       : scoring + " · Loss 0. " + places;
   }
 
+  function skillRow(name) {
+    const { players } = frozen.get(name);
+    const row = element("tr");
+    const team = element("th");
+    team.scope = "row";
+    team.append(participant(name));
+    row.append(team);
+    // Imported rosters can list the seven positions in any order.
+    for (const role of ["Chaser", "Beater", "Keeper", "Seeker"]) {
+      const cell = element("td");
+      const lineup = players.filter(player => player.role === role);
+      const label = element("span", "skill-label", lineup.length > 1 ? role + "s" : role);
+      label.setAttribute("aria-hidden", "true");
+      const skills = element("div", "skill-values");
+      for (const player of lineup) {
+        const value = element("span");
+        value.title = player.name;
+        const meter = element("span", "meter");
+        meter.style.setProperty("--skill", player.skill * 10 + "%");
+        value.append(element("span", "sr-only", player.name + ", skill "), element("b", "", player.skill), meter);
+        skills.append(value);
+      }
+      cell.append(label, skills);
+      row.append(cell);
+    }
+    const rating = element("td", "skill-rating", teamRating(players));
+    rating.title = teamRatingHint;
+    row.append(rating);
+    return row;
+  }
+
   function renderGroup() {
     const group = rounds[groupSelect.selectedIndex];
     get("world-prev-group").disabled = groupSelect.selectedIndex === 0;
@@ -365,6 +396,8 @@ function createWorldCupView(send, edit, files, showPicker) {
       return row;
     });
     get("world-schedule").replaceChildren(...fixtures);
+    get("world-skills-title").textContent = group.title + " · Team comparison";
+    get("world-skills").replaceChildren(...group.standings.map(team => skillRow(team.name)));
   }
 
   function viewGroup(index) {
@@ -510,6 +543,7 @@ function createWorldCupView(send, edit, files, showPicker) {
     groupSelect.replaceChildren();
     get("world-standings").replaceChildren();
     get("world-schedule").replaceChildren();
+    get("world-skills").replaceChildren();
     ties.setAttribute("aria-pressed", "false");
     get("world-record").setAttribute("aria-pressed", "true");
     get("world-live").hidden = true;

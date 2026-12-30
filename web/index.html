@@ -33,7 +33,7 @@
   <link rel="stylesheet" href="css/team-files.css?v=10">
   <link rel="stylesheet" href="css/navigation.css?v=12">
   <link rel="stylesheet" href="css/cups.css?v=13">
-  <link rel="stylesheet" href="css/world-cup.css?v=9">
+  <link rel="stylesheet" href="css/world-cup.css?v=10">
   <link rel="stylesheet" href="css/bracket.css?v=4">
   <script defer src="js/playback.js?v=5"></script>
   <!-- Version changed assets so cached visits use the scripts for this page. -->
@@ -46,7 +46,7 @@
   <script defer src="js/cup-files.js?v=6"></script>
   <script defer src="js/cups.js?v=16"></script>
   <script defer src="js/bracket.js?v=4"></script>
-  <script defer src="js/world-cup.js?v=15"></script>
+  <script defer src="js/world-cup.js?v=16"></script>
   <script defer src="js/app.js?v=25"></script>
 </head>
 <body>
@@ -383,6 +383,25 @@
                 <ol id="world-schedule"></ol>
               </section>
             </div>
+            <section class="card world-comparison" aria-labelledby="world-skills-title">
+              <div class="card-heading">
+                <h3 id="world-skills-title">Team comparison</h3>
+                <span id="world-skills-note">Skills 1–10 · Seeker counts 4× in the rating</span>
+              </div>
+              <table class="world-skills" aria-labelledby="world-skills-title" aria-describedby="world-skills-note">
+                <thead>
+                  <tr>
+                    <th scope="col">Team</th>
+                    <th scope="col">Chasers</th>
+                    <th scope="col">Beaters</th>
+                    <th scope="col">Keeper</th>
+                    <th scope="col">Seeker</th>
+                    <th scope="col">Rating</th>
+                  </tr>
+                </thead>
+                <tbody id="world-skills"></tbody>
+              </table>
+            </section>
             </div>
             <div class="cup-actions">
               <p id="world-lock-note"></p>

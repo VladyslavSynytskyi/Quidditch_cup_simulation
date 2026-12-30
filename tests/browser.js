@@ -2199,6 +2199,19 @@ async function checkTournamentFiles() {
   app.width = 1280;
 }
 
+function groupSkillsMatchStandings() {
+  const teams = find("#world-standings .cup-house");
+  const rows = [...find("#world-skills tr")];
+  return rows.length === 4 && rows.every((row, i) => {
+    const skills = [...row.querySelectorAll(".skill-values b")].map(b => Number(b.textContent));
+    const rating = skills.reduce((sum, skill) => sum + skill, 0) + 3 * skills[6];
+    return row.querySelector(".cup-house").textContent === teams[i].textContent &&
+      row.querySelector("img").src === teams[i].querySelector("img").src &&
+      skills.length === 7 && skills.every(skill => skill >= 1 && skill <= 10) &&
+      Number(row.querySelector(".skill-rating").textContent) === rating;
+  });
+}
+
 function checkFinalGroups(count, places) {
   const teams = new Set();
   const qualified = new Set();
@@ -2206,7 +2219,7 @@ function checkFinalGroups(count, places) {
     select("world-group", String(group));
     const games = [...find("#world-schedule li")];
     const rows = [...find("#world-standings tr")];
-    if (games.length !== 6 || rows.length !== 4 || find("#world-standings .qualified").length !== places ||
+    if (games.length !== 6 || !groupSkillsMatchStandings() || find("#world-standings .qualified").length !== places ||
         !rows[places - 1].classList.contains("qualification-line") ||
         find("#world-standings .qualified .advance-link").length !== places ||
         find("#world-standings .provisional").length) throw new Error("Missing results in Group " + group);
@@ -2581,6 +2594,12 @@ async function checkWorldCupSetup() {
   check(table().length === 4 && totals(2) === 0 && !find("#world-standings small").length &&
         find("#world-schedule li").length === 6 && next() === get("world-schedule").firstChild,
         "The opening table has four unranked records, six fixtures and no premature qualifiers");
+  const editedRow = find("#world-skills tr")[position];
+  check(groupSkillsMatchStandings() && get("world-skills-title").textContent.includes("Group 1") &&
+        [...editedRow.querySelectorAll(".skill-values b")].map(b => b.textContent).join() === "3,3,3,3,3,3,10" &&
+        editedRow.querySelector(".skill-rating").textContent === "58" &&
+        editedRow.querySelector(".skill-values span").title === "Shared captain",
+        "Group comparison shows all seven kickoff skills, the edited captain and weighted rating");
   const opener = get("world-matchup").textContent;
   get("world-next-group").focus();
   for (let i = 0; i < 3; i++) button("world-next-group");
@@ -2593,6 +2612,13 @@ async function checkWorldCupSetup() {
   button("world-next-group");
   check(get("world-group").value === "2" && !next() && !get("world-current").hidden &&
         get("world-matchup").textContent === opener, "Browsing a future group keeps the next match unchanged");
+  check(groupSkillsMatchStandings() && get("world-skills-title").textContent.includes("Group 2") &&
+        get("world-skills").textContent.includes("Harbour Owls") && get("world-skills").textContent.includes("Gryffindor"),
+        "The comparison follows group navigation and includes custom clubs and houses");
+  await fit(320);
+  check([...find("#world-skills td")].every(cell => cell.scrollWidth <= cell.clientWidth) &&
+        find("#world-skills .skill-label")[0].getClientRects().length,
+        "All role labels and seven skills fit without horizontal scrolling on a phone");
   const oldHeight = app.height;
   app.height = 270;
   await fit(568);
@@ -2654,6 +2680,7 @@ async function checkWorldCupSetup() {
   check(app.contentDocument.activeElement === firstReplay && get("world-group").value === "1" &&
         get("world-ties").getAttribute("aria-pressed") === "true" && get("world-count").textContent === "6 of 27 played",
         "A replay returns to its original group, tie-break tab and fixture without advancing");
+  check(groupSkillsMatchStandings(), "Replaying a match preserves the final group comparison in standings order");
   button("world-current");
   button("world-record");
   check(get("world-group").value === "2" && totals(2) === 0 && next() &&
@@ -2689,7 +2716,8 @@ async function checkWorldCupSetup() {
   check(!get("world-progress").hidden && find(".bracket-score").length === 6,
         "Cancelling a new World Cup preserves the completed bracket");
   await confirm("world-new");
-  check(!get("world-setup").hidden && !find(".bracket-game").length, "Confirmed restart clears the old bracket");
+  check(!get("world-setup").hidden && !find(".bracket-game").length && !get("world-skills").children.length,
+        "Confirmed restart clears the old bracket and group comparison");
   await navigate("teams");
   check(!saved().disabled && house().disabled, "Closing the World Cup keeps the House Cup lock");
   await navigate("cups");
@@ -2961,6 +2989,11 @@ async function checkWorldCupFiles() {
         "Only the selected country is added to My Teams and locked");
   await navigate("cups");
   click("world-show-groups");
+  const restoredTeam = [...find("#world-skills tr")].find(row => row.querySelector(".cup-house").textContent === first.name);
+  check(groupSkillsMatchStandings() && restoredTeam.querySelector("img").src === badge &&
+        restoredTeam.querySelector(".skill-values span").title === "Checkpoint captain" &&
+        [...restoredTeam.querySelectorAll(".skill-values b")].every((b, i) => Number(b.textContent) === first.players[i].skill),
+        "Imported group comparisons use the archived players, skills and custom badge");
   find("#world-schedule .cup-replay")[0].click();
   await waitFor(() => !get("world-viewer").hidden, "restored World Cup replay");
   check(!get("world-game-weather").hidden &&

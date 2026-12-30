@@ -26,7 +26,7 @@ can appear only once across the whole cup.
 4. [x] Allow countries and houses in both modes. Include all saved teams
    and custom clubs in **Use My Teams**. Keep **Temporary teams** isolated.
    Coordinate saved lineup edits and locks across Exhibition and both cups.
-5. [ ] Show each group's seven player skills and team ratings below the
+5. [x] Show each group's seven player skills and team ratings below the
    fixtures in standings order.
 6. [ ] Show surviving teams in bracket order, paired by fixture. Highlight
    the next match and offer rating and alphabetical sorting.
