@@ -157,6 +157,52 @@ class WorldCupSessionTests(unittest.TestCase):
         self.assertEqual(filled["lineups"][8:], draft["lineups"][8:])
         self.assertEqual(self.send("start", cupId=filled["cupId"])["lockedIds"], [])
 
+    def test_replacement_can_link_a_saved_country_without_rerolling_or_changing_exhibition(self):
+        draft = self.draft()
+        groups = draft["groups"]
+        added = next(entry for entry in self.fixture.catalogue.values()
+                     if entry.kind == "country" and entry.id not in self.session.lineups.names)
+        first = draft["lineups"][0]
+        self.save(first, dict(first, name=added.name, badge="house:ravenclaw"))
+        self.send("choose", cupId=draft["cupId"], id=first["id"], source="linked")
+        before = self.fixture.setup_json()
+        state = random.getstate()
+        groups[0][0] = added.id
+        fields = dict(cupId=draft["cupId"], groups=groups)
+        for links in (added.id, [None], [added.id, added.id], [first["id"]], [groups[1][0]]):
+            with self.subTest(links=links), self.assertRaises(ValueError):
+                self.send("update-draw", **fields, linkedIds=links)
+        self.assertEqual(self.fixture.cup_links, {first["id"]})
+        changed = self.send("update-draw", **fields, linkedIds=[added.id])
+        self.assertEqual(changed["lineups"][0], dict(first, id=added.id, name=added.name,
+                                                     source="linked", badge="house:ravenclaw"))
+        self.assertEqual(changed["lineups"][1:], draft["lineups"][1:])
+        self.assertEqual(self.fixture.cup_links, {added.id})
+        self.assertEqual(self.fixture.setup_json(), before)
+        self.assertEqual(self.send("start", cupId=changed["cupId"])["lockedIds"], [added.id])
+        self.assertEqual(random.getstate(), state)
+
+    def test_temporary_and_locked_replacements_cannot_link_a_saved_lineup(self):
+        for mode in ("temporary", "mine"):
+            draft = self.draft(mode=mode)
+            groups = draft["groups"]
+            added = next(entry for entry in self.fixture.catalogue.values()
+                         if entry.kind == "country" and entry.id not in self.session.lineups.names)
+            self.save(dict(draft["lineups"][0], name=added.name, badge="house:slytherin"))
+            self.fixture.select_json(json.dumps([added.id, groups[0][0]]))
+            self.fixture.locked = mode == "mine"
+            before = self.send("status")
+            groups[0][0] = added.id
+            fields = dict(cupId=draft["cupId"], groups=groups)
+            with self.assertRaises(ValueError):
+                self.send("update-draw", **fields, linkedIds=[added.id])
+            self.assertEqual(self.send("status"), before)
+            private = self.send("update-draw", **fields)
+            self.assertEqual(private["lineups"][0]["source"], "private")
+            self.assertIsNone(private["lineups"][0]["badge"])
+            self.assertFalse(self.fixture.cup_links)
+            self.send("discard", cupId=private["cupId"])
+
     def test_clear_all_then_redraw_keeps_original_size_and_mode(self):
         for size in (16, 32, 64):
             with self.subTest(size=size):

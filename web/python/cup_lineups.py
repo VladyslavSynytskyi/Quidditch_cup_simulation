@@ -96,19 +96,29 @@ class CupLineups:
         self.fixture.cup_links.update(links)
         self.mode = mode
 
-    def _check_link(self, key):
-        if not isinstance(key, str) or key not in self.names or key not in self.fixture.rosters:
+    def _check_link(self, key, *, draw=None):
+        names = self.names if draw is None else draw
+        if not isinstance(key, str) or key not in names or key not in self.fixture.rosters:
             raise ValueError("Choose a saved team in this draw.")
         self.fixture._check_unlocked(key)
 
-    def reorder(self, names):
+    def reorder(self, names, links):
         """Apply a validated draft in playing order. Only newcomers need players."""
+        if not isinstance(links, list) or (links and self.mode != "mine"):
+            raise ValueError("Only Use My Teams can link saved teams.")
+        for key in links:
+            self._check_link(key, draw=names)
+            if key in self.names:
+                raise ValueError("Moving a team must preserve its current lineup.")
+        if len(set(links)) != len(links):
+            raise ValueError("Choose each saved team once.")
         private = {key: self.private[key] for key in names if key in self.private}
         for key, name in names.items():
-            if key not in self.names:
+            if key not in self.names and key not in links:
                 private[key] = (random_roster(name), None)
         # Retained teams may be linked, private or awaiting a missing lineup.
         self.fixture.cup_links.difference_update(self.names.keys() - names.keys())
+        self.fixture.cup_links.update(links)
         self.names = names
         self.private = private
 

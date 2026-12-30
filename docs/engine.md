@@ -114,7 +114,10 @@ any position returns a new ID. To swap two teams, exchange their IDs in
 `groups` and submit both changes together. The worker validates the whole
 draw before changing any lineup. Teams that move keep their players,
 badges and saved links. Removing a team releases its link and discards any
-private edits. A newly added country starts with a private lineup.
+private edits. A newly added country starts with a private lineup unless
+its ID is in the optional `linkedIds` array. The worker accepts those links
+only in `"mine"` mode and only for newly added, unlocked saved teams.
+An invalid link rejects the entire change.
 
 Only `groups` includes empty positions. The `lineups` array lists occupied
 positions in draw order. Match lineups to positions by ID.

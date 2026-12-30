@@ -2290,6 +2290,13 @@ async function checkWorldCupSetup() {
   const button = id => get(id).click();
   const option = (name, value) => find('#world-setup [name="' + name + '"][value="' + value + '"]')[0].click();
   const rows = () => [...find("#world-groups .world-country")];
+  const change = row => row.parentElement.querySelector(".world-change");
+  const pick = id => find('#team-options [data-id="' + id + '"]')[0];
+  const mine = get("team-filters").querySelector('[data-kind="mine"]');
+  const swap = async () => {
+    await send("world-confirm-action");
+    check(!get("world-confirm").open, "Swap confirmation closes after applying the draw");
+  };
   const game = id => get("world-game-" + id);
   const matchReport = () => ["score", "weather", "outcome", "events", "stats", "rosters", "factors"]
     .map(id => game(id).textContent).join("\n");
@@ -2369,6 +2376,41 @@ async function checkWorldCupSetup() {
   button("show-world");
   check(rows()[60].textContent.includes("Temporary captain") && get("world-filter").value === "16" && rows()[60].open,
         "Cancelled redraw and switching cups preserve private edits and the selected group");
+  const originalIds = rows().map(row => row.dataset.id);
+  change(rows()[60]).click();
+  check(get("picker").open && mine.hidden && app.contentDocument.activeElement === get("team-search") &&
+        pick(originalIds[60]).disabled && pick(originalIds[0]).textContent.includes("Swap · Group 1"),
+        "Temporary picker hides My Teams and identifies occupied positions across filtered groups");
+  await fit(320);
+  check(get("picker").scrollWidth <= get("picker").clientWidth && find("#team-options button").length === 237,
+        "Country choices fit a phone screen");
+  button("random-team");
+  check(get("world-confirm").open && get("world-confirm-note").textContent.includes("cup-only edits"),
+        "Random replacements skip occupied teams and warn before discarding private edits");
+  find('#world-confirm [value="cancel"]')[0].click();
+  change(rows()[60]).click();
+  pick(originalIds[0]).click();
+  check(get("world-confirm").open && get("world-confirm-note").textContent.includes("Group 16") &&
+        get("world-confirm-note").textContent.includes("Group 1"), "A cross-group swap identifies both groups");
+  find('#world-confirm [value="cancel"]')[0].click();
+  check(rows().every((row, i) => row.dataset.id === originalIds[i]), "Cancelled swap preserves the entire draw");
+  change(rows()[60]).click();
+  pick(originalIds[0]).click();
+  await swap();
+  check(rows()[0].dataset.id === originalIds[60] && rows()[0].textContent.includes("Temporary captain") &&
+        rows()[60].dataset.id === originalIds[0] && get("world-filter").value === "16" &&
+        app.contentDocument.activeElement === change(rows()[60]), "A swap moves edited players and retains filter and focus");
+  change(rows()[60]).click();
+  pick(originalIds[61]).click();
+  await swap();
+  check(rows()[61].dataset.id === originalIds[0] && rows()[60].dataset.id === originalIds[61],
+        "Two teams can also trade places inside a group");
+  change(rows()[60]).click();
+  button("random-team");
+  await waitFor(() => !get("cups-view").inert, "a random country replacement");
+  check(!originalIds.includes(rows()[60].dataset.id) && new Set(rows().map(row => row.dataset.id)).size === 64,
+        "Random selection replaces just one country with an unused team");
+  await fit(1280);
   await confirm("redraw-world");
   check(!get("world-filter").value && rows().length === 64 && !get("world-groups").textContent.includes("Temporary captain"),
         "Confirmed redraw clears the private draft and resets the group filter");
@@ -2414,6 +2456,30 @@ async function checkWorldCupSetup() {
   await send("save-lineup");
   await navigate("cups");
   check(country().textContent.includes("Shared captain"), "A shared change reaches the pending draw");
+  const position = rows().indexOf(country());
+  change(country()).click();
+  const unused = [...find("#team-options button")].find(b => !rows().some(row => row.dataset.id === b.dataset.id));
+  get("team-search").value = unused.dataset.id.slice(8);
+  get("team-search").dispatchEvent(new Event("input"));
+  check(get("team-options").firstElementChild === pick(unused.dataset.id), "World Cup search recognises country codes");
+  pick(unused.dataset.id).click();
+  await waitFor(() => !get("cups-view").inert, "replacing a linked country");
+  check(!country() && rows()[position].dataset.id === unused.dataset.id && saved(),
+        "Replacing a linked country leaves the saved team in My Teams");
+  change(rows()[position]).click();
+  check(!mine.hidden, "Use My Teams offers saved countries in the picker");
+  mine.click();
+  check(hasBadge(pick(id).querySelector("img"), "ravenclaw.svg"), "The saved country keeps its custom badge");
+  pick(id).click();
+  await waitFor(() => !get("cups-view").inert, "linking a replacement from My Teams");
+  check(country().dataset.source === "linked" && country().textContent.includes("Shared captain") &&
+        rows()[position] === country(), "Choosing a saved country directly links its original players");
+  await navigate("exhibition");
+  button("change-home");
+  check(!get("team-filters").querySelector('[data-kind="house"]').hidden &&
+        find("#team-options button:disabled").length === 2, "Exhibition restores its own filters and opponent exclusions");
+  get("picker").close();
+  await navigate("cups");
   await send("start-world");
   const table = () => [...find("#world-standings tr")];
   const next = () => find("#world-schedule [aria-current=step]")[0];

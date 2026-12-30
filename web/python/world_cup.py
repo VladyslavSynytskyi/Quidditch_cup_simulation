@@ -56,7 +56,7 @@ class WorldCupSession:
             "lineups": self.lineups.draft(), "groups": self.groups,
         }
 
-    def _update_draw(self, groups):
+    def _update_draw(self, groups, links):
         """Validate all positions before removing links or generating any players."""
         if (not isinstance(groups, list) or len(groups) != len(self.groups)
                 or any(not isinstance(group, list) or len(group) != 4 for group in groups)):
@@ -75,8 +75,8 @@ class WorldCupSession:
                     raise ValueError("Each team can appear only once in the World Cup.")
                 used.add(name)
                 names[key] = entry.name
+        self.lineups.reorder(names, links)
         if groups != self.groups:
-            self.lineups.reorder(names)
             self.groups = groups
             self.custom_draw = True
             # A picker or confirmation opened on the old draw is now stale.
@@ -127,7 +127,7 @@ class WorldCupSession:
             if action == "start":
                 return self._start()
             if action == "update-draw":
-                return self._update_draw(request.get("groups"))
+                return self._update_draw(request.get("groups"), request.get("linkedIds", []))
             if action == "redraw":
                 if request.get("confirmed") is not True:
                     raise ValueError("Confirm before replacing the draw.")

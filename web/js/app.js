@@ -26,16 +26,16 @@ function requestUpdate(request, label) {
 const teamFiles = createTeamFiles(request => requestUpdate(request, "Import"));
 const editor = createLineupEditor(request => requestUpdate(request, "Lineup update"));
 const cupFiles = createCupFiles(() => fixture);
-const worldView = createWorldCupView(request => requestUpdate(request, "World Cup"), editor.openCup, cupFiles);
+const picker = createTeamPicker(ids => {
+  document.getElementById("selection-error").hidden = true;
+  requestUpdate({ type: "select", ids }, "Team selection");
+});
+const worldView = createWorldCupView(request => requestUpdate(request, "World Cup"), editor.openCup, cupFiles, picker.show);
 const cupView = createCupView(request => requestUpdate(request, "House Cup"), editor.openCup, cupFiles, worldView.pause);
 const navigationView = createNavigation(matchView.pause, () => {
   cupView.pause();
   worldView.pause();
 }, entry => editor.openDirectory(entry));
-const picker = createTeamPicker(ids => {
-  document.getElementById("selection-error").hidden = true;
-  requestUpdate({ type: "select", ids }, "Team selection");
-});
 
 function updateLocks(cupIds, kind) {
   for (const entry of catalogue) {

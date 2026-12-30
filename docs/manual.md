@@ -305,12 +305,19 @@ Reloading the browser clears the session.
    Countries are selected by continent with population weighting.
    Every country starts with a fresh lineup. Use the group filter to
    focus on four teams at a time.
-4. Expand a country to see its players and select **Edit lineup** to
+4. Select **⇄** beside a country to change it. Search by name or country
+   code. **Random team** picks an unused country from the current results.
+   Choose a country already in the draw to swap positions. Both countries
+   keep their players and badges, even when they move between groups.
+5. In **Use My Teams**, picking a saved country as a replacement links
+   its saved lineup. **Temporary teams** uses only cup lineups. Replacing
+   a country leaves its saved team in **My Teams**.
+6. Expand a country to see its players and select **Edit lineup** to
    change names, skills or its badge. In **Use My Teams** mode, choose
    **Use saved lineup** to link an existing team, or **Save to My Teams**
    in the editor to share a new one. Linked edits apply everywhere.
    **Redraw groups** replaces the draw and cup-only edits. Saved changes stay.
-5. **Start cup** fixes the lineups and locks each linked country until the
+7. **Start cup** fixes the lineups and locks each linked country until the
    cup finishes or you abandon it.
 
 ### Play the group stage

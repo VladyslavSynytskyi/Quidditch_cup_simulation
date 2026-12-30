@@ -142,7 +142,7 @@ body:has(.choice-dialog[open]) { overflow: hidden; }
   padding: .8rem 1.35rem;
   font-size: .82rem;
 }
-#team-count { white-space: nowrap; font-weight: 600; }
+#team-count { flex: none; white-space: nowrap; font-weight: 600; }
 #selection-note { text-align: right; }
 @media (max-width: 740px) {
   #match .change-team { padding-inline: 0; font-size: .78rem; }

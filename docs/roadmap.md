@@ -19,7 +19,7 @@ can appear only once across the whole cup.
 
 1. [x] Give each group four editable positions. Preserve retained lineups,
    reject incomplete draws at kickoff and support saving edited country draws.
-2. [ ] Reuse the Exhibition picker to replace a team or confirm a swap with
+2. [x] Reuse the Exhibition picker to replace a team or confirm a swap with
    a team already in another position.
 3. [ ] Clear or randomise one group, clear the whole draw, fill only empty
    positions and keep the existing full redraw.

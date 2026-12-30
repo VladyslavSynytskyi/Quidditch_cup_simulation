@@ -84,16 +84,28 @@
   padding: .65rem .95rem;
 }
 .world-group .card-heading h3 { font-size: 1.23rem; }
-.world-group .card-heading span { font-size: .78rem; color: #f2d89e; }
+.world-group .card-heading span { margin-right: 3.2rem; font-size: .78rem; color: #f2d89e; }
+.world-slot { position: relative; }
+#world-view .world-change {
+  position: absolute;
+  top: .85rem;
+  right: .55rem;
+  width: 2.4rem;
+  height: 2.4rem;
+  padding: 0;
+  font: 1.3rem/1 system-ui, sans-serif;
+  scroll-margin-top: 7rem;
+}
+#world-view .world-country:not([open]) + .world-change { top: 50%; transform: translateY(-50%); }
 .world-country { --team: #23755e; }
-.world-country + .world-country, .world-result { border-top: 1px solid var(--rule); }
+.world-slot + .world-slot, .world-result { border-top: 1px solid var(--rule); }
 .world-country summary {
   display: flex;
   align-items: center;
   list-style: none;
-  gap: .62rem;
+  gap: .5rem;
   cursor: pointer;
-  padding: .8rem .85rem;
+  padding: .8rem 3.65rem .8rem .75rem;
   font-size: .92rem;
   line-height: 1.35;
   scroll-margin-top: 7rem;

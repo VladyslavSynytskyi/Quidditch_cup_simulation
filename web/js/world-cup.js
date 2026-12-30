@@ -1,6 +1,6 @@
 "use strict";
 
-function createWorldCupView(send, edit, files) {
+function createWorldCupView(send, edit, files, showPicker) {
   const get = id => document.getElementById(id);
   const setup = get("world-setup");
   const review = get("world-review");
@@ -22,6 +22,7 @@ function createWorldCupView(send, edit, files) {
   let draft, cup, pending, focusId;
   let rounds = [];
   let countries = new Map();
+  const edited = new Set();
   let frozen = new Map();
   const updateTools = files.connect("world", request, () => cup, () => !!draft || !viewer.hidden);
 
@@ -77,7 +78,53 @@ function createWorldCupView(send, edit, files) {
     return button;
   }
 
-  function countryRow(slot, open) {
+  function changeTeam(slot, group, position) {
+    const temporary = draft.mode === "temporary";
+    const locations = new Map();
+    draft.groups.forEach((ids, index) => ids.forEach(id => locations.set(id, index + 1)));
+    const slots = new Map(draft.lineups.map(team => [team.id, team]));
+    const entries = Array.from(countries.values(), entry => {
+      const { id, name, kind, continent } = entry;
+      const saved = !temporary && entry.players;
+      const team = saved ? { ...entry } : { id, name, kind, continent };
+      // A swap moves the cup's current badge, even if a different one is saved.
+      if (slots.has(id)) team.badge = slots.get(id).badge;
+      return team;
+    });
+    showPicker(entries, {
+      title: "Change team · Group " + (group + 1),
+      note: temporary ? "Choose a country in the draw to swap."
+        : "Saved teams link to My Teams. Drawn teams swap places.",
+      current: slot.id, groups: locations, temporary,
+      select(id) {
+        const next = draft.groups.map(ids => [...ids]);
+        const other = locations.get(id);
+        const name = countries.get(id).name;
+        const fields = { groups: next };
+        focusId = id;
+        if (other) {
+          const target = next[other - 1];
+          target[target.indexOf(id)] = slot.id;
+          next[group][position] = id;
+          const where = other === group + 1 ? "in Group " + other
+            : "between Group " + (group + 1) + " and Group " + other;
+          confirmAction("Swap teams?", "Swap " + slot.name + " and " + name + " " + where +
+            "? Both teams keep their lineups and badges.", "Swap teams", "update-draw", fields);
+          return;
+        }
+        next[group][position] = id;
+        if (!temporary && countries.get(id).players) fields.linkedIds = [id];
+        if (edited.has(slot.id)) {
+          confirmAction("Replace " + slot.name + "?", "Choosing " + name + " will discard your cup-only edits to " +
+            slot.name + ".", "Replace team", "update-draw", fields);
+        } else {
+          request("update-draw", fields);
+        }
+      },
+    });
+  }
+
+  function countryRow(slot, open, group, position) {
     const entry = countries.get(slot.id);
     const linked = slot.source === "linked";
     const missing = slot.source === "missing";
@@ -116,7 +163,14 @@ function createWorldCupView(send, edit, files) {
     if (!linked && saved && !entry.locked) actions.append(chooseButton(slot, "linked"));
     row.append(actions);
     row.open = open || missing;
-    return row;
+    const change = element("button", "world-change", "⇄");
+    change.title = "Change team";
+    change.setAttribute("aria-label", "Change team, " + slot.name + ", Group " + (group + 1));
+    change.setAttribute("aria-haspopup", "dialog");
+    change.onclick = () => changeTeam(slot, group, position);
+    const wrapper = element("div", "world-slot");
+    wrapper.append(row, change);
+    return wrapper;
   }
 
   function showGroups() {
@@ -151,13 +205,13 @@ function createWorldCupView(send, edit, files) {
       card.dataset.group = i + 1;
       const heading = element("div", "card-heading");
       heading.append(element("h3", "", "Group " + (i + 1)), element("span", "", "Rating"));
-      card.append(heading, ...ids.map(id => countryRow(slots.get(id), open.has(id))));
+      card.append(heading, ...ids.map((id, position) => countryRow(slots.get(id), open.has(id), i, position)));
       return card;
     });
     groups.replaceChildren(...cards);
     showGroups();
     const mode = draft.mode === "temporary" ? "Temporary teams" : linked + " linked · " + available + " saved lineups available";
-    get("world-summary").textContent = mode + ". Select a country to review its players.";
+    get("world-summary").textContent = mode + ". Select a country to review its players. Use ⇄ to change teams.";
     get("start-world").disabled = missing >= 0 || locked;
     get("world-note").textContent = missing >= 0 ? "Choose a replacement in Group " + (missing + 1) + " before kickoff."
       : locked ? "Finish the exhibition or unlink the team in play before starting."
@@ -392,6 +446,7 @@ function createWorldCupView(send, edit, files) {
 
   function reset() {
     draft = cup = focusId = null;
+    edited.clear();
     hideMatch();
     rounds = [];
     groupSelect.replaceChildren();
@@ -443,8 +498,14 @@ function createWorldCupView(send, edit, files) {
       review.hidden = false;
       const fresh = data.action === "setup" || data.action === "redraw";
       if (fresh) {
+        edited.clear();
         groups.replaceChildren();
         filter.replaceChildren(new Option("All groups", ""), ...draft.groups.map((_, i) => new Option("Group " + (i + 1), i + 1)));
+      }
+      if (data.action === "edit") edited.add(focusId);
+      if (data.action === "choose") edited.delete(focusId);
+      for (const id of edited) {
+        if (!draft.lineups.some(slot => slot.id === id && slot.source === "private")) edited.delete(id);
       }
       updateFormat();
       setTeams(catalogue);
@@ -454,7 +515,8 @@ function createWorldCupView(send, edit, files) {
         get("world-review-title").focus();
       } else {
         const row = groups.querySelector('[data-id="' + focusId + '"]');
-        row?.querySelector(data.action === "edit" ? ".world-edit" : "summary")?.focus();
+        if (data.action === "update-draw") row?.parentElement.querySelector(".world-change").focus();
+        else row?.querySelector(data.action === "edit" ? ".world-edit" : "summary")?.focus();
       }
       return;
     }
