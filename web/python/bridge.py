@@ -22,6 +22,12 @@ def random_roster(name):
     return team
 
 
+def checked_team_name(name):
+    if not isinstance(name, str) or not 1 <= len(name.strip()) <= 60 or not name.strip().isprintable():
+        raise ValueError("Enter a team name of up to 60 characters.")
+    return name.strip()
+
+
 def checked_roster(name, players):
     """Validate before Team.add_player can silently drop an invalid slot."""
     if not isinstance(players, list) or len(players) != sum(ROLE_LIMITS.values()):
@@ -100,12 +106,11 @@ class MatchSetup:
         return unicodedata.normalize("NFC", name.strip()).lower()
 
     def _resolve(self, name, known, custom_id=None):
-        if not isinstance(name, str) or not 1 <= len(name.strip()) <= 60 or not name.strip().isprintable():
-            raise ValueError("Enter a team name of up to 60 characters.")
+        name = checked_team_name(name)
         key = self._name_key(name)
         if key not in known:
             # Deleting a club must never cause a later creation to reuse a live ID.
-            known[key] = TeamIdentity(custom_id or f"custom:{next(self._custom_ids)}", name.strip(), "custom")
+            known[key] = TeamIdentity(custom_id or f"custom:{next(self._custom_ids)}", name, "custom")
         return known[key]
 
     def _check_unlocked(self, key):

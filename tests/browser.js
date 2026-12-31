@@ -2688,6 +2688,7 @@ async function checkWorldCupSetup() {
   button("world-record");
   check(get("world-group").value === "2" && totals(2) === 0 && next() &&
         get("world-current").hidden, "Return to the current group shows its unplayed schedule");
+  const mixedFile = await tournamentFileControls("world").save("Mixed draw", true);
   await navigate("teams");
   check(saved().disabled && saved().textContent.includes("World Cup") && house().disabled && house().textContent.includes("House Cup"),
         "Both cups lock their own saved teams simultaneously");
@@ -2918,6 +2919,76 @@ async function checkWorldCupSetup() {
   button("show-house");
   button("close-cup");
   await send("confirm-discard");
+  return mixedFile;
+}
+
+async function checkMixedWorldCupFile(file) {
+  const { action, changes, preview, accept, save } = tournamentFileControls("world");
+  const data = JSON.parse(await file.text());
+  const club = data.lineups.find(slot => slot.name === "Harbour Owls");
+  const house = "house:gryffindor";
+  const choice = id => find('#cup-file-countries input[value="' + id + '"]')[0];
+  const savedClub = () => find('#directory [data-id^="custom:"] button')[0];
+  check(data.version === 2 && data.draw === "custom" && data.results.length === 6 &&
+        club.players[0].name === "Club captain" && club.badge === "house:hufflepuff",
+        "A custom World Cup file keeps the original club lineup and badge");
+  await reloadSimulator();
+  await navigate("cups");
+  get("show-world").click();
+  await preview(file);
+  check(get("cup-file-summary").textContent.includes("Custom draw · 14 countries · 1 house · 1 club") &&
+        !find("#cup-file-countries :checked").length && choice(club.id).closest("label").textContent.includes("Save to My Teams"),
+        "A fresh session previews the mixed field with every team private by default");
+  choice(club.id).click();
+  choice(house).click();
+  await accept();
+  check(get("world-group").value === "2" && get("world-skills").textContent.includes("Club captain") &&
+        get("world-skills").textContent.includes("Gryffindor") && groupSkillsMatchStandings(),
+        "A mixed World Cup resumes with the correct group and kickoff lineups");
+  const copy = await save("Resumed mixed draw", true);
+  check(await copy.text() === await file.text(), "Re-export preserves the mixed draw and all completed recordings");
+  await navigate("teams");
+  check(savedClub().disabled && hasBadge(savedClub().querySelector("img"), "hufflepuff.svg") &&
+        find("#directory li").length === 2, "Only the chosen club and house are saved and locked");
+  await navigate("cups");
+  const broken = structuredClone(data);
+  broken.lineups[0].id = club.id;
+  broken.lineups[0].name = club.name;
+  broken.lineups[0].source = "linked";
+  await preview(new File([JSON.stringify(broken)], "duplicate.json"));
+  check(action().disabled && get("cup-file-error").textContent.includes("Group 2") &&
+        get("world-count").textContent === "6 of 27 played", "A repeated club ID identifies the bad position and keeps the open cup");
+  await preview(file);
+  changes().click();
+  await accept();
+  await navigate("teams");
+  savedClub().click();
+  get("rename-team").click();
+  typeTeamName("HARBOUR OWLS");
+  get("player-name-0").value = "Local captain";
+  get("save-lineup").click();
+  await waitFor(() => !get("lineup-editor").open, "the local club edit");
+  await navigate("exhibition");
+  get("change-home").click();
+  find('#team-options [data-id^="custom:"]')[0].click();
+  await waitFor(() => get("home").textContent === "HARBOUR OWLS", "the local club in Exhibition");
+  await navigate("cups");
+  get("show-house").click();
+  find('#cup-setup [value="mine"]')[0].click();
+  get("prepare-cup").click();
+  await waitFor(() => !get("cups-view").inert, "a shared House Cup draft");
+  get("show-world").click();
+  await preview(file);
+  choice(club.id).click();
+  choice(house).click();
+  const warning = get("cup-file-changes").textContent;
+  check(action().disabled && warning.includes("Replace HARBOUR OWLS") && warning.includes("Exhibition") &&
+        warning.includes("House Cup draft"), "Import names the local club and warns about Exhibition and shared draft changes");
+  changes().click();
+  await accept();
+  await navigate("exhibition");
+  check(get("home").textContent === "HARBOUR OWLS" && find(".roster.home .player-name")[0].textContent.includes("Club captain"),
+        "Confirmed replacement updates the matching local club and preserves its display name");
 }
 
 async function checkWorldCupFiles() {
@@ -3441,8 +3512,9 @@ async function run() {
   await checkWatchedCup();
   await checkFinishCup();
   await checkTournamentFiles();
-  await checkWorldCupSetup();
+  const mixedFile = await checkWorldCupSetup();
   await checkWorldCupFiles();
+  await checkMixedWorldCupFile(mixedFile);
   await checkTournamentWorker();
   results.textContent += "\nAll checks passed.";
   results.dataset.state = "passed";

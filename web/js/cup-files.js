@@ -1,6 +1,6 @@
 "use strict";
 
-function createCupFiles(getFixture) {
+function createCupFiles(getFixture, getCatalogue) {
   const get = id => document.getElementById(id);
   const dialog = get("cup-files");
   const source = get("cup-file");
@@ -18,6 +18,7 @@ function createCupFiles(getFixture) {
   const cancel = get("cancel-cup-file");
   const action = get("confirm-cup-file");
   const sizeLimit = 64 * 1024 * 1024;
+  const localTeams = new Map();
   let importing, busy, usePicker, snapshot, blob, preview;
   let world, request, getCup;
 
@@ -64,6 +65,7 @@ function createCupFiles(getFixture) {
 
   function clearPreview() {
     snapshot = blob = preview = null;
+    localTeams.clear();
     summary.replaceChildren();
     houses.replaceChildren();
     countries.replaceChildren();
@@ -86,6 +88,15 @@ function createCupFiles(getFixture) {
     const total = world ? cup.totalFixtures : cup.schedule.length;
     const name = world ? "World Cup · " + (cup.rules === "fifa" ? "Standard" : "Canon") + " · " + cup.size + " teams" : "House Cup";
     summary.replaceChildren(element("strong", "", name + " · " + count + " of " + total + " played"));
+    if (world && cup.draw === "custom") {
+      const counts = [["country", "country", "countries"], ["house", "house", "houses"], ["custom", "club", "clubs"]];
+      const parts = ["Custom draw"];
+      for (const [kind, singular, plural] of counts) {
+        const n = cup.lineups.filter(slot => slot.id.startsWith(kind + ":")).length;
+        if (n) parts.push(n + " " + (n === 1 ? singular : plural));
+      }
+      summary.append(element("span", "", parts.join(" · ")));
+    }
     const round = world && next ? cup.rounds[cup.currentRound - 1] : null;
     const stage = round ? (round.fixtures.length === 1 ? "Final" : round.title) + " · " : "";
     summary.append(element("span", "", next ? stage + "Up next · " + next.team1 + " vs " + next.team2 : "Champion · " + cup.champion));
@@ -125,16 +136,23 @@ function createCupFiles(getFixture) {
     const choices = links();
     const changes = [];
     if (getCup()) changes.push("Replace the open " + (world ? "World Cup" : "House Cup") + " and its replays.");
-    const replace = preview.lineups.filter(slot => choices[slot.id] === "replace");
-    if (replace.length) changes.push("Replace " + replace.map(slot => slot.name).join(", ") + " in My Teams.");
-    const changed = preview.lineups.filter(slot => ["replace", "save"].includes(choices[slot.id]));
-    if (getFixture().some(team => changed.some(slot => teamNameKey(slot.name) === teamNameKey(team.name)))) {
+    const selected = Object.keys(choices);
+    const replace = selected.filter(id => choices[id] === "replace");
+    if (replace.length) changes.push("Replace " + replace.map(id => localTeams.get(id).name).join(", ") + " in My Teams.");
+    const changed = selected.filter(id => choices[id] !== "link");
+    if (getFixture().some(team => changed.some(id => preview.localIds[id] === team.catalogueId))) {
       changes.push("Update the Exhibition lineup and clear its current report.");
+    }
+    const shared = selected.filter(id => world ? localTeams.get(id)?.houseLinked : localTeams.get(id)?.worldLinked);
+    if (shared.length) {
+      const other = world ? "House Cup" : "World Cup";
+      if (shared.some(id => choices[id] === "replace")) changes.push("Update shared lineups in the " + other + " draft.");
+      if (preview.nextFixture) changes.push("Lock shared lineups in the " + other + " draft until this cup ends.");
     }
     get("cup-file-changes").textContent = changes.join(" ");
     warning.hidden = !changes.length;
     consent.checked = false;
-    const count = Object.keys(choices).length;
+    const count = selected.length;
     note.textContent = count
       ? count + " of " + preview.lineups.length + " selected for My Teams. " +
         (preview.nextFixture ? "Selected teams stay locked until the cup ends." : "This completed cup adds no locks.")
@@ -155,7 +173,7 @@ function createCupFiles(getFixture) {
   }
 
   function filterCountries() {
-    const term = search.value.trim().toLowerCase();
+    const term = teamNameKey(search.value);
     for (const row of countries.querySelectorAll("label")) row.hidden = !row.dataset.name.includes(term);
     for (const group of countries.querySelectorAll("section")) group.hidden = !group.querySelector("label:not([hidden])");
     countries.querySelector("p").hidden = !!countries.querySelector("section:not([hidden])");
@@ -179,7 +197,10 @@ function createCupFiles(getFixture) {
 
   function showPreview(data) {
     preview = data;
-    describe(preview);
+    describe(snapshot);
+    // File IDs and local club IDs are independent, even when both say custom:1.
+    const catalogue = new Map(getCatalogue().map(entry => [entry.id, entry]));
+    for (const [id, localId] of Object.entries(data.localIds)) localTeams.set(id, catalogue.get(localId));
     const labels = {
       link: preview.nextFixture ? "Link matching saved lineup" : "Use matching saved lineup",
       save: "Save to My Teams",
@@ -191,9 +212,11 @@ function createCupFiles(getFixture) {
       const slot = slots.get(row.name);
       const choice = preview.linkOptions[slot.id];
       const card = element("label", "cup-file-team" + (world ? "" : " cup-file-house"));
-      card.dataset.name = slot.name.toLowerCase();
+      card.dataset.name = teamNameKey(slot.name);
       const name = element("strong", "", slot.name);
-      name.append(element("small", "", labels[choice]));
+      const saved = localTeams.get(slot.id);
+      const target = saved && saved.name !== slot.name ? " · " + saved.name : "";
+      name.append(element("small", "", labels[choice] + target));
       const points = row.points + (row.points === 1 ? " pt" : " pts");
       const check = document.createElement("input");
       check.type = "checkbox";
@@ -283,6 +306,7 @@ function createCupFiles(getFixture) {
     if (data.fileError) return fail(data.fileError);
     if (data.action === "restore") return dialog.close();
     if (data.action === "preview") return showPreview(data.preview);
+    if (world && data.snapshot.draw === "custom") describe(data.snapshot);
     blob = new Blob([JSON.stringify(data.snapshot)], { type: "application/json" });
     if (blob.size > sizeLimit) return fail("This cup exceeds the 64 MB file limit.");
     setBusy(false);

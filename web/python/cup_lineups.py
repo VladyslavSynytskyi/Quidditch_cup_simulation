@@ -32,7 +32,7 @@ def link_options(fixture, lineups):
             options[slot["id"]] = "locked"
         else:
             options[slot["id"]] = "replace"
-    return options
+    return options, local
 
 
 def apply_links(fixture, request, options, active_id):
@@ -60,7 +60,8 @@ def apply_links(fixture, request, options, active_id):
         for entry in changes["entries"]:
             entry["badge"] = fixture.badges[entry["id"]]
     local = _local_ids(fixture, request["snapshot"]["lineups"])
-    return {local[key] for key in links}, changes
+    # Keep file IDs for the frozen draw and use local IDs only for My Teams.
+    return {key: local[key] for key in links}, changes
 
 
 class CupLineups:

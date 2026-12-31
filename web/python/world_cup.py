@@ -237,10 +237,10 @@ class WorldCupSession:
         data = request.get("snapshot")
         candidate = restore(data, self.fixture)
         lineups = data["lineups"]
-        options = link_options(self.fixture, lineups)
+        options, local = link_options(self.fixture, lineups)
         if request["action"] == "preview":
             return {"preview": {**progress(candidate), "mode": data["mode"],
-                                "lineups": lineups, "linkOptions": options}}
+                                "lineups": lineups, "linkOptions": options, "localIds": local}}
 
         active_id = self.cup_id if self.lineups else None
         links, changes = apply_links(self.fixture, request, options, active_id)
@@ -248,7 +248,7 @@ class WorldCupSession:
         if self.lineups:
             self.lineups.release()
         self.lineups = CupLineups(self.fixture, {slot["id"]: slot["name"] for slot in lineups})
-        self.lineups.restore(data["mode"], links if candidate.next_fixture else ())
+        self.lineups.restore(data["mode"], links.values() if candidate.next_fixture else ())
         self.cup_id += 1
         self.groups = None
         self.custom_draw = data.get("draw") == "custom"

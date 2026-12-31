@@ -5,6 +5,7 @@ from collections import Counter
 
 from engine.tournaments import (SCHEDULE_INDICES, Tournament, get_team_allocation,
                                 knockout_winner, ranked_names)
+from web.python.bridge import checked_team_name
 from web.python.tournament_file import checked_teams, restore_progress
 
 
@@ -66,38 +67,52 @@ def restore(data, fixture):
         raise ValueError("Expected a World Cup tournament file.")
     custom = data["version"] == 2
     header = CUSTOM_HEADER if custom else HEADER
-    if any(data.get(k) != v for k, v in header.items()):
+    if any(data.get(k) != v for k, v in header.items()) or (not custom and "draw" in data):
         raise ValueError("Unsupported World Cup tournament file.")
     size, rules, lineups = data.get("size"), data.get("rules"), data.get("lineups")
     if type(size) is not int or size not in (16, 32, 64) or rules not in ("fifa", "canon"):
         raise ValueError("Invalid World Cup size or rules.")
     if not isinstance(lineups, list) or len(lineups) != size:
         raise ValueError(f"Expected {size} World Cup lineups.")
-    names = {}
-    used = set()
-    builtins = {fixture._name_key(e.name) for e in fixture.catalogue.values() if e.kind != "custom"}
-    continents = Counter()
-    for slot in lineups:
-        key = slot.get("id") if isinstance(slot, dict) else None
-        entry = fixture.catalogue.get(key) if isinstance(key, str) else None
-        if custom and isinstance(key, str) and re.fullmatch(r"custom:[1-9][0-9]*", key):
-            name = slot.get("name")
-            if (not isinstance(name, str) or not 1 <= len(name) <= 60 or not name.isprintable()
-                    or name.strip() != name or fixture._name_key(name) in builtins
-                    or data.get("mode") != "mine" or slot.get("source") != "linked"):
-                raise ValueError("Invalid custom club in the World Cup draw.")
-        elif entry and (entry.kind == "country" or (custom and entry.kind == "house")):
-            name = entry.name
-            continents[entry.continent] += 1
-        else:
-            raise ValueError("Invalid team in the World Cup draw.")
-        normalized = fixture._name_key(name)
-        if key in names or normalized in used:
-            raise ValueError("Each team must have a unique ID and name.")
-        used.add(normalized)
-        names[key] = name
-    if not custom and continents != get_team_allocation(size):
-        raise ValueError("The country draw does not match the World Cup continent allocation.")
+    names = _draw_names(lineups, data.get("mode"), custom, fixture)
     teams = checked_teams(lineups, data.get("mode"), fixture.checked_badge, names)
     cup = Tournament(teams, fifa_style=rules == "fifa")
     return restore_progress(data, cup, header, progress)
+
+
+def _draw_names(lineups, mode, custom, fixture):
+    # Only built-in IDs travel between sessions. A club's name comes from
+    # the file, even when a local club happens to have the same ID.
+    builtins = {e.id: e for e in fixture.catalogue.values() if e.kind != "custom"}
+    reserved = {fixture._name_key(e.name) for e in builtins.values()}
+    names, positions = {}, {}
+    continents = Counter()
+    for index, slot in enumerate(lineups):
+        position = f"Group {index // 4 + 1}, position {index % 4 + 1}"
+        key = slot.get("id") if isinstance(slot, dict) else None
+        if not isinstance(key, str):
+            raise ValueError(f"{position} needs a team ID.")
+        if key in names:
+            raise ValueError(f"{position} repeats the team ID for {names[key]}.")
+        entry = builtins.get(key)
+        if entry and (custom or entry.kind == "country"):
+            name = entry.name
+            if slot.get("name") != name:
+                raise ValueError(f"{position} must use the name {name} for this ID.")
+            continents[entry.continent] += 1
+        elif custom and re.fullmatch(r"custom:[1-9][0-9]*", key):
+            name = checked_team_name(slot.get("name"))
+            if fixture._name_key(name) in reserved:
+                raise ValueError(f"{position} uses a country or house name for a custom club.")
+            if mode != "mine" or slot.get("source") != "linked":
+                raise ValueError(f"{position} must be a club from My Teams at kickoff.")
+        else:
+            raise ValueError(f"{position} has an invalid team ID for this draw.")
+        normalized = fixture._name_key(name)
+        if normalized in positions:
+            raise ValueError(f"{position} repeats the team name from {positions[normalized]}.")
+        positions[normalized] = position
+        names[key] = name
+    if not custom and continents != get_team_allocation(len(lineups)):
+        raise ValueError("The country draw does not match the World Cup continent allocation.")
+    return names

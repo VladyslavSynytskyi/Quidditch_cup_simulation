@@ -30,7 +30,7 @@ can appear only once across the whole cup.
    fixtures in standings order.
 6. [x] Show surviving teams in bracket order, paired by fixture. Highlight
    the next match and offer rating and alphabetical sorting.
-7. [ ] Extend custom draw files to cover houses and clubs. Check imports,
+7. [x] Extend custom draw files to cover houses and clubs. Check imports,
    saved-team conflicts and resuming old and new cups.
 8. [ ] Verify keyboard and mobile layouts, run regression and browser
    tests, and update the player manual and release notes.

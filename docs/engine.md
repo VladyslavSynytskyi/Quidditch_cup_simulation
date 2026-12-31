@@ -172,6 +172,11 @@ allow any continent distribution, houses and linked clubs. A full automatic
 redraw resets the format to version 1. Club IDs are local to each session.
 The worker matches clubs by normalized name, keeps the file IDs in the
 frozen draw and locks the corresponding local IDs when selected.
+Club names must be distinct after trimming, Unicode NFC normalization
+and lowercasing. Built-in names require their country or house IDs.
+Custom club IDs use `custom:` followed by a positive decimal integer.
+The file records the club's original `"linked"` source and `"mine"` mode
+even when a later import leaves it private.
 
 The file records the size, rules, original lineup
 mode, players and badges. The order of `lineups` gives the draw, with four
@@ -186,10 +191,13 @@ preview or restore and leaves the current cup and My Teams unchanged.
 Reopening the same checkpoint restores the same completed matches.
 Unplayed fixtures use fresh randomness.
 
-Use the preview's `linkOptions` to choose which teams to include in
-the optional `links` object. The choices work like the House Cup options
-below. Omitted teams stay private. Selected teams stay locked until the
-final. Opening a completed tournament adds no locks.
+Both cup formats use file IDs as keys in the preview's `linkOptions` and
+`localIds` maps. The latter resolves each team to its current catalogue ID
+or `null` for a new club. Send choices in the optional `links` object using
+the file IDs. Restore checks those choices against the current collection
+again. Its `selectedIds` refer to the file, while `lockedIds` refer to the
+local catalogue. Omitted teams stay private. Opening a completed
+tournament adds no locks.
 
 ### House Cup checkpoints in the browser worker
 

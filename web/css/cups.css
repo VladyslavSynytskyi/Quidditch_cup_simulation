@@ -5,6 +5,7 @@
 #cup-files { width: min(94%, 32rem); scroll-padding-bottom: 5rem; }
 #cup-file-summary:not(:empty) {
   display: grid;
+  overflow-wrap: anywhere;
   gap: .15rem;
   padding: .8rem 1rem;
   margin: 1rem 1.25rem;

@@ -457,7 +457,15 @@ from World Cup setup or the cup overview.
 to the cup, even when My Teams has a team with the same name. You can save
 teams originally created as temporary, including from a completed cup.
 
-The World Cup preview lists teams by group, in standings order.
+The World Cup preview lists teams by group, in standings order. For a
+custom draw, it also counts the countries, houses and clubs. You can
+still open automatic draws saved with Version 2.0.
+
+The simulator matches clubs by name across sessions. For example, if
+the file contains **Harbour Owls** and you have **HARBOUR OWLS**, the
+preview shows which saved club you can link or replace. Replacing it
+keeps your local spelling. The cup keeps the name from the file.
+
 Search for a team to narrow the list. **Select shown** and **Clear shown**
 affect only the visible teams. Clear the search to review all selections
 or use **Select all** to choose every available team.
@@ -472,7 +480,8 @@ or use **Select all** to choose every available team.
 An unfinished cup locks checked teams until it ends, is abandoned or
 is replaced. A completed cup adds no locks. Its recordings keep the
 original lineups even if you later edit a saved team. The preview asks
-for confirmation if a change will update Exhibition and clear its report.
+for confirmation if a change will update Exhibition and clear its report,
+or if a shared lineup in another cup's draft will change or become locked.
 
 Import the same file again to restart from that point. A file saved after
 three games resumes at match four. Past games replay exactly, and future
