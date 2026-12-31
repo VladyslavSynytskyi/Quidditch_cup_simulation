@@ -44,10 +44,10 @@
   <script defer src="js/lineup.js?v=15"></script>
   <script defer src="js/navigation.js?v=14"></script>
   <script defer src="js/cup-files.js?v=7"></script>
-  <script defer src="js/cups.js?v=16"></script>
+  <script defer src="js/cups.js?v=18"></script>
   <script defer src="js/bracket.js?v=5"></script>
-  <script defer src="js/world-cup.js?v=17"></script>
-  <script defer src="js/app.js?v=26"></script>
+  <script defer src="js/world-cup.js?v=19"></script>
+  <script defer src="js/app.js?v=27"></script>
 </head>
 <body>
   <div id="startup">
@@ -146,7 +146,7 @@
           <div id="cup-controls">
             <button id="watch-next" class="gold-action"><span aria-hidden="true">▶</span> Watch next</button>
             <button id="simulate-next" class="secondary">Simulate next</button>
-            <button id="finish-cup" class="secondary" aria-haspopup="dialog">Finish cup</button>
+            <button id="finish-cup" class="secondary" data-cup-prompt>Finish cup</button>
             <button id="view-standings" class="gold-action" aria-controls="cup-table" hidden>View standings</button>
             <button id="new-cup" class="secondary" aria-haspopup="dialog" hidden>New cup</button>
           </div>
@@ -194,7 +194,7 @@
         <div id="cup-review" hidden>
           <div class="section-title">
             <h2 id="cup-review-title" tabindex="-1">House lineups</h2>
-            <button id="reset-cup" aria-haspopup="dialog">Change setup</button>
+            <button id="reset-cup" data-cup-prompt>Change setup</button>
           </div>
           <p id="cup-summary" role="status"></p>
           <div class="house-grid" id="cup-lineups"></div>
@@ -255,9 +255,9 @@
             <div class="world-actions">
               <button id="world-watch" class="gold-action"><span aria-hidden="true">▶</span> <b>Watch next</b></button>
               <button id="world-next">Simulate next</button>
-              <button id="world-round" aria-haspopup="dialog">Finish group</button>
-              <button id="world-groups-finish" aria-haspopup="dialog">Finish group stage</button>
-              <button id="world-finish" aria-haspopup="dialog">Finish cup</button>
+              <button id="world-round" data-cup-prompt>Finish group</button>
+              <button id="world-groups-finish" data-cup-prompt>Finish group stage</button>
+              <button id="world-finish" data-cup-prompt>Finish cup</button>
             </div>
             <p id="world-last" role="status"></p>
             <div class="world-actions" id="world-champion-actions" hidden>
@@ -316,9 +316,9 @@
             <div class="section-title">
               <h2 id="world-review-title" tabindex="-1">Group draw</h2>
               <div class="world-actions">
-                <button id="change-world" aria-haspopup="dialog">Change setup</button>
-                <button id="redraw-world" aria-haspopup="dialog">Redraw all</button>
-                <button id="clear-world" aria-haspopup="dialog">Clear all groups</button>
+                <button id="change-world" data-cup-prompt>Change setup</button>
+                <button id="redraw-world" data-cup-prompt>Redraw all</button>
+                <button id="clear-world" data-cup-prompt>Clear all groups</button>
                 <button id="fill-world" disabled>Fill empty slots</button>
               </div>
             </div>
@@ -745,7 +745,15 @@
             <span>Always reduce motion<small>Turn off animations and transitions in the simulator.</small></span>
           </label>
         </fieldset>
-        <p>Changes apply immediately and keep your playback speed.</p>
+        <fieldset>
+          <legend>Tournaments</legend>
+          <label>
+            <input id="cup-prompts" type="checkbox" checked aria-describedby="cup-prompts-note">
+            <span>Show confirmation prompts</span>
+          </label>
+          <small id="cup-prompts-note">Ask before changing cup setup, editing the draw, replacing lineups or simulating several matches. You’ll still confirm before abandoning a cup, clearing results or replacing saved teams.</small>
+        </fieldset>
+        <p>Changes apply immediately.</p>
         <p id="preferences-warning" role="status" hidden>Your browser can only keep this change until you reload.</p>
         <button>Done</button>
       </form>

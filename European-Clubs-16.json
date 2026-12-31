@@ -1,0 +1,658 @@
+[
+  {
+    "name": "Copenhagen Comets",
+    "players": [
+      {
+        "name": "Freja Lund",
+        "role": "Chaser",
+        "skill": 9
+      },
+      {
+        "name": "Mikkel Holm",
+        "role": "Chaser",
+        "skill": 8
+      },
+      {
+        "name": "Signe Bak",
+        "role": "Chaser",
+        "skill": 7
+      },
+      {
+        "name": "Asger Dahl",
+        "role": "Beater",
+        "skill": 6
+      },
+      {
+        "name": "Liv Kj\u00e6r",
+        "role": "Beater",
+        "skill": 7
+      },
+      {
+        "name": "Emil Skov",
+        "role": "Keeper",
+        "skill": 8
+      },
+      {
+        "name": "Ida Vester",
+        "role": "Seeker",
+        "skill": 8
+      }
+    ],
+    "badge": "country:DNK"
+  },
+  {
+    "name": "Stockholm Snowhawks",
+    "players": [
+      {
+        "name": "Alva Sj\u00f6berg",
+        "role": "Chaser",
+        "skill": 6
+      },
+      {
+        "name": "Elias Lind",
+        "role": "Chaser",
+        "skill": 7
+      },
+      {
+        "name": "Tyra Berg",
+        "role": "Chaser",
+        "skill": 6
+      },
+      {
+        "name": "Axel Nystr\u00f6m",
+        "role": "Beater",
+        "skill": 8
+      },
+      {
+        "name": "Hanna Ek",
+        "role": "Beater",
+        "skill": 6
+      },
+      {
+        "name": "Nils \u00c5berg",
+        "role": "Keeper",
+        "skill": 7
+      },
+      {
+        "name": "Saga Dahl\u00e9n",
+        "role": "Seeker",
+        "skill": 9
+      }
+    ],
+    "badge": "country:SWE"
+  },
+  {
+    "name": "Porto Storm Petrels",
+    "players": [
+      {
+        "name": "Leonor Vale",
+        "role": "Chaser",
+        "skill": 9
+      },
+      {
+        "name": "Duarte Reis",
+        "role": "Chaser",
+        "skill": 9
+      },
+      {
+        "name": "Mariana Neves",
+        "role": "Chaser",
+        "skill": 8
+      },
+      {
+        "name": "Rui Faria",
+        "role": "Beater",
+        "skill": 5
+      },
+      {
+        "name": "Joana Melo",
+        "role": "Beater",
+        "skill": 6
+      },
+      {
+        "name": "Tom\u00e1s S\u00e1",
+        "role": "Keeper",
+        "skill": 7
+      },
+      {
+        "name": "In\u00eas Lobo",
+        "role": "Seeker",
+        "skill": 5
+      }
+    ],
+    "badge": "country:PRT"
+  },
+  {
+    "name": "Krak\u00f3w Basilisks",
+    "players": [
+      {
+        "name": "Iga Lis",
+        "role": "Chaser",
+        "skill": 5
+      },
+      {
+        "name": "Kamil Maj",
+        "role": "Chaser",
+        "skill": 4
+      },
+      {
+        "name": "Ola Kr\u00f3l",
+        "role": "Chaser",
+        "skill": 6
+      },
+      {
+        "name": "Jan B\u0105k",
+        "role": "Beater",
+        "skill": 9
+      },
+      {
+        "name": "Lena Wrona",
+        "role": "Beater",
+        "skill": 8
+      },
+      {
+        "name": "Piotr Wilk",
+        "role": "Keeper",
+        "skill": 6
+      },
+      {
+        "name": "Zofia Kubiak",
+        "role": "Seeker",
+        "skill": 5
+      }
+    ],
+    "badge": "country:POL"
+  },
+  {
+    "name": "Kyiv Nightingales",
+    "players": [
+      {
+        "name": "Solomiia Hai",
+        "role": "Chaser",
+        "skill": 8
+      },
+      {
+        "name": "Ostap Koval",
+        "role": "Chaser",
+        "skill": 7
+      },
+      {
+        "name": "Iryna Moroz",
+        "role": "Chaser",
+        "skill": 7
+      },
+      {
+        "name": "Taras Bondar",
+        "role": "Beater",
+        "skill": 7
+      },
+      {
+        "name": "Oksana Dyk",
+        "role": "Beater",
+        "skill": 6
+      },
+      {
+        "name": "Maksym Hnatiuk",
+        "role": "Keeper",
+        "skill": 8
+      },
+      {
+        "name": "Lada Sokil",
+        "role": "Seeker",
+        "skill": 9
+      }
+    ],
+    "badge": "country:UKR"
+  },
+  {
+    "name": "Vienna Waltzers",
+    "players": [
+      {
+        "name": "Johanna Leitner",
+        "role": "Chaser",
+        "skill": 9
+      },
+      {
+        "name": "Moritz Gruber",
+        "role": "Chaser",
+        "skill": 8
+      },
+      {
+        "name": "Nina Hofer",
+        "role": "Chaser",
+        "skill": 9
+      },
+      {
+        "name": "Florian Auer",
+        "role": "Beater",
+        "skill": 4
+      },
+      {
+        "name": "Emma Fuchs",
+        "role": "Beater",
+        "skill": 6
+      },
+      {
+        "name": "Tobias Moser",
+        "role": "Keeper",
+        "skill": 9
+      },
+      {
+        "name": "Mira Kern",
+        "role": "Seeker",
+        "skill": 6
+      }
+    ],
+    "badge": "country:AUT"
+  },
+  {
+    "name": "Dublin Greenfires",
+    "players": [
+      {
+        "name": "Aoife Byrne",
+        "role": "Chaser",
+        "skill": 4
+      },
+      {
+        "name": "Cian Walsh",
+        "role": "Chaser",
+        "skill": 6
+      },
+      {
+        "name": "Niamh Doyle",
+        "role": "Chaser",
+        "skill": 5
+      },
+      {
+        "name": "Ronan Keane",
+        "role": "Beater",
+        "skill": 8
+      },
+      {
+        "name": "Orla Foley",
+        "role": "Beater",
+        "skill": 7
+      },
+      {
+        "name": "Fionn Burke",
+        "role": "Keeper",
+        "skill": 4
+      },
+      {
+        "name": "Maeve Reilly",
+        "role": "Seeker",
+        "skill": 8
+      }
+    ],
+    "badge": "country:IRL"
+  },
+  {
+    "name": "Athens Bronze Owls",
+    "players": [
+      {
+        "name": "Eleni Ralli",
+        "role": "Chaser",
+        "skill": 6
+      },
+      {
+        "name": "Nikos Vrettos",
+        "role": "Chaser",
+        "skill": 5
+      },
+      {
+        "name": "Myrto Pappa",
+        "role": "Chaser",
+        "skill": 5
+      },
+      {
+        "name": "Petros Lazos",
+        "role": "Beater",
+        "skill": 7
+      },
+      {
+        "name": "Daphne Kosta",
+        "role": "Beater",
+        "skill": 6
+      },
+      {
+        "name": "Aris Dimas",
+        "role": "Keeper",
+        "skill": 10
+      },
+      {
+        "name": "Iris Meli",
+        "role": "Seeker",
+        "skill": 5
+      }
+    ],
+    "badge": "country:GRC"
+  },
+  {
+    "name": "Prague Clockmakers",
+    "players": [
+      {
+        "name": "Kl\u00e1ra Mal\u00e1",
+        "role": "Chaser",
+        "skill": 7
+      },
+      {
+        "name": "V\u00edt Nov\u00e1k",
+        "role": "Chaser",
+        "skill": 8
+      },
+      {
+        "name": "Ema Vlkov\u00e1",
+        "role": "Chaser",
+        "skill": 8
+      },
+      {
+        "name": "Jan Kadlec",
+        "role": "Beater",
+        "skill": 9
+      },
+      {
+        "name": "Tereza \u010cern\u00e1",
+        "role": "Beater",
+        "skill": 7
+      },
+      {
+        "name": "Adam Hor\u00e1k",
+        "role": "Keeper",
+        "skill": 9
+      },
+      {
+        "name": "Lucie Jel\u00ednkov\u00e1",
+        "role": "Seeker",
+        "skill": 7
+      }
+    ],
+    "badge": "country:CZE"
+  },
+  {
+    "name": "Barcelona Sunwings",
+    "players": [
+      {
+        "name": "Laia Vidal",
+        "role": "Chaser",
+        "skill": 10
+      },
+      {
+        "name": "Pau Roca",
+        "role": "Chaser",
+        "skill": 9
+      },
+      {
+        "name": "J\u00falia Serra",
+        "role": "Chaser",
+        "skill": 8
+      },
+      {
+        "name": "Arnau Puig",
+        "role": "Beater",
+        "skill": 5
+      },
+      {
+        "name": "Marta Soler",
+        "role": "Beater",
+        "skill": 4
+      },
+      {
+        "name": "Pol Bosch",
+        "role": "Keeper",
+        "skill": 5
+      },
+      {
+        "name": "Ona Ferrer",
+        "role": "Seeker",
+        "skill": 8
+      }
+    ],
+    "badge": "country:ESP"
+  },
+  {
+    "name": "Bergen Fjord Foxes",
+    "players": [
+      {
+        "name": "Ingrid Vik",
+        "role": "Chaser",
+        "skill": 6
+      },
+      {
+        "name": "Sondre Mo",
+        "role": "Chaser",
+        "skill": 5
+      },
+      {
+        "name": "Thea Haug",
+        "role": "Chaser",
+        "skill": 6
+      },
+      {
+        "name": "Eirik Strand",
+        "role": "Beater",
+        "skill": 10
+      },
+      {
+        "name": "Astrid Solheim",
+        "role": "Beater",
+        "skill": 9
+      },
+      {
+        "name": "Lars Bakke",
+        "role": "Keeper",
+        "skill": 7
+      },
+      {
+        "name": "Frida Fjell",
+        "role": "Seeker",
+        "skill": 6
+      }
+    ],
+    "badge": "country:NOR"
+  },
+  {
+    "name": "Bruges Bellkeepers",
+    "players": [
+      {
+        "name": "Lotte Claes",
+        "role": "Chaser",
+        "skill": 5
+      },
+      {
+        "name": "Bram De Vos",
+        "role": "Chaser",
+        "skill": 6
+      },
+      {
+        "name": "Noor Maes",
+        "role": "Chaser",
+        "skill": 4
+      },
+      {
+        "name": "Wout Peeters",
+        "role": "Beater",
+        "skill": 4
+      },
+      {
+        "name": "Lien De Smet",
+        "role": "Beater",
+        "skill": 5
+      },
+      {
+        "name": "Jules Martens",
+        "role": "Keeper",
+        "skill": 6
+      },
+      {
+        "name": "Fien Jacobs",
+        "role": "Seeker",
+        "skill": 7
+      }
+    ],
+    "badge": "country:BEL"
+  },
+  {
+    "name": "Florence Firebirds",
+    "players": [
+      {
+        "name": "Giulia Neri",
+        "role": "Chaser",
+        "skill": 7
+      },
+      {
+        "name": "Luca Galli",
+        "role": "Chaser",
+        "skill": 6
+      },
+      {
+        "name": "Alba Conti",
+        "role": "Chaser",
+        "skill": 5
+      },
+      {
+        "name": "Marco Vanni",
+        "role": "Beater",
+        "skill": 6
+      },
+      {
+        "name": "Viola Rosi",
+        "role": "Beater",
+        "skill": 5
+      },
+      {
+        "name": "Enzo Bini",
+        "role": "Keeper",
+        "skill": 8
+      },
+      {
+        "name": "Chiara Volpi",
+        "role": "Seeker",
+        "skill": 10
+      }
+    ],
+    "badge": "country:ITA"
+  },
+  {
+    "name": "Hamburg Thunderbirds",
+    "players": [
+      {
+        "name": "Greta Wolff",
+        "role": "Chaser",
+        "skill": 8
+      },
+      {
+        "name": "Jonas Brandt",
+        "role": "Chaser",
+        "skill": 8
+      },
+      {
+        "name": "Marie Koch",
+        "role": "Chaser",
+        "skill": 7
+      },
+      {
+        "name": "Finn Adler",
+        "role": "Beater",
+        "skill": 9
+      },
+      {
+        "name": "Jule Stein",
+        "role": "Beater",
+        "skill": 9
+      },
+      {
+        "name": "Hannes Voigt",
+        "role": "Keeper",
+        "skill": 7
+      },
+      {
+        "name": "Leni Kr\u00fcger",
+        "role": "Seeker",
+        "skill": 6
+      }
+    ],
+    "badge": "country:DEU"
+  },
+  {
+    "name": "Lyon Mooncats",
+    "players": [
+      {
+        "name": "Manon Vidal",
+        "role": "Chaser",
+        "skill": 7
+      },
+      {
+        "name": "Hugo Perrin",
+        "role": "Chaser",
+        "skill": 8
+      },
+      {
+        "name": "Zo\u00e9 Roux",
+        "role": "Chaser",
+        "skill": 6
+      },
+      {
+        "name": "Bastien Girard",
+        "role": "Beater",
+        "skill": 5
+      },
+      {
+        "name": "L\u00e9a Dumas",
+        "role": "Beater",
+        "skill": 4
+      },
+      {
+        "name": "Jules Morel",
+        "role": "Keeper",
+        "skill": 7
+      },
+      {
+        "name": "Ana\u00efs Blanc",
+        "role": "Seeker",
+        "skill": 7
+      }
+    ],
+    "badge": "country:FRA"
+  },
+  {
+    "name": "Utrecht Windriders",
+    "players": [
+      {
+        "name": "Sanne Vos",
+        "role": "Chaser",
+        "skill": 8
+      },
+      {
+        "name": "Thijs de Wit",
+        "role": "Chaser",
+        "skill": 7
+      },
+      {
+        "name": "Isa van Dijk",
+        "role": "Chaser",
+        "skill": 6
+      },
+      {
+        "name": "Daan Smit",
+        "role": "Beater",
+        "skill": 6
+      },
+      {
+        "name": "Fleur Bakker",
+        "role": "Beater",
+        "skill": 7
+      },
+      {
+        "name": "Bram Jansen",
+        "role": "Keeper",
+        "skill": 8
+      },
+      {
+        "name": "Tess de Boer",
+        "role": "Seeker",
+        "skill": 4
+      }
+    ],
+    "badge": "country:NLD"
+  }
+]

@@ -11,6 +11,23 @@ The `archive/browser-gui` tag preserves the [61 development commits](https://git
 that became Version 2.0.0 on `main`. See the [development guide](development.md)
 for local setup, tests and deployment.
 
+## [Version 2.1.1 · Confirmation prompts](releases/v2.1.1.md)
+
+- [x] Add [optional confirmation prompts](manual.md#confirmation-prompts)
+  for World Cup draw changes and bulk simulation in both cups. Start
+  with prompts on and remember the choice in the browser.
+- [x] Let **Change setup** follow the same preference in both cups.
+  Keep confirmations for abandoning a cup after kickoff, clearing
+  results, replacing cups on import and deleting or overwriting saved teams.
+- [x] Add [16 example clubs](../European-Clubs-16.json) and a
+  [ready-to-play World Cup](../European-Clubs-Cup.json). Check that
+  both files import with the same lineups and badges.
+
+All 127 Python tests passed locally. Chrome, Firefox and Edge each
+passed 779 integration checks and 25 playback checks and loaded all
+242 badges. The checks cover changes across reloads, blocked storage
+and protected actions with prompts off.
+
 ## [Version 2.1.0 · Custom World Cups](releases/v2.1.0.md)
 
 The [World Cup draw](manual.md#customise-the-draw) starts with countries

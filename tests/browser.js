@@ -54,6 +54,12 @@ async function navigate(page) {
   await waitFor(() => !get(page + "-view").hidden, page + " navigation");
 }
 
+function setCupPrompts(enabled) {
+  get("preferences").click();
+  if (get("cup-prompts").checked !== enabled) get("cup-prompts").click();
+  get("preferences-dialog").querySelector("button").click();
+}
+
 async function checkPreferences() {
   const win = app.contentWindow;
   const root = app.contentDocument.documentElement;
@@ -79,6 +85,21 @@ async function checkPreferences() {
         dialog.scrollWidth <= dialog.clientWidth && root.scrollWidth <= app.clientWidth,
         "Preferences fits a narrow phone and focuses the selected option");
   try {
+    check(get("cup-prompts").checked && get("world-round").getAttribute("aria-haspopup") === "dialog",
+          "Cup confirmations start enabled");
+    const storage = Object.getOwnPropertyDescriptor(win, "localStorage");
+    try {
+      Object.defineProperty(win, "localStorage", { configurable: true, get() { throw new Error("Blocked"); } });
+      get("cup-prompts").click();
+      check(!get("preferences-warning").hidden && !get("finish-cup").hasAttribute("aria-haspopup") &&
+            !get("world-round").hasAttribute("aria-haspopup") && original.checked,
+            "Blocked storage still allows prompt changes without changing motion");
+    } finally {
+      Object.defineProperty(win, "localStorage", storage);
+    }
+    get("cup-prompts").click();
+    check(get("preferences-warning").hidden && get("finish-cup").getAttribute("aria-haspopup") === "dialog",
+          "Re-enabling confirmations restores dialog hints immediately");
     get("startup").querySelector("ol").append(spinner);
     check(spinnerOff() === reduced, "The startup indicator follows the same motion preference");
     dialog.querySelector('[value="reduce"]').click();
@@ -1283,7 +1304,10 @@ async function checkSessionRoundTrip() {
   }
 
   await navigate("teams");
+  setCupPrompts(false);
   await reloadSimulator();
+  check(!get("cup-prompts").checked && !get("clear-world").hasAttribute("aria-haspopup"),
+        "Turning off cup prompts survives a reload");
   check(!get("teams-view").hidden && !find("#directory li").length && get("replay").hidden,
         "Reloading Teams clears the previous collection and match");
   await resize(320, 540);
@@ -1366,6 +1390,7 @@ async function checkSessionRoundTrip() {
   check(focused() === get("cancel-remove"), "Removal confirmation initially focuses Go back");
   get("confirm-remove").click();
   await editorClosed();
+  setCupPrompts(true);
   check(fits(app.contentDocument.documentElement) && card(home) && card(away) && find("#directory li").length === 2,
         "The phone directory shows only the two remaining clubs");
 
@@ -1397,6 +1422,7 @@ async function checkSessionRoundTrip() {
   check(await collection.text() === await file.text(), "Collection export excludes the old name and removed club");
   await navigate("exhibition");
   await reloadSimulator();
+  check(get("cup-prompts").checked, "Turning cup prompts back on survives a reload");
   check(get("replay").hidden && get("score").textContent === "vs" && !get("rosters").textContent.includes(home),
         "A fresh exhibition has no old club or recording");
   get("import-teams").click();
@@ -1450,6 +1476,17 @@ async function checkCupSetup() {
   check(find("#cup-choices .house-card").length === 4 && !find("#cup-choices input").length,
         "Use My Teams offers four new lineups when no house is saved");
   await checkFit(320);
+  await prepare();
+  get("reset-cup").click();
+  check(get("discard-cup").open && get("reset-cup").getAttribute("aria-haspopup") === "dialog",
+        "House Cup setup changes ask for confirmation by default");
+  find('#discard-cup [value="cancel"]')[0].click();
+  setCupPrompts(false);
+  get("reset-cup").click();
+  await waitFor(() => !get("cups-view").inert, "changing House Cup setup");
+  check(!get("cup-setup").hidden && !get("discard-cup").open && !get("reset-cup").hasAttribute("aria-haspopup"),
+        "Changing House Cup setup returns immediately with prompts off");
+  setCupPrompts(true);
   await prepare();
   check(find("#cup-lineups .player").length === 28 && find("#cup-lineups .team-rating").length === 4 &&
         find("#cup-lineups .badge img").length === 4, "Review shows four badges, ratings and all 28 players");
@@ -2078,8 +2115,12 @@ async function checkTournamentFiles() {
   check(allUnchecked() && choice().disabled && !choice("slytherin").disabled &&
         get("cup-file-houses").textContent.includes("In play"), "A running cup protects a different saved lineup");
   get("cancel-cup-file").click();
+  setCupPrompts(false);
+  get("close-cup").click();
+  check(get("discard-cup").open, "Abandoning a House Cup still needs confirmation with prompts off");
+  find('#discard-cup [value="cancel"]')[0].click();
   get("finish-cup").click();
-  get("confirm-finish").click();
+  check(!get("finish-dialog").open, "Finish cup runs immediately with prompts off");
   await waitFor(() => !get("new-cup").hidden, "completion before replacement");
   await preview(fileOf(changed));
   choice().click();
@@ -2087,6 +2128,7 @@ async function checkTournamentFiles() {
         get("cup-file-changes").textContent.includes("Exhibition"), "Replacement identifies the saved team and affected exhibition");
   changes().click();
   await accept();
+  setCupPrompts(true);
   check(hasBadge(get("home-badge"), "KOR.svg") && get("replay").hidden &&
         find("#rosters .home .edit-lineup")[0].disabled, "Confirmed replacement synchronises and locks the exhibition participant");
 
@@ -2561,8 +2603,9 @@ async function checkWorldCupSetup() {
         hasBadge(country().querySelector("img"), "ravenclaw.svg") &&
         app.contentDocument.activeElement === country().querySelector(".world-edit"),
         "Saving a country links the new badge and players and restores keyboard focus");
+  setCupPrompts(false);
   country().querySelector(".world-choose").click();
-  await send("world-confirm-action");
+  await waitFor(() => !get("cups-view").inert, "generating a private lineup without a prompt");
   check(country().dataset.source === "private" && !country().textContent.includes("World captain"),
         "Generating a private lineup leaves a saved country available");
   country().querySelector(".world-edit").click();
@@ -2571,7 +2614,9 @@ async function checkWorldCupSetup() {
         "Replacing a saved country requires confirmation");
   button("cancel-replace");
   button("cancel-lineup");
+  setCupPrompts(true);
   country().querySelector(".world-choose").click();
+  check(get("world-confirm").open, "Re-enabling confirmations also applies to rebuilt lineup controls");
   await send("world-confirm-action");
   await navigate("teams");
   saved().click();
@@ -2924,14 +2969,48 @@ async function checkWorldCupSetup() {
     option("size", size);
     option("rules", rules);
     await send("draw-world");
+    if (size === 16) {
+      setCupPrompts(false);
+      const first = rows()[0].dataset.id;
+      change(rows()[0]).click();
+      pick(rows()[4].dataset.id).click();
+      await waitFor(() => !get("cups-view").inert, "instant swap");
+      check(rows()[4].dataset.id === first && !get("world-confirm").open &&
+            !find(".world-clear-group")[0].hasAttribute("aria-haspopup"),
+            "Swapping immediately updates the draw and keeps rebuilt buttons in sync");
+      find(".world-clear-group")[0].click();
+      await waitFor(() => !get("cups-view").inert, "instant clear");
+      check(rows().length === 12 && get("start-world").disabled, "Clearing a group still blocks incomplete draws");
+      await send("redraw-world");
+      check(rows().length === 16 && !get("world-confirm").open, "Redraw needs no extra click with prompts off");
+      await send("change-world");
+      check(!get("world-setup").hidden && !get("world-confirm").open && !get("change-world").hasAttribute("aria-haspopup"),
+            "Changing World Cup setup returns immediately with prompts off");
+      await send("draw-world");
+    }
     await send("start-world");
+    if (size === 16) {
+      button("close-world");
+      check(get("world-confirm").open, "A started World Cup is protected even before its first match");
+      find('#world-confirm [value="cancel"]')[0].click();
+    }
     await send("world-watch");
     await send("world-game-skip");
     const score = game("score").textContent;
     button("world-back");
     check(find("#world-schedule strong")[0].textContent === score && app.contentDocument.activeElement === get("world-watch"),
           label + " records a watched opener and returns focus to Watch next");
-    await confirm("world-finish");
+    if (size === 16) {
+      button("close-world");
+      check(get("world-confirm").open, "Abandoning a World Cup still needs confirmation with prompts off");
+      find('#world-confirm [value="cancel"]')[0].click();
+      for (const [id, played] of [["world-round", 6], ["world-groups-finish", 24], ["world-round", 28], ["world-finish", 31]]) {
+        await send(id);
+        check(!get("world-confirm").open && get("world-count").textContent === played + " of 31 played",
+              id + " stops at fixture " + played + " without a prompt");
+      }
+      setCupPrompts(true);
+    } else await confirm("world-finish");
     button("world-show-groups");
     const entrants = checkFinalGroups(size / 4, rules === "fifa" ? 2 : 1);
     button("world-show-bracket");
@@ -3555,10 +3634,17 @@ async function run() {
   results.dataset.state = "passed";
 }
 
+// Exercise the default on every run without changing a returning player's preference.
+const promptKey = "quidditch.skipCupPrompts";
+const previousPrompts = localStorage.getItem(promptKey);
+localStorage.removeItem(promptKey);
 app.addEventListener("load", () => {
   run().catch(error => {
     results.textContent += "\nFAIL " + error.message;
     results.dataset.state = "failed";
+  }).finally(() => {
+    if (previousPrompts === null) localStorage.removeItem(promptKey);
+    else localStorage.setItem(promptKey, previousPrompts);
   });
 }, { once: true });
 app.src = "../web/";

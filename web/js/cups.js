@@ -448,19 +448,22 @@ function createCupView(send, edit, files, pauseWorld) {
     // The worker can reply between the two clicks of a double click.
     if (event.detail <= 1 && cup?.nextFixture) request("simulate-next", { fixtureNumber: cup.nextFixture.fixtureNumber });
   };
+  function finishCup() {
+    request("finish-cup", { fixtureNumber: cup.nextFixture.fixtureNumber, confirmed: true });
+  }
   finish.onclick = () => {
     if (!viewer.hidden || !cup?.nextFixture || get("cups-view").inert) return;
+    if (!cupPrompts.checked) return finishCup();
     const remaining = cup.schedule.length - cup.nextFixture.fixtureNumber + 1;
     get("finish-note").textContent = "Simulate the remaining " + remaining +
       " matches now and reveal the champion? You can replay every match afterwards.";
     get("finish-dialog").showModal();
   };
   get("finish-dialog").addEventListener("submit", event => {
-    if (event.submitter.value === "finish") {
-      request("finish-cup", { fixtureNumber: cup.nextFixture.fixtureNumber, confirmed: true });
-    }
+    if (event.submitter.value === "finish") finishCup();
   });
   function confirmDiscard() {
+    if (draft && !cupPrompts.checked) return request("discard", { confirmed: true });
     const action = !cup ? "Change setup" : cup.nextFixture ? "Abandon cup" : "Start a new cup";
     get("discard-title").textContent = action + "?";
     get("confirm-discard").textContent = cup ? action : "Discard setup";

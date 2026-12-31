@@ -20,9 +20,12 @@ needs a modern browser and an internet connection. No installation required.
 
 ## Teams and tournaments
 
-- **[Teams](docs/manual.md#create-and-edit-teams)** — Name your players, adjust their skills and choose a badge. Try [DenSKo.json](DenSKo.json) with **Import**.
+- **[Teams](docs/manual.md#create-and-edit-teams)** — Name your players, adjust their skills and choose a badge. Try **Import** with [Denmark and South Korea](DenSKo.json) or [16 European clubs](European-Clubs-16.json).
 - **[House Cup](docs/manual.md#play-a-house-cup)** — Pick your lineups and play all six fixtures between the four houses.
 - **[World Cup](docs/manual.md#draw-a-world-cup)** — Draw 16, 32 or 64 teams or [build your own groups](docs/manual.md#customise-the-draw) with countries, houses and saved clubs. Compare lineups through the final.
+
+For a ready-made draw, download the [European Clubs Cup](European-Clubs-Cup.json)
+and choose **Cups → World Cup → Import tournament → Continue cup**.
 
 **Export before reloading or closing the tab.** Use **Teams → Export** for rosters
 or **Export tournament** between games to [resume a cup](docs/manual.md#save-or-resume-a-tournament) later.

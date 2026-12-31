@@ -36,6 +36,10 @@ function createWorldCupView(send, edit, files, showPicker) {
   }
 
   function confirmAction(title, note, label, action, fields) {
+    // Protect the cup from kickoff onwards, even before its first result.
+    if (!cupPrompts.checked && (draft || action !== "discard")) {
+      return request(action, { ...fields, confirmed: true });
+    }
     get("world-confirm-title").textContent = title;
     get("world-confirm-note").textContent = note;
     get("world-confirm-action").textContent = label;
@@ -67,6 +71,7 @@ function createWorldCupView(send, edit, files, showPicker) {
     const useSaved = source === "linked";
     const text = useSaved ? "Use saved lineup" : "Generate lineup";
     const button = element("button", "world-choose", text);
+    if (slot.players) updateCupPromptButton(button);
     button.setAttribute("aria-label", text + " for " + slot.name);
     button.onclick = () => {
       focusId = slot.id;
@@ -151,7 +156,7 @@ function createWorldCupView(send, edit, files, showPicker) {
     const clear = element("button", "world-clear-group", "Clear group");
     clear.disabled = empty;
     clear.setAttribute("aria-label", "Clear Group " + number);
-    clear.setAttribute("aria-haspopup", "dialog");
+    updateCupPromptButton(clear);
     clear.onclick = () => {
       const next = draft.groups.slice();
       next[index] = [null, null, null, null];
@@ -160,7 +165,7 @@ function createWorldCupView(send, edit, files, showPicker) {
     };
     const randomise = element("button", "world-randomise-group", "Randomise");
     randomise.setAttribute("aria-label", "Randomise Group " + number);
-    if (!empty) randomise.setAttribute("aria-haspopup", "dialog");
+    if (!empty) updateCupPromptButton(randomise);
     randomise.onclick = () => {
       if (empty) return request("randomise-group", { group: number });
       confirmAction("Randomise Group " + number + "?", "Replace this group with four new countries. " +
@@ -695,7 +700,8 @@ function createWorldCupView(send, edit, files, showPicker) {
   get("world-next").onclick = event => {
     if (event.detail <= 1 && cup?.nextFixture) request("simulate-next", { fixtureNumber: cup.nextFixture.fixtureNumber });
   };
-  get("world-round").onclick = () => {
+  get("world-round").onclick = event => {
+    if (event.detail > 1 || !cup?.nextFixture) return;
     if (cup.stage === "knockout") {
       const round = cup.rounds[cup.currentRound - 1];
       const remaining = round.fixtures.filter(game => !game.score).length;
