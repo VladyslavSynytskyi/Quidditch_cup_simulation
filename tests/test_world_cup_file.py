@@ -2,6 +2,7 @@ import copy
 import json
 import random
 import unittest
+from pathlib import Path
 
 from web.python.bridge import MatchSetup
 from web.python.house_cup import HouseCupSession
@@ -36,6 +37,20 @@ class WorldCupFileTests(unittest.TestCase):
         command(self.source, "start", cupId=updated["cupId"])
         command(self.source, "simulate-next", cupId=updated["cupId"], fixtureNumber=1)
         return export(self.source)
+
+    def test_european_cup_example_starts_at_kickoff_and_matches_the_club_file(self):
+        root = Path(__file__).resolve().parents[1]
+        clubs = json.loads((root / "European-Clubs-16.json").read_text(encoding="utf-8"))
+        cup = json.loads((root / "European-Clubs-Cup.json").read_text(encoding="utf-8"))
+        self.assertEqual(len(clubs), 16)
+        command(self.source, "restore", snapshot=cup)
+        self.assertEqual(export(self.source), cup)
+        self.assertEqual(cup["played"], 0)
+        self.assertEqual(cup["nextFixture"]["fixtureNumber"], 1)
+
+        self.fixture.import_teams_json(json.dumps({"collectionOnly": True, "teams": clubs}))
+        preview = command(self.target, "preview", snapshot=cup)["preview"]
+        self.assertEqual(preview["linkOptions"], {slot["id"]: "link" for slot in cup["lineups"]})
 
     def test_club_links_resolve_by_name_across_sessions_and_keep_the_original_file_ids(self):
         data = self.mixed_draw()

@@ -186,9 +186,13 @@ warnings and side choice update as you go.
 | **Exhibition → Import** | Save the selected teams to My Teams, replacing matching names. Choose home or away for a single selection. With two or more selected, the first two in file order play. |
 | **Exhibition → Export** | Save one or both selected teams to a file, including temporary teams. Exporting alone leaves My Teams unchanged. |
 
+To try **Teams → Import**, download [DenSKo.json](../DenSKo.json) for
+Denmark and South Korea or [European-Clubs-16.json](../European-Clubs-16.json)
+for 16 fictional clubs. On GitHub, choose **Download raw file**. You can
+also import a team file saved by the CLI.
+
 Team files can be up to 64 MB. If a large collection of custom images
-exceeds that limit, export smaller groups. Try the repository's [DenSKo.json](../DenSKo.json)
-or a file saved by the CLI. In **Teams**, uncheck locked participants to
+exceeds that limit, export smaller groups. In **Teams**, uncheck locked participants to
 import the others during a match. Cancelling or loading an invalid file leaves
 the matchup and collection intact.
 
@@ -449,6 +453,12 @@ progress. You can [resume a saved cup](#save-or-resume-a-tournament)
 from World Cup setup or the cup overview.
 
 ### Save or resume a tournament
+
+To try a tournament straight away, download
+[European-Clubs-Cup.json](../European-Clubs-Cup.json) and go to step 3.
+Choose **World Cup**. All 16 clubs are already in four groups, with
+Copenhagen Comets facing Stockholm Snowhawks first. The cup includes
+every lineup, so you can skip the separate team import.
 
 1. Select **Export tournament** on the cup dashboard before the first
    fixture, between games or after the final. During a match, finish it

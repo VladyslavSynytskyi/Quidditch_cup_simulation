@@ -1,0 +1,1007 @@
+{
+  "type": "quidditch-tournament",
+  "version": 2,
+  "format": "world-cup",
+  "draw": "custom",
+  "mode": "mine",
+  "lineups": [
+    {
+      "id": "custom:1",
+      "name": "Copenhagen Comets",
+      "source": "linked",
+      "badge": "country:DNK",
+      "players": [
+        {
+          "name": "Freja Lund",
+          "role": "Chaser",
+          "skill": 9
+        },
+        {
+          "name": "Mikkel Holm",
+          "role": "Chaser",
+          "skill": 8
+        },
+        {
+          "name": "Signe Bak",
+          "role": "Chaser",
+          "skill": 7
+        },
+        {
+          "name": "Asger Dahl",
+          "role": "Beater",
+          "skill": 6
+        },
+        {
+          "name": "Liv Kj\u00e6r",
+          "role": "Beater",
+          "skill": 7
+        },
+        {
+          "name": "Emil Skov",
+          "role": "Keeper",
+          "skill": 8
+        },
+        {
+          "name": "Ida Vester",
+          "role": "Seeker",
+          "skill": 8
+        }
+      ]
+    },
+    {
+      "id": "custom:2",
+      "name": "Stockholm Snowhawks",
+      "source": "linked",
+      "badge": "country:SWE",
+      "players": [
+        {
+          "name": "Alva Sj\u00f6berg",
+          "role": "Chaser",
+          "skill": 6
+        },
+        {
+          "name": "Elias Lind",
+          "role": "Chaser",
+          "skill": 7
+        },
+        {
+          "name": "Tyra Berg",
+          "role": "Chaser",
+          "skill": 6
+        },
+        {
+          "name": "Axel Nystr\u00f6m",
+          "role": "Beater",
+          "skill": 8
+        },
+        {
+          "name": "Hanna Ek",
+          "role": "Beater",
+          "skill": 6
+        },
+        {
+          "name": "Nils \u00c5berg",
+          "role": "Keeper",
+          "skill": 7
+        },
+        {
+          "name": "Saga Dahl\u00e9n",
+          "role": "Seeker",
+          "skill": 9
+        }
+      ]
+    },
+    {
+      "id": "custom:3",
+      "name": "Porto Storm Petrels",
+      "source": "linked",
+      "badge": "country:PRT",
+      "players": [
+        {
+          "name": "Leonor Vale",
+          "role": "Chaser",
+          "skill": 9
+        },
+        {
+          "name": "Duarte Reis",
+          "role": "Chaser",
+          "skill": 9
+        },
+        {
+          "name": "Mariana Neves",
+          "role": "Chaser",
+          "skill": 8
+        },
+        {
+          "name": "Rui Faria",
+          "role": "Beater",
+          "skill": 5
+        },
+        {
+          "name": "Joana Melo",
+          "role": "Beater",
+          "skill": 6
+        },
+        {
+          "name": "Tom\u00e1s S\u00e1",
+          "role": "Keeper",
+          "skill": 7
+        },
+        {
+          "name": "In\u00eas Lobo",
+          "role": "Seeker",
+          "skill": 5
+        }
+      ]
+    },
+    {
+      "id": "custom:4",
+      "name": "Krak\u00f3w Basilisks",
+      "source": "linked",
+      "badge": "country:POL",
+      "players": [
+        {
+          "name": "Iga Lis",
+          "role": "Chaser",
+          "skill": 5
+        },
+        {
+          "name": "Kamil Maj",
+          "role": "Chaser",
+          "skill": 4
+        },
+        {
+          "name": "Ola Kr\u00f3l",
+          "role": "Chaser",
+          "skill": 6
+        },
+        {
+          "name": "Jan B\u0105k",
+          "role": "Beater",
+          "skill": 9
+        },
+        {
+          "name": "Lena Wrona",
+          "role": "Beater",
+          "skill": 8
+        },
+        {
+          "name": "Piotr Wilk",
+          "role": "Keeper",
+          "skill": 6
+        },
+        {
+          "name": "Zofia Kubiak",
+          "role": "Seeker",
+          "skill": 5
+        }
+      ]
+    },
+    {
+      "id": "custom:5",
+      "name": "Kyiv Nightingales",
+      "source": "linked",
+      "badge": "country:UKR",
+      "players": [
+        {
+          "name": "Solomiia Hai",
+          "role": "Chaser",
+          "skill": 8
+        },
+        {
+          "name": "Ostap Koval",
+          "role": "Chaser",
+          "skill": 7
+        },
+        {
+          "name": "Iryna Moroz",
+          "role": "Chaser",
+          "skill": 7
+        },
+        {
+          "name": "Taras Bondar",
+          "role": "Beater",
+          "skill": 7
+        },
+        {
+          "name": "Oksana Dyk",
+          "role": "Beater",
+          "skill": 6
+        },
+        {
+          "name": "Maksym Hnatiuk",
+          "role": "Keeper",
+          "skill": 8
+        },
+        {
+          "name": "Lada Sokil",
+          "role": "Seeker",
+          "skill": 9
+        }
+      ]
+    },
+    {
+      "id": "custom:6",
+      "name": "Vienna Waltzers",
+      "source": "linked",
+      "badge": "country:AUT",
+      "players": [
+        {
+          "name": "Johanna Leitner",
+          "role": "Chaser",
+          "skill": 9
+        },
+        {
+          "name": "Moritz Gruber",
+          "role": "Chaser",
+          "skill": 8
+        },
+        {
+          "name": "Nina Hofer",
+          "role": "Chaser",
+          "skill": 9
+        },
+        {
+          "name": "Florian Auer",
+          "role": "Beater",
+          "skill": 4
+        },
+        {
+          "name": "Emma Fuchs",
+          "role": "Beater",
+          "skill": 6
+        },
+        {
+          "name": "Tobias Moser",
+          "role": "Keeper",
+          "skill": 9
+        },
+        {
+          "name": "Mira Kern",
+          "role": "Seeker",
+          "skill": 6
+        }
+      ]
+    },
+    {
+      "id": "custom:7",
+      "name": "Dublin Greenfires",
+      "source": "linked",
+      "badge": "country:IRL",
+      "players": [
+        {
+          "name": "Aoife Byrne",
+          "role": "Chaser",
+          "skill": 4
+        },
+        {
+          "name": "Cian Walsh",
+          "role": "Chaser",
+          "skill": 6
+        },
+        {
+          "name": "Niamh Doyle",
+          "role": "Chaser",
+          "skill": 5
+        },
+        {
+          "name": "Ronan Keane",
+          "role": "Beater",
+          "skill": 8
+        },
+        {
+          "name": "Orla Foley",
+          "role": "Beater",
+          "skill": 7
+        },
+        {
+          "name": "Fionn Burke",
+          "role": "Keeper",
+          "skill": 4
+        },
+        {
+          "name": "Maeve Reilly",
+          "role": "Seeker",
+          "skill": 8
+        }
+      ]
+    },
+    {
+      "id": "custom:8",
+      "name": "Athens Bronze Owls",
+      "source": "linked",
+      "badge": "country:GRC",
+      "players": [
+        {
+          "name": "Eleni Ralli",
+          "role": "Chaser",
+          "skill": 6
+        },
+        {
+          "name": "Nikos Vrettos",
+          "role": "Chaser",
+          "skill": 5
+        },
+        {
+          "name": "Myrto Pappa",
+          "role": "Chaser",
+          "skill": 5
+        },
+        {
+          "name": "Petros Lazos",
+          "role": "Beater",
+          "skill": 7
+        },
+        {
+          "name": "Daphne Kosta",
+          "role": "Beater",
+          "skill": 6
+        },
+        {
+          "name": "Aris Dimas",
+          "role": "Keeper",
+          "skill": 10
+        },
+        {
+          "name": "Iris Meli",
+          "role": "Seeker",
+          "skill": 5
+        }
+      ]
+    },
+    {
+      "id": "custom:9",
+      "name": "Prague Clockmakers",
+      "source": "linked",
+      "badge": "country:CZE",
+      "players": [
+        {
+          "name": "Kl\u00e1ra Mal\u00e1",
+          "role": "Chaser",
+          "skill": 7
+        },
+        {
+          "name": "V\u00edt Nov\u00e1k",
+          "role": "Chaser",
+          "skill": 8
+        },
+        {
+          "name": "Ema Vlkov\u00e1",
+          "role": "Chaser",
+          "skill": 8
+        },
+        {
+          "name": "Jan Kadlec",
+          "role": "Beater",
+          "skill": 9
+        },
+        {
+          "name": "Tereza \u010cern\u00e1",
+          "role": "Beater",
+          "skill": 7
+        },
+        {
+          "name": "Adam Hor\u00e1k",
+          "role": "Keeper",
+          "skill": 9
+        },
+        {
+          "name": "Lucie Jel\u00ednkov\u00e1",
+          "role": "Seeker",
+          "skill": 7
+        }
+      ]
+    },
+    {
+      "id": "custom:10",
+      "name": "Barcelona Sunwings",
+      "source": "linked",
+      "badge": "country:ESP",
+      "players": [
+        {
+          "name": "Laia Vidal",
+          "role": "Chaser",
+          "skill": 10
+        },
+        {
+          "name": "Pau Roca",
+          "role": "Chaser",
+          "skill": 9
+        },
+        {
+          "name": "J\u00falia Serra",
+          "role": "Chaser",
+          "skill": 8
+        },
+        {
+          "name": "Arnau Puig",
+          "role": "Beater",
+          "skill": 5
+        },
+        {
+          "name": "Marta Soler",
+          "role": "Beater",
+          "skill": 4
+        },
+        {
+          "name": "Pol Bosch",
+          "role": "Keeper",
+          "skill": 5
+        },
+        {
+          "name": "Ona Ferrer",
+          "role": "Seeker",
+          "skill": 8
+        }
+      ]
+    },
+    {
+      "id": "custom:11",
+      "name": "Bergen Fjord Foxes",
+      "source": "linked",
+      "badge": "country:NOR",
+      "players": [
+        {
+          "name": "Ingrid Vik",
+          "role": "Chaser",
+          "skill": 6
+        },
+        {
+          "name": "Sondre Mo",
+          "role": "Chaser",
+          "skill": 5
+        },
+        {
+          "name": "Thea Haug",
+          "role": "Chaser",
+          "skill": 6
+        },
+        {
+          "name": "Eirik Strand",
+          "role": "Beater",
+          "skill": 10
+        },
+        {
+          "name": "Astrid Solheim",
+          "role": "Beater",
+          "skill": 9
+        },
+        {
+          "name": "Lars Bakke",
+          "role": "Keeper",
+          "skill": 7
+        },
+        {
+          "name": "Frida Fjell",
+          "role": "Seeker",
+          "skill": 6
+        }
+      ]
+    },
+    {
+      "id": "custom:12",
+      "name": "Bruges Bellkeepers",
+      "source": "linked",
+      "badge": "country:BEL",
+      "players": [
+        {
+          "name": "Lotte Claes",
+          "role": "Chaser",
+          "skill": 5
+        },
+        {
+          "name": "Bram De Vos",
+          "role": "Chaser",
+          "skill": 6
+        },
+        {
+          "name": "Noor Maes",
+          "role": "Chaser",
+          "skill": 4
+        },
+        {
+          "name": "Wout Peeters",
+          "role": "Beater",
+          "skill": 4
+        },
+        {
+          "name": "Lien De Smet",
+          "role": "Beater",
+          "skill": 5
+        },
+        {
+          "name": "Jules Martens",
+          "role": "Keeper",
+          "skill": 6
+        },
+        {
+          "name": "Fien Jacobs",
+          "role": "Seeker",
+          "skill": 7
+        }
+      ]
+    },
+    {
+      "id": "custom:13",
+      "name": "Florence Firebirds",
+      "source": "linked",
+      "badge": "country:ITA",
+      "players": [
+        {
+          "name": "Giulia Neri",
+          "role": "Chaser",
+          "skill": 7
+        },
+        {
+          "name": "Luca Galli",
+          "role": "Chaser",
+          "skill": 6
+        },
+        {
+          "name": "Alba Conti",
+          "role": "Chaser",
+          "skill": 5
+        },
+        {
+          "name": "Marco Vanni",
+          "role": "Beater",
+          "skill": 6
+        },
+        {
+          "name": "Viola Rosi",
+          "role": "Beater",
+          "skill": 5
+        },
+        {
+          "name": "Enzo Bini",
+          "role": "Keeper",
+          "skill": 8
+        },
+        {
+          "name": "Chiara Volpi",
+          "role": "Seeker",
+          "skill": 10
+        }
+      ]
+    },
+    {
+      "id": "custom:14",
+      "name": "Hamburg Thunderbirds",
+      "source": "linked",
+      "badge": "country:DEU",
+      "players": [
+        {
+          "name": "Greta Wolff",
+          "role": "Chaser",
+          "skill": 8
+        },
+        {
+          "name": "Jonas Brandt",
+          "role": "Chaser",
+          "skill": 8
+        },
+        {
+          "name": "Marie Koch",
+          "role": "Chaser",
+          "skill": 7
+        },
+        {
+          "name": "Finn Adler",
+          "role": "Beater",
+          "skill": 9
+        },
+        {
+          "name": "Jule Stein",
+          "role": "Beater",
+          "skill": 9
+        },
+        {
+          "name": "Hannes Voigt",
+          "role": "Keeper",
+          "skill": 7
+        },
+        {
+          "name": "Leni Kr\u00fcger",
+          "role": "Seeker",
+          "skill": 6
+        }
+      ]
+    },
+    {
+      "id": "custom:15",
+      "name": "Lyon Mooncats",
+      "source": "linked",
+      "badge": "country:FRA",
+      "players": [
+        {
+          "name": "Manon Vidal",
+          "role": "Chaser",
+          "skill": 7
+        },
+        {
+          "name": "Hugo Perrin",
+          "role": "Chaser",
+          "skill": 8
+        },
+        {
+          "name": "Zo\u00e9 Roux",
+          "role": "Chaser",
+          "skill": 6
+        },
+        {
+          "name": "Bastien Girard",
+          "role": "Beater",
+          "skill": 5
+        },
+        {
+          "name": "L\u00e9a Dumas",
+          "role": "Beater",
+          "skill": 4
+        },
+        {
+          "name": "Jules Morel",
+          "role": "Keeper",
+          "skill": 7
+        },
+        {
+          "name": "Ana\u00efs Blanc",
+          "role": "Seeker",
+          "skill": 7
+        }
+      ]
+    },
+    {
+      "id": "custom:16",
+      "name": "Utrecht Windriders",
+      "source": "linked",
+      "badge": "country:NLD",
+      "players": [
+        {
+          "name": "Sanne Vos",
+          "role": "Chaser",
+          "skill": 8
+        },
+        {
+          "name": "Thijs de Wit",
+          "role": "Chaser",
+          "skill": 7
+        },
+        {
+          "name": "Isa van Dijk",
+          "role": "Chaser",
+          "skill": 6
+        },
+        {
+          "name": "Daan Smit",
+          "role": "Beater",
+          "skill": 6
+        },
+        {
+          "name": "Fleur Bakker",
+          "role": "Beater",
+          "skill": 7
+        },
+        {
+          "name": "Bram Jansen",
+          "role": "Keeper",
+          "skill": 8
+        },
+        {
+          "name": "Tess de Boer",
+          "role": "Seeker",
+          "skill": 4
+        }
+      ]
+    }
+  ],
+  "size": 16,
+  "rules": "fifa",
+  "groupTimeLimit": null,
+  "qualifiersPerGroup": 2,
+  "stage": "groups",
+  "currentRound": 1,
+  "rounds": [
+    {
+      "roundNumber": 1,
+      "title": "Group 1",
+      "fixtures": [
+        {
+          "fixtureNumber": 1,
+          "team1": "Copenhagen Comets",
+          "team2": "Stockholm Snowhawks",
+          "score": null
+        },
+        {
+          "fixtureNumber": 2,
+          "team1": "Porto Storm Petrels",
+          "team2": "Krak\u00f3w Basilisks",
+          "score": null
+        },
+        {
+          "fixtureNumber": 3,
+          "team1": "Krak\u00f3w Basilisks",
+          "team2": "Stockholm Snowhawks",
+          "score": null
+        },
+        {
+          "fixtureNumber": 4,
+          "team1": "Copenhagen Comets",
+          "team2": "Porto Storm Petrels",
+          "score": null
+        },
+        {
+          "fixtureNumber": 5,
+          "team1": "Porto Storm Petrels",
+          "team2": "Stockholm Snowhawks",
+          "score": null
+        },
+        {
+          "fixtureNumber": 6,
+          "team1": "Copenhagen Comets",
+          "team2": "Krak\u00f3w Basilisks",
+          "score": null
+        }
+      ],
+      "standings": [
+        {
+          "name": "Copenhagen Comets",
+          "points": 0,
+          "scored": 0,
+          "conceded": 0,
+          "diff": 0
+        },
+        {
+          "name": "Stockholm Snowhawks",
+          "points": 0,
+          "scored": 0,
+          "conceded": 0,
+          "diff": 0
+        },
+        {
+          "name": "Porto Storm Petrels",
+          "points": 0,
+          "scored": 0,
+          "conceded": 0,
+          "diff": 0
+        },
+        {
+          "name": "Krak\u00f3w Basilisks",
+          "points": 0,
+          "scored": 0,
+          "conceded": 0,
+          "diff": 0
+        }
+      ],
+      "qualifiers": []
+    },
+    {
+      "roundNumber": 2,
+      "title": "Group 2",
+      "fixtures": [
+        {
+          "fixtureNumber": 7,
+          "team1": "Kyiv Nightingales",
+          "team2": "Vienna Waltzers",
+          "score": null
+        },
+        {
+          "fixtureNumber": 8,
+          "team1": "Dublin Greenfires",
+          "team2": "Athens Bronze Owls",
+          "score": null
+        },
+        {
+          "fixtureNumber": 9,
+          "team1": "Athens Bronze Owls",
+          "team2": "Vienna Waltzers",
+          "score": null
+        },
+        {
+          "fixtureNumber": 10,
+          "team1": "Kyiv Nightingales",
+          "team2": "Dublin Greenfires",
+          "score": null
+        },
+        {
+          "fixtureNumber": 11,
+          "team1": "Dublin Greenfires",
+          "team2": "Vienna Waltzers",
+          "score": null
+        },
+        {
+          "fixtureNumber": 12,
+          "team1": "Kyiv Nightingales",
+          "team2": "Athens Bronze Owls",
+          "score": null
+        }
+      ],
+      "standings": [
+        {
+          "name": "Kyiv Nightingales",
+          "points": 0,
+          "scored": 0,
+          "conceded": 0,
+          "diff": 0
+        },
+        {
+          "name": "Vienna Waltzers",
+          "points": 0,
+          "scored": 0,
+          "conceded": 0,
+          "diff": 0
+        },
+        {
+          "name": "Dublin Greenfires",
+          "points": 0,
+          "scored": 0,
+          "conceded": 0,
+          "diff": 0
+        },
+        {
+          "name": "Athens Bronze Owls",
+          "points": 0,
+          "scored": 0,
+          "conceded": 0,
+          "diff": 0
+        }
+      ],
+      "qualifiers": []
+    },
+    {
+      "roundNumber": 3,
+      "title": "Group 3",
+      "fixtures": [
+        {
+          "fixtureNumber": 13,
+          "team1": "Prague Clockmakers",
+          "team2": "Barcelona Sunwings",
+          "score": null
+        },
+        {
+          "fixtureNumber": 14,
+          "team1": "Bergen Fjord Foxes",
+          "team2": "Bruges Bellkeepers",
+          "score": null
+        },
+        {
+          "fixtureNumber": 15,
+          "team1": "Bruges Bellkeepers",
+          "team2": "Barcelona Sunwings",
+          "score": null
+        },
+        {
+          "fixtureNumber": 16,
+          "team1": "Prague Clockmakers",
+          "team2": "Bergen Fjord Foxes",
+          "score": null
+        },
+        {
+          "fixtureNumber": 17,
+          "team1": "Bergen Fjord Foxes",
+          "team2": "Barcelona Sunwings",
+          "score": null
+        },
+        {
+          "fixtureNumber": 18,
+          "team1": "Prague Clockmakers",
+          "team2": "Bruges Bellkeepers",
+          "score": null
+        }
+      ],
+      "standings": [
+        {
+          "name": "Prague Clockmakers",
+          "points": 0,
+          "scored": 0,
+          "conceded": 0,
+          "diff": 0
+        },
+        {
+          "name": "Barcelona Sunwings",
+          "points": 0,
+          "scored": 0,
+          "conceded": 0,
+          "diff": 0
+        },
+        {
+          "name": "Bergen Fjord Foxes",
+          "points": 0,
+          "scored": 0,
+          "conceded": 0,
+          "diff": 0
+        },
+        {
+          "name": "Bruges Bellkeepers",
+          "points": 0,
+          "scored": 0,
+          "conceded": 0,
+          "diff": 0
+        }
+      ],
+      "qualifiers": []
+    },
+    {
+      "roundNumber": 4,
+      "title": "Group 4",
+      "fixtures": [
+        {
+          "fixtureNumber": 19,
+          "team1": "Florence Firebirds",
+          "team2": "Hamburg Thunderbirds",
+          "score": null
+        },
+        {
+          "fixtureNumber": 20,
+          "team1": "Lyon Mooncats",
+          "team2": "Utrecht Windriders",
+          "score": null
+        },
+        {
+          "fixtureNumber": 21,
+          "team1": "Utrecht Windriders",
+          "team2": "Hamburg Thunderbirds",
+          "score": null
+        },
+        {
+          "fixtureNumber": 22,
+          "team1": "Florence Firebirds",
+          "team2": "Lyon Mooncats",
+          "score": null
+        },
+        {
+          "fixtureNumber": 23,
+          "team1": "Lyon Mooncats",
+          "team2": "Hamburg Thunderbirds",
+          "score": null
+        },
+        {
+          "fixtureNumber": 24,
+          "team1": "Florence Firebirds",
+          "team2": "Utrecht Windriders",
+          "score": null
+        }
+      ],
+      "standings": [
+        {
+          "name": "Florence Firebirds",
+          "points": 0,
+          "scored": 0,
+          "conceded": 0,
+          "diff": 0
+        },
+        {
+          "name": "Hamburg Thunderbirds",
+          "points": 0,
+          "scored": 0,
+          "conceded": 0,
+          "diff": 0
+        },
+        {
+          "name": "Lyon Mooncats",
+          "points": 0,
+          "scored": 0,
+          "conceded": 0,
+          "diff": 0
+        },
+        {
+          "name": "Utrecht Windriders",
+          "points": 0,
+          "scored": 0,
+          "conceded": 0,
+          "diff": 0
+        }
+      ],
+      "qualifiers": []
+    }
+  ],
+  "played": 0,
+  "totalFixtures": 31,
+  "nextFixture": {
+    "fixtureNumber": 1,
+    "team1": "Copenhagen Comets",
+    "team2": "Stockholm Snowhawks",
+    "score": null
+  },
+  "champion": null,
+  "results": []
+}

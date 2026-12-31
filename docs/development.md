@@ -44,6 +44,8 @@ For connection errors, see [Startup help](manual.md#startup-help).
 - `tournaments.py` – Preserves the original tournament imports.
 - `world_population.csv` – Country data used to randomly select teams for large tournaments.
 - `DenSKo.json` – Example JSON file containing two premade teams.
+- `European-Clubs-16.json` – Team import with 16 fictional European clubs.
+- `European-Clubs-Cup.json` – World Cup import with the same clubs at kickoff.
 - `main.py` – Command-line interface that ties everything together.
 - `web/` – Browser interface, playback controls, worker and Python bridge.
 - `web/js/identity.js` – Maps catalogue IDs to bundled badges.

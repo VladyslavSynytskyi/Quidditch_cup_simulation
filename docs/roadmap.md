@@ -19,8 +19,11 @@ for local setup, tests and deployment.
 - [x] Let **Change setup** follow the same preference in both cups.
   Keep confirmations for abandoning a cup after kickoff, clearing
   results, replacing cups on import and deleting or overwriting saved teams.
+- [x] Add [16 example clubs](../European-Clubs-16.json) and a
+  [ready-to-play World Cup](../European-Clubs-Cup.json). Check that
+  both files import with the same lineups and badges.
 
-All 126 Python tests passed locally. Chrome, Firefox and Edge each
+All 127 Python tests passed locally. Chrome, Firefox and Edge each
 passed 779 integration checks and 25 playback checks and loaded all
 242 badges. The checks cover changes across reloads, blocked storage
 and protected actions with prompts off.
