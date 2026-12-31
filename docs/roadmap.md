@@ -11,7 +11,7 @@ The `archive/browser-gui` tag preserves the [61 development commits](https://git
 that became Version 2.0.0 on `main`. See the [development guide](development.md)
 for local setup, tests and deployment.
 
-## Version 2.1.1 · Confirmation prompts (unreleased)
+## [Version 2.1.1 · Confirmation prompts](releases/v2.1.1.md)
 
 - [x] Add [optional confirmation prompts](manual.md#confirmation-prompts)
   for World Cup draw changes and bulk simulation in both cups. Start
