@@ -36,8 +36,8 @@ function createWorldCupView(send, edit, files, showPicker) {
   }
 
   function confirmAction(title, note, label, action, fields) {
-    // Discarding a setup or a whole cup always needs an explicit decision.
-    if (!cupPrompts.checked && action !== "discard") {
+    // Protect the cup from kickoff onwards, even before its first result.
+    if (!cupPrompts.checked && (draft || action !== "discard")) {
       return request(action, { ...fields, confirmed: true });
     }
     get("world-confirm-title").textContent = title;

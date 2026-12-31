@@ -1477,6 +1477,17 @@ async function checkCupSetup() {
         "Use My Teams offers four new lineups when no house is saved");
   await checkFit(320);
   await prepare();
+  get("reset-cup").click();
+  check(get("discard-cup").open && get("reset-cup").getAttribute("aria-haspopup") === "dialog",
+        "House Cup setup changes ask for confirmation by default");
+  find('#discard-cup [value="cancel"]')[0].click();
+  setCupPrompts(false);
+  get("reset-cup").click();
+  await waitFor(() => !get("cups-view").inert, "changing House Cup setup");
+  check(!get("cup-setup").hidden && !get("discard-cup").open && !get("reset-cup").hasAttribute("aria-haspopup"),
+        "Changing House Cup setup returns immediately with prompts off");
+  setCupPrompts(true);
+  await prepare();
   check(find("#cup-lineups .player").length === 28 && find("#cup-lineups .team-rating").length === 4 &&
         find("#cup-lineups .badge img").length === 4, "Review shows four badges, ratings and all 28 players");
   await checkFit(320);
@@ -2972,8 +2983,17 @@ async function checkWorldCupSetup() {
       check(rows().length === 12 && get("start-world").disabled, "Clearing a group still blocks incomplete draws");
       await send("redraw-world");
       check(rows().length === 16 && !get("world-confirm").open, "Redraw needs no extra click with prompts off");
+      await send("change-world");
+      check(!get("world-setup").hidden && !get("world-confirm").open && !get("change-world").hasAttribute("aria-haspopup"),
+            "Changing World Cup setup returns immediately with prompts off");
+      await send("draw-world");
     }
     await send("start-world");
+    if (size === 16) {
+      button("close-world");
+      check(get("world-confirm").open, "A started World Cup is protected even before its first match");
+      find('#world-confirm [value="cancel"]')[0].click();
+    }
     await send("world-watch");
     await send("world-game-skip");
     const score = game("score").textContent;

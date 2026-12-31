@@ -16,11 +16,12 @@ for local setup, tests and deployment.
 - [x] Add [optional confirmation prompts](manual.md#confirmation-prompts)
   for World Cup draw changes and bulk simulation in both cups. Start
   with prompts on and remember the choice in the browser.
-- [x] Keep confirmations for discarding setups, removing or replacing
-  cups and deleting or overwriting saved teams.
+- [x] Let **Change setup** follow the same preference in both cups.
+  Keep confirmations for abandoning a cup after kickoff, clearing
+  results, replacing cups on import and deleting or overwriting saved teams.
 
 All 126 Python tests passed locally. Chrome, Firefox and Edge each
-passed 775 integration checks and 25 playback checks and loaded all
+passed 779 integration checks and 25 playback checks and loaded all
 242 badges. The checks cover changes across reloads, blocked storage
 and protected actions with prompts off.
 

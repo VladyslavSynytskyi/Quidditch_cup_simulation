@@ -463,6 +463,7 @@ function createCupView(send, edit, files, pauseWorld) {
     if (event.submitter.value === "finish") finishCup();
   });
   function confirmDiscard() {
+    if (draft && !cupPrompts.checked) return request("discard", { confirmed: true });
     const action = !cup ? "Change setup" : cup.nextFixture ? "Abandon cup" : "Start a new cup";
     get("discard-title").textContent = action + "?";
     get("confirm-discard").textContent = cup ? action : "Discard setup";

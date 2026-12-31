@@ -290,9 +290,10 @@ The champion banner shows wins, draws, losses, standings points and
 total scores for and against. Select **View standings** to jump to the
 final table and the schedule with all six replays.
 
-Select **New cup** to return to setup. Like **Change setup** before kickoff
-and **Abandon cup** between matches, this asks for confirmation before
-discarding the cup and its replays. My Teams and Exhibition stay intact.
+Before kickoff, **Change setup** returns to the cup options and discards
+cup-only edits. You can [skip this prompt](#confirmation-prompts).
+After kickoff, **Abandon cup** and **New cup** always ask before clearing
+the cup and its replays. My Teams and Exhibition stay intact.
 Reloading the browser clears the session.
 
 ### Draw a World Cup
@@ -536,15 +537,17 @@ Open **Preferences** with the sliders icon beside **Match rules**.
 Under **Tournaments**, uncheck **Show confirmation prompts** to make
 these actions immediate. Check it again at any time to restore the prompts.
 
+- In either cup, select **Change setup** before kickoff. You lose cup-only
+  edits and keep changes saved to My Teams.
 - In a World Cup draw, move or swap teams, replace a cup lineup, clear
   or randomise groups and redraw the field. Replacing a team can erase
   its cup-only edits.
 - Finish a World Cup group, the group stage or a knockout round.
 - Finish either cup and reveal the champion.
 
-Prompts start on. Even with them off, you still confirm before discarding
-a setup, abandoning a cup, clearing results, replacing a cup on import,
-or removing or overwriting saved teams.
+Prompts start on. Even with them off, you still confirm before abandoning
+a cup, clearing results, replacing a cup on import or removing or
+overwriting saved teams.
 
 The browser remembers both preferences in local storage for this site.
 Clearing site data resets them. If storage is blocked, changes last until
