@@ -40,7 +40,11 @@ function bindChoiceKeys(search, options) {
       focusChoice(options.querySelector("button:enabled"));
     } else if (event.key === "Enter") {
       const first = options.querySelector("button");
-      if (first && (options.childElementCount === 1 || first.dataset.exact)) first.click();
+      if (first && !first.disabled && (options.childElementCount === 1 || first.dataset.exact)) {
+        // The selection can open a confirmation. Don't activate its focused button too.
+        event.preventDefault();
+        first.click();
+      }
     }
   });
   return () => {

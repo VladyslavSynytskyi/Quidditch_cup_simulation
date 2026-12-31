@@ -2349,6 +2349,11 @@ async function checkWorldCupSetup() {
   button("change-badge");
   find('#badge-options [data-id="house:hufflepuff"]')[0].click();
   await send("save-team");
+  const longClub = "W".repeat(60);
+  button("new-team");
+  await waitFor(() => get("lineup-editor").open, "a maximum-length club name");
+  typeTeamName(longClub);
+  await send("save-team");
   await navigate("cups");
   button("new-cup");
   await send("confirm-discard");
@@ -2383,7 +2388,37 @@ async function checkWorldCupSetup() {
   const houses = get("cup-lineups").textContent;
   button("show-world");
   check(rows()[0].textContent.includes("From the House Cup"), "The World Cup receives House Cup edits");
-  await confirm("change-world");
+  await fit(320);
+  function chooseClubByKeyboard(index) {
+    const opener = change(rows()[index]);
+    opener.focus();
+    opener.click();
+    const search = get("team-search");
+    search.value = longClub;
+    search.dispatchEvent(new Event("input"));
+    const enter = new KeyboardEvent("keydown", { key: "Enter", cancelable: true, bubbles: true });
+    search.dispatchEvent(enter);
+    check(enter.defaultPrevented && !get("picker").open, "An exact World Cup search consumes Enter once");
+  }
+  chooseClubByKeyboard(2);
+  await waitFor(() => !get("cups-view").inert, "a keyboard replacement");
+  check(rows()[2].textContent.includes(longClub) && app.contentDocument.activeElement === change(rows()[2]),
+        "Replacing by keyboard returns focus to the same position");
+  chooseClubByKeyboard(1);
+  check(get("world-confirm").open && app.contentDocument.activeElement.value === "cancel" &&
+        get("world-confirm").scrollWidth <= get("world-confirm").clientWidth,
+        "A keyboard swap waits for confirmation and wraps long names on a phone");
+  await swap();
+  check(rows()[1].textContent.includes(longClub) && app.contentDocument.activeElement === change(rows()[1]),
+        "The confirmed keyboard swap follows the selected team");
+  await send("start-world");
+  await send("world-next");
+  check(get("world-last").textContent.includes(longClub) &&
+        get("world-last").scrollWidth <= get("world-last").clientWidth,
+        "The last result wraps the longest club name");
+  await fit(320);
+  await confirm("close-world");
+  await fit(1280);
   for (const [size, fifa, canon] of [[16, 31, 27], [32, 63, 55], [64, 127, 111]]) {
     option("size", size);
     for (const [rules, total] of [["fifa", fifa], ["canon", canon]]) {

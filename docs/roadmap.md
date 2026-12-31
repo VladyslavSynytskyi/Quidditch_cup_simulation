@@ -11,10 +11,10 @@ The `archive/browser-gui` tag preserves the [61 development commits](https://git
 that became Version 2.0.0 on `main`. See the [development guide](development.md)
 for local setup, tests and deployment.
 
-## Version 2.1.0 · Custom World Cups
+## [Version 2.1.0 · Custom World Cups](releases/v2.1.0.md)
 
-Work on `feature/custom-world-cups`. Preserve the automatic country draw
-and allow players to change group positions before kickoff. Each team name
+The [World Cup draw](manual.md#customise-the-draw) starts with countries
+and lets players change group positions before kickoff. Each team name
 can appear only once across the whole cup.
 
 1. [x] Give each group four editable positions. Preserve retained lineups,
@@ -32,8 +32,13 @@ can appear only once across the whole cup.
    the next match and offer rating and alphabetical sorting.
 7. [x] Extend custom draw files to cover houses and clubs. Check imports,
    saved-team conflicts and resuming old and new cups.
-8. [ ] Verify keyboard and mobile layouts, run regression and browser
+8. [x] Verify keyboard and mobile layouts, run regression and browser
    tests, and update the player manual and release notes.
+
+Local verification on Windows passed all 126 Python tests. Chrome, Edge
+and Firefox each passed 759 integration checks and 25 playback checks
+and loaded all 242 badges from the same ZIP. The import checks also
+covered 16 checkpoints generated from the `v2.0.0` and `v2.0.2` tags.
 
 ## [Version 2.0.2](releases/v2.0.2.md)
 

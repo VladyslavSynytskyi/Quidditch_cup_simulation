@@ -325,6 +325,9 @@ Reloading the browser clears the session.
 To build a cup from scratch, select **Clear all groups**, then **Choose team**
 in any empty position. Picking a team already in the draw lets you move it
 with its lineup and badge. Its old position becomes empty.
+To build a single group, find it with the group filter and select
+**Clear group**. You can fill just those four positions by hand.
+A team name can appear only once across the whole cup.
 
 | Control | Effect |
 | --- | --- |
@@ -334,8 +337,9 @@ with its lineup and badge. Its old position becomes empty.
 | **Clear all groups** | Empty every group and reset the group filter. |
 | **Redraw all** | Generate a new draw and fresh lineups under the same settings. |
 
-Random draws create cup-only lineups. In **Use My Teams**, you can link
-saved lineups afterwards. Clearing or replacing a team discards its
+**Randomise**, **Fill empty slots** and **Redraw all** draw countries with
+fresh lineups. In **Use My Teams**, you can link saved lineups afterwards.
+Clearing or replacing a team discards its
 cup-only edits and leaves **My Teams** unchanged.
 
 ### Play the group stage
@@ -349,6 +353,13 @@ order. Read across each team to compare its three Chasers, two Beaters,
 Keeper and Seeker. Each skill ranges from 1 to 10. The rating adds the
 six other skills to four times the Seeker's skill, for a total of 10–100.
 The comparison uses the lineups from kickoff, even when you reopen a cup.
+
+<details>
+<summary>See a group with two countries, a house and a custom club</summary>
+
+![Brazil and Japan lead Group 1 after two games. The comparison below the fixtures shows skills and ratings for Brazil, Japan, Harbour Owls and Ravenclaw.](screenshots/custom-cup.png)
+
+</details>
 
 | Control | Where play stops |
 | --- | --- |
@@ -500,6 +511,11 @@ games use fresh randomness. Tournament files are limited to 64 MB.
   the first or last available option. **Up Arrow** from the first row
   returns to search. **Tab** leaves the results in one step, so you can
   reach **Use default** and **Upload image** in the badge picker.
+- In the World Cup draw, focus **⇄** or **Choose team** and press **Enter**
+  to open the picker. If you choose a team already in the draw, the
+  confirmation opens on **Go back**. Press **Tab** then **Enter** to
+  confirm the move or swap, or **Escape** to keep the draw. Focus returns
+  to the position you were editing.
 - In a World Cup import, **Down Arrow** from the search box focuses the
   first available team in the filtered list. To bypass the checkboxes,
   **Tab** to **Skip team list** and press **Enter**. This keeps your

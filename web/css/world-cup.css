@@ -60,6 +60,7 @@
 }
 #world-view .world-primary:hover:enabled, #world-confirm-action:enabled:hover { background: var(--action-hover); }
 .world-primary span { margin-left: .4rem; }
+#world-confirm, #world-last { overflow-wrap: anywhere; }
 #world-confirm .editor-footer { padding: .9rem 0 0; background: transparent; }
 #world-confirm button[value=cancel] { background: transparent; }
 #world-view .section-title, .world-actions, .world-filter { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem; }
@@ -327,6 +328,8 @@
   #world-live button { flex: 1 1 43%; padding: .7rem .35rem; font-size: .85rem; }
 }
 @media (max-width: 540px) {
+  #world-confirm { padding: 1rem; }
+  #world-confirm .editor-footer button { flex: 1 1 auto; padding: .7rem .55rem; font-size: .9rem; }
   #world-tools .cup-file-actions { width: 100%; }
   #world-tools button { flex: 1; justify-content: center; padding-inline: .25rem; }
   #world-setup .world-sizes label { display: grid; gap: .3rem; text-align: center; justify-items: center; padding: .6rem .25rem; font-size: .76rem; }
