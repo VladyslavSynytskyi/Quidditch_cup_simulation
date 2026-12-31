@@ -2199,6 +2199,19 @@ async function checkTournamentFiles() {
   app.width = 1280;
 }
 
+function groupSkillsMatchStandings() {
+  const teams = find("#world-standings .cup-house");
+  const rows = [...find("#world-skills tr")];
+  return rows.length === 4 && rows.every((row, i) => {
+    const skills = [...row.querySelectorAll(".skill-values b")].map(b => Number(b.textContent));
+    const rating = skills.reduce((sum, skill) => sum + skill, 0) + 3 * skills[6];
+    return row.querySelector(".cup-house").textContent === teams[i].textContent &&
+      row.querySelector("img").src === teams[i].querySelector("img").src &&
+      skills.length === 7 && skills.every(skill => skill >= 1 && skill <= 10) &&
+      Number(row.querySelector(".skill-rating").textContent) === rating;
+  });
+}
+
 function checkFinalGroups(count, places) {
   const teams = new Set();
   const qualified = new Set();
@@ -2206,7 +2219,7 @@ function checkFinalGroups(count, places) {
     select("world-group", String(group));
     const games = [...find("#world-schedule li")];
     const rows = [...find("#world-standings tr")];
-    if (games.length !== 6 || rows.length !== 4 || find("#world-standings .qualified").length !== places ||
+    if (games.length !== 6 || !groupSkillsMatchStandings() || find("#world-standings .qualified").length !== places ||
         !rows[places - 1].classList.contains("qualification-line") ||
         find("#world-standings .qualified .advance-link").length !== places ||
         find("#world-standings .provisional").length) throw new Error("Missing results in Group " + group);
@@ -2277,6 +2290,9 @@ function checkCompletedBracket(qualifiers) {
         entrants[0] === get("world-matchup").textContent && !get("world-new").hidden &&
         get("world-record-summary").textContent.match(/\d+/g).reduce((sum, n) => sum + Number(n), 0) === 3 + rounds.length,
         "All " + matches + " knockout winners advance in order and the final agrees with the champion and record");
+  check(get("knockout-sort-label").hidden && get("knockout-skills").children.length === 1 &&
+        find("#knockout-skills .cup-house")[0].textContent === entrants[0] && !find("#knockout-skills .skill-next").length,
+        "The champion keeps its comparison row when browsing earlier rounds");
 }
 
 async function checkWorldCupSetup() {
@@ -2290,6 +2306,13 @@ async function checkWorldCupSetup() {
   const button = id => get(id).click();
   const option = (name, value) => find('#world-setup [name="' + name + '"][value="' + value + '"]')[0].click();
   const rows = () => [...find("#world-groups .world-country")];
+  const change = row => row.parentElement.querySelector(".world-change");
+  const pick = id => find('#team-options [data-id="' + id + '"]')[0];
+  const mine = get("team-filters").querySelector('[data-kind="mine"]');
+  const swap = async () => {
+    await send("world-confirm-action");
+    check(!get("world-confirm").open, "Swap confirmation closes after applying the draw");
+  };
   const game = id => get("world-game-" + id);
   const matchReport = () => ["score", "weather", "outcome", "events", "stats", "rosters", "factors"]
     .map(id => game(id).textContent).join("\n");
@@ -2318,13 +2341,25 @@ async function checkWorldCupSetup() {
           [...find("#world-view .card")].every(card => card.scrollWidth <= card.clientWidth),
           "World Cup " + (get("world-setup").hidden ? get("world-title").textContent : "setup") + " fits at " + width + "px");
   };
+  await navigate("teams");
+  button("new-team");
+  await waitFor(() => get("lineup-editor").open, "new World Cup club");
+  typeTeamName("Harbour Owls");
+  get("player-name-0").value = "Club captain";
+  button("change-badge");
+  find('#badge-options [data-id="house:hufflepuff"]')[0].click();
+  await send("save-team");
+  const longClub = "W".repeat(60);
+  button("new-team");
+  await waitFor(() => get("lineup-editor").open, "a maximum-length club name");
+  typeTeamName(longClub);
+  await send("save-team");
   await navigate("cups");
   button("new-cup");
   await send("confirm-discard");
   find('#cup-setup [value="mine"]')[0].click();
   for (const input of find("#cup-choices input")) if (!input.checked) input.click();
   await send("prepare-cup");
-  const houses = get("cup-lineups").textContent;
   button("show-world");
   check(get("house-view").hidden && !get("world-view").hidden && get("show-world").getAttribute("aria-pressed") === "true" &&
         get("cups-view").getAttribute("aria-labelledby") === "world-title", "Cups switches to World Cup setup");
@@ -2333,6 +2368,56 @@ async function checkWorldCupSetup() {
         notice.textContent.includes("Warner Bros."), "The fan project notice remains visible on Cups");
   get("world-rules").open = true;
   await fit(320);
+  await fit(1280);
+  option("mode", "mine");
+  await send("draw-world");
+  change(rows()[0]).click();
+  pick("house:gryffindor").click();
+  await waitFor(() => !get("cups-view").inert, "linking a house in both drafts");
+  rows()[0].open = true;
+  rows()[0].querySelector(".world-edit").click();
+  check(get("editor-note").textContent.includes("both cups"), "A shared lineup warns before editing both drafts");
+  get("player-name-0").value = "From the World Cup";
+  await send("save-lineup");
+  button("show-house");
+  const sharedHouse = () => find('#cup-lineups [data-id="house:gryffindor"]')[0];
+  check(sharedHouse().textContent.includes("From the World Cup"), "The House Cup receives World Cup edits");
+  sharedHouse().querySelector(".cup-edit").click();
+  get("player-name-0").value = "From the House Cup";
+  await send("save-lineup");
+  const houses = get("cup-lineups").textContent;
+  button("show-world");
+  check(rows()[0].textContent.includes("From the House Cup"), "The World Cup receives House Cup edits");
+  await fit(320);
+  function chooseClubByKeyboard(index) {
+    const opener = change(rows()[index]);
+    opener.focus();
+    opener.click();
+    const search = get("team-search");
+    search.value = longClub;
+    search.dispatchEvent(new Event("input"));
+    const enter = new KeyboardEvent("keydown", { key: "Enter", cancelable: true, bubbles: true });
+    search.dispatchEvent(enter);
+    check(enter.defaultPrevented && !get("picker").open, "An exact World Cup search consumes Enter once");
+  }
+  chooseClubByKeyboard(2);
+  await waitFor(() => !get("cups-view").inert, "a keyboard replacement");
+  check(rows()[2].textContent.includes(longClub) && app.contentDocument.activeElement === change(rows()[2]),
+        "Replacing by keyboard returns focus to the same position");
+  chooseClubByKeyboard(1);
+  check(get("world-confirm").open && app.contentDocument.activeElement.value === "cancel" &&
+        get("world-confirm").scrollWidth <= get("world-confirm").clientWidth,
+        "A keyboard swap waits for confirmation and wraps long names on a phone");
+  await swap();
+  check(rows()[1].textContent.includes(longClub) && app.contentDocument.activeElement === change(rows()[1]),
+        "The confirmed keyboard swap follows the selected team");
+  await send("start-world");
+  await send("world-next");
+  check(get("world-last").textContent.includes(longClub) &&
+        get("world-last").scrollWidth <= get("world-last").clientWidth,
+        "The last result wraps the longest club name");
+  await fit(320);
+  await confirm("close-world");
   await fit(1280);
   for (const [size, fifa, canon] of [[16, 31, 27], [32, 63, 55], [64, 127, 111]]) {
     option("size", size);
@@ -2369,6 +2454,88 @@ async function checkWorldCupSetup() {
   button("show-world");
   check(rows()[60].textContent.includes("Temporary captain") && get("world-filter").value === "16" && rows()[60].open,
         "Cancelled redraw and switching cups preserve private edits and the selected group");
+  const originalIds = rows().map(row => row.dataset.id);
+  change(rows()[60]).click();
+  check(get("picker").open && mine.hidden && app.contentDocument.activeElement === get("team-search") &&
+        pick(originalIds[60]).disabled && pick(originalIds[0]).textContent.includes("Swap · Group 1"),
+        "Temporary picker hides My Teams and identifies occupied positions across filtered groups");
+  await fit(320);
+  check(get("picker").scrollWidth <= get("picker").clientWidth && find("#team-options button").length === 241 &&
+        !get("team-options").textContent.includes("Harbour Owls"), "Temporary choices show only countries and houses on a phone");
+  get("team-filters").querySelector('[data-kind="house"]').click();
+  check(find("#team-options button").length === 4 && !pick("house:gryffindor").disabled &&
+        hasBadge(pick("house:gryffindor").querySelector("img"), "gryffindor.svg"),
+        "Temporary houses use their default badges even when a saved house is playing");
+  button("random-team");
+  check(get("world-confirm").open && get("world-confirm-note").textContent.includes("cup-only edits"),
+        "Random replacements skip occupied teams and warn before discarding private edits");
+  find('#world-confirm [value="cancel"]')[0].click();
+  change(rows()[60]).click();
+  pick(originalIds[0]).click();
+  check(get("world-confirm").open && get("world-confirm-note").textContent.includes("Group 16") &&
+        get("world-confirm-note").textContent.includes("Group 1"), "A cross-group swap identifies both groups");
+  find('#world-confirm [value="cancel"]')[0].click();
+  check(rows().every((row, i) => row.dataset.id === originalIds[i]), "Cancelled swap preserves the entire draw");
+  change(rows()[60]).click();
+  pick(originalIds[0]).click();
+  await swap();
+  check(rows()[0].dataset.id === originalIds[60] && rows()[0].textContent.includes("Temporary captain") &&
+        rows()[60].dataset.id === originalIds[0] && get("world-filter").value === "16" &&
+        app.contentDocument.activeElement === change(rows()[60]), "A swap moves edited players and retains filter and focus");
+  change(rows()[60]).click();
+  pick(originalIds[61]).click();
+  await swap();
+  check(rows()[61].dataset.id === originalIds[0] && rows()[60].dataset.id === originalIds[61],
+        "Two teams can also trade places inside a group");
+  change(rows()[60]).click();
+  button("random-team");
+  await waitFor(() => !get("cups-view").inert, "a random country replacement");
+  check(!originalIds.includes(rows()[60].dataset.id) && new Set(rows().map(row => row.dataset.id)).size === 64,
+        "Random selection replaces just one country with an unused team");
+  const drawIds = () => [...find("#world-groups .world-slot")].map(slot => slot.querySelector("details")?.dataset.id);
+  const groupAction = (index, action) => find(".world-group")[index].querySelector(".world-" + action + "-group");
+  const beforeClear = drawIds();
+  groupAction(15, "clear").click();
+  find('#world-confirm [value="cancel"]')[0].click();
+  check(drawIds().every((id, i) => id === beforeClear[i]) && get("fill-world").disabled,
+        "Cancelling a group clear preserves the full draw");
+  groupAction(15, "clear").click();
+  await send("world-confirm-action");
+  const vacancies = () => find("#world-groups .world-empty");
+  check(vacancies().length === 4 && groupAction(15, "clear").disabled && get("start-world").disabled &&
+        !get("fill-world").disabled && get("world-filter").value === "16" &&
+        app.contentDocument.activeElement === vacancies()[0] && rows().every((row, i) => row.dataset.id === beforeClear[i]),
+        "Clearing a filtered group leaves four keyboard-accessible vacancies without shifting other teams");
+  await fit(320);
+  vacancies()[1].click();
+  check(pick(beforeClear[0]).textContent.includes("Move from Group 1"), "Empty positions offer moves instead of swaps");
+  pick(beforeClear[0]).click();
+  await send("world-confirm-action");
+  check(drawIds()[61] === beforeClear[0] && !drawIds()[0] && vacancies().length === 4 &&
+        rows().some(row => row.dataset.id === beforeClear[0] && row.textContent.includes("Temporary captain")),
+        "Moving an edited team to a vacancy transfers the vacancy to its old group");
+  find(".world-group")[15].querySelector(".world-empty").click();
+  pick(beforeClear[60]).click();
+  await waitFor(() => drawIds()[60] === beforeClear[60], "choosing a new country for a vacancy");
+  const partialDraw = drawIds();
+  await send("fill-world");
+  check(!vacancies().length && !get("start-world").disabled && get("fill-world").disabled &&
+        new Set(drawIds()).size === 64 && drawIds().every((id, i) => !partialDraw[i] || id === partialDraw[i]) &&
+        rows()[61].textContent.includes("Temporary captain"), "Fill completes even hidden groups and preserves chosen lineups");
+  const beforeShuffle = drawIds();
+  groupAction(15, "randomise").click();
+  check(get("world-confirm-note").textContent.includes("Cup-only edits"), "Randomising an edited group warns before replacing it");
+  await send("world-confirm-action");
+  check(drawIds().every((id, i) => i < 60 ? id === beforeShuffle[i] : !beforeShuffle.includes(id)) &&
+        app.contentDocument.activeElement === groupAction(15, "randomise"),
+        "Randomise draws four fresh countries for just the selected group");
+  await confirm("clear-world");
+  check(vacancies().length === 64 && !get("world-filter").value && get("clear-world").disabled &&
+        get("start-world").disabled && !get("fill-world").disabled, "Clear all groups resets the filter and prevents kickoff");
+  groupAction(0, "randomise").click();
+  await waitFor(() => rows().length === 4, "drawing an empty group");
+  check(vacancies().length === 60 && get("start-world").disabled, "Drawing one empty group leaves every other vacancy open");
+  await fit(1280);
   await confirm("redraw-world");
   check(!get("world-filter").value && rows().length === 64 && !get("world-groups").textContent.includes("Temporary captain"),
         "Confirmed redraw clears the private draft and resets the group filter");
@@ -2414,6 +2581,50 @@ async function checkWorldCupSetup() {
   await send("save-lineup");
   await navigate("cups");
   check(country().textContent.includes("Shared captain"), "A shared change reaches the pending draw");
+  const position = rows().indexOf(country());
+  change(country()).click();
+  const unused = [...find('#team-options [data-id^="country:"]')].find(b => !rows().some(row => row.dataset.id === b.dataset.id));
+  get("team-search").value = unused.dataset.id.slice(8);
+  get("team-search").dispatchEvent(new Event("input"));
+  check(get("team-options").firstElementChild === pick(unused.dataset.id), "World Cup search recognises country codes");
+  pick(unused.dataset.id).click();
+  await waitFor(() => !get("cups-view").inert, "replacing a linked country");
+  check(!country() && rows()[position].dataset.id === unused.dataset.id && saved(),
+        "Replacing a linked country leaves the saved team in My Teams");
+  change(rows()[position]).click();
+  check(!mine.hidden, "Use My Teams offers saved countries in the picker");
+  mine.click();
+  check(hasBadge(pick(id).querySelector("img"), "ravenclaw.svg"), "The saved country keeps its custom badge");
+  pick(id).click();
+  await waitFor(() => !get("cups-view").inert, "linking a replacement from My Teams");
+  check(country().dataset.source === "linked" && country().textContent.includes("Shared captain") &&
+        rows()[position] === country(), "Choosing a saved country directly links its original players");
+  const otherGroup = position < 4 ? 1 : 0;
+  groupAction(otherGroup, "clear").click();
+  await send("world-confirm-action");
+  await send("fill-world");
+  check(rows()[position] === country() && country().dataset.source === "linked" &&
+        country().textContent.includes("Shared captain") && hasBadge(country().querySelector("img"), "ravenclaw.svg"),
+        "Filling another group keeps the saved lineup and badge linked");
+  change(rows()[5]).click();
+  mine.click();
+  const club = [...find("#team-options button")].find(b => b.textContent.includes("Harbour Owls"));
+  club.click();
+  await waitFor(() => !get("cups-view").inert, "adding a saved club");
+  check(rows()[5].textContent.includes("Club captain") && rows()[5].dataset.source === "linked" &&
+        hasBadge(rows()[5].querySelector("img"), "hufflepuff.svg"), "My Teams includes custom clubs with their badge and players");
+  change(rows()[6]).click();
+  mine.click();
+  pick("house:gryffindor").click();
+  await waitFor(() => !get("cups-view").inert, "adding a house from a running cup");
+  check(rows()[6].dataset.source === "linked" && rows()[6].querySelector(".world-edit").disabled &&
+        !get("start-world").disabled, "An active House Cup lineup can join the World Cup read-only");
+  await navigate("exhibition");
+  button("change-home");
+  check(!get("team-filters").querySelector('[data-kind="house"]').hidden &&
+        find("#team-options button:disabled").length === 2, "Exhibition restores its own filters and opponent exclusions");
+  get("picker").close();
+  await navigate("cups");
   await send("start-world");
   const table = () => [...find("#world-standings tr")];
   const next = () => find("#world-schedule [aria-current=step]")[0];
@@ -2421,6 +2632,12 @@ async function checkWorldCupSetup() {
   check(table().length === 4 && totals(2) === 0 && !find("#world-standings small").length &&
         find("#world-schedule li").length === 6 && next() === get("world-schedule").firstChild,
         "The opening table has four unranked records, six fixtures and no premature qualifiers");
+  const editedRow = find("#world-skills tr")[position];
+  check(groupSkillsMatchStandings() && get("world-skills-title").textContent.includes("Group 1") &&
+        [...editedRow.querySelectorAll(".skill-values b")].map(b => b.textContent).join() === "3,3,3,3,3,3,10" &&
+        editedRow.querySelector(".skill-rating").textContent === "58" &&
+        editedRow.querySelector(".skill-values span").title === "Shared captain",
+        "Group comparison shows all seven kickoff skills, the edited captain and weighted rating");
   const opener = get("world-matchup").textContent;
   get("world-next-group").focus();
   for (let i = 0; i < 3; i++) button("world-next-group");
@@ -2433,6 +2650,13 @@ async function checkWorldCupSetup() {
   button("world-next-group");
   check(get("world-group").value === "2" && !next() && !get("world-current").hidden &&
         get("world-matchup").textContent === opener, "Browsing a future group keeps the next match unchanged");
+  check(groupSkillsMatchStandings() && get("world-skills-title").textContent.includes("Group 2") &&
+        get("world-skills").textContent.includes("Harbour Owls") && get("world-skills").textContent.includes("Gryffindor"),
+        "The comparison follows group navigation and includes custom clubs and houses");
+  await fit(320);
+  check([...find("#world-skills td")].every(cell => cell.scrollWidth <= cell.clientWidth) &&
+        find("#world-skills .skill-label")[0].getClientRects().length,
+        "All role labels and seven skills fit without horizontal scrolling on a phone");
   const oldHeight = app.height;
   app.height = 270;
   await fit(568);
@@ -2494,20 +2718,42 @@ async function checkWorldCupSetup() {
   check(app.contentDocument.activeElement === firstReplay && get("world-group").value === "1" &&
         get("world-ties").getAttribute("aria-pressed") === "true" && get("world-count").textContent === "6 of 27 played",
         "A replay returns to its original group, tie-break tab and fixture without advancing");
+  check(groupSkillsMatchStandings(), "Replaying a match preserves the final group comparison in standings order");
   button("world-current");
   button("world-record");
   check(get("world-group").value === "2" && totals(2) === 0 && next() &&
         get("world-current").hidden, "Return to the current group shows its unplayed schedule");
+  const mixedFile = await tournamentFileControls("world").save("Mixed draw", true);
   await navigate("teams");
   check(saved().disabled && saved().textContent.includes("World Cup") && house().disabled && house().textContent.includes("House Cup"),
         "Both cups lock their own saved teams simultaneously");
+  check(house().textContent.includes("World Cup") && find('#directory [data-id="' + club.dataset.id + '"] button')[0].disabled,
+        "The shared house shows both locks and the custom club is locked too");
   await navigate("cups");
   await confirm("world-groups-finish");
   check(get("world-show-groups").nextElementSibling === get("world-show-bracket"),
         "Group stage comes before Knockouts in display and keyboard order");
   check(!get("world-bracket").hidden && get("world-tables").hidden && find(".bracket-game").length === 3 &&
         find(".bracket-final .bracket-placeholder").length === 2, "The Canon semifinals feed an undecided final");
+  const knockoutNames = (filter = "tr") => [...find("#knockout-skills " + filter + " .cup-house")].map(el => el.textContent);
+  const nextTeams = () => [...find("#world-matchup .cup-house")].map(el => el.textContent);
+  const matchesNext = () => knockoutNames(".skill-next").sort().join() === nextTeams().sort().join();
+  const semis = [...find(".bracket-column.selected .cup-house")].map(el => el.textContent);
+  check(get("world-skills").hidden && !get("knockout-skills").hidden && !get("knockout-sort-label").hidden &&
+        get("knockout-sort").value === "bracket" && knockoutNames().join() === semis.join() && matchesNext() &&
+        find("#knockout-skills .skill-pair").length === 1 && find("#knockout-skills .skill-values b").length === 28,
+        "Canon lists both semifinal pairings in bracket order and highlights the next match");
+  select("knockout-sort", "rating");
+  const ratings = [...find("#knockout-skills .skill-rating")].map(el => Number(el.textContent));
+  check(ratings.every((value, i) => !i || value <= ratings[i - 1]) && matchesNext() && !find("#knockout-skills .skill-pair").length,
+        "Rating order keeps the next match highlighted without grouping unrelated rows");
+  select("knockout-sort", "name");
+  check(knockoutNames().join() === [...semis].sort((a, b) => a.localeCompare(b, "en")).join() &&
+        [...find(".bracket-column.selected .cup-house")].map(el => el.textContent).join() === semis.join(),
+        "Alphabetical sorting leaves the bracket unchanged");
   button("world-show-groups");
+  check(get("knockout-skills").hidden && get("knockout-sort-label").hidden && !get("world-skills").hidden &&
+        groupSkillsMatchStandings(), "Group comparisons keep standings order independently of knockout sorting");
   const winners = checkFinalGroups(4, 1);
   check(get("world-count").textContent === "24 of 27 played" && get("world-stage").textContent === "Semifinals" &&
         !get("world-round").hidden && get("world-groups-finish").hidden &&
@@ -2527,7 +2773,9 @@ async function checkWorldCupSetup() {
   check(!get("world-progress").hidden && find(".bracket-score").length === 6,
         "Cancelling a new World Cup preserves the completed bracket");
   await confirm("world-new");
-  check(!get("world-setup").hidden && !find(".bracket-game").length, "Confirmed restart clears the old bracket");
+  check(!get("world-setup").hidden && !find(".bracket-game").length && !get("world-skills").children.length &&
+        !get("knockout-skills").children.length && get("knockout-sort").value === "bracket",
+        "Confirmed restart clears both comparisons and resets bracket order");
   await navigate("teams");
   check(!saved().disabled && house().disabled, "Closing the World Cup keeps the House Cup lock");
   await navigate("cups");
@@ -2569,6 +2817,10 @@ async function checkWorldCupSetup() {
   button("bracket-next");
   check(find(".bracket-game")[0].dataset.fixture === "101" && get("world-count").textContent === "96 of 127 played",
         "Paging through the opening round leaves the tournament unchanged");
+  check(knockoutNames().length === 32 && new Set(knockoutNames()).size === 32 &&
+        knockoutNames().every(name => qualifiers.has(name)) && matchesNext() &&
+        knockoutNames().slice(8, 16).join() === [...find(".bracket-column.selected .cup-house")].map(el => el.textContent).join(),
+        "The comparison covers every qualifier across bracket pages in fixture order");
   get("bracket-next").focus();
   button("bracket-next");
   button("bracket-next");
@@ -2580,6 +2832,8 @@ async function checkWorldCupSetup() {
   await fit(320);
   check([...find(".bracket-column")].filter(col => col.clientWidth).length === 1,
         "A phone shows the selected knockout round");
+  check([...find("#knockout-skills td")].every(cell => cell.scrollWidth <= cell.clientWidth) &&
+        get("knockout-sort").getClientRects().length, "A phone fits the sort control and all 32 skill rows");
   await fit(1280);
   await send("world-watch");
   check(!find(".bracket-game .cup-replay").length && !find(".bracket-score").length &&
@@ -2587,6 +2841,9 @@ async function checkWorldCupSetup() {
   await send("world-game-skip");
   button("world-back");
   const winner = find(".bracket-game .winner .cup-house")[0].textContent;
+  check(knockoutNames().length === 31 && knockoutNames()[0] === winner && matchesNext() &&
+        get("knockout-skills").firstElementChild.textContent.includes("Awaits winner of match 98"),
+        "The first winner stays in position with its deciding fixture while the losing team leaves");
   check(find('[data-fixture="113"] .cup-house')[0].textContent === winner &&
         find('[data-fixture="113"] .bracket-placeholder').length === 1 &&
         find(".bracket-game[aria-current]")[0].dataset.fixture === "98",
@@ -2602,11 +2859,19 @@ async function checkWorldCupSetup() {
   check(get("world-confirm-note").textContent.includes("15 matches"), "Finish round counts only the unplayed fixtures");
   find('#world-confirm [value="cancel"]')[0].click();
   check(get("world-count").textContent === "97 of 127 played", "Cancelling Finish round preserves progress");
+  await send("world-next");
+  const nextPair = [...find('[data-fixture="113"] .cup-house')].map(el => el.textContent);
+  check(nextPair.length === 2 && knockoutNames().length === 30 && knockoutNames().slice(0, 2).join() === nextPair.join() &&
+        [...find("#knockout-skills small")].slice(0, 2).every(el => el.textContent === "Match 113") && matchesNext(),
+        "Adjacent winners pair up immediately while the rest of the round continues");
+  select("knockout-sort", "rating");
   for (const [played, stage] of [[112, "Round of 16"], [120, "Quarterfinals"], [124, "Semifinals"], [126, "Final"]]) {
     await confirm("world-round");
     check(get("world-count").textContent === played + " of 127 played" && get("world-stage").textContent === stage &&
           !get("world-bracket").hidden && find(".bracket-game[aria-current]")[0].dataset.fixture === String(played + 1),
           "Finish round stops before " + stage + " and follows the next fixture");
+    check(knockoutNames().length === 128 - played && matchesNext() && get("knockout-sort").value === "rating",
+          stage + " keeps the chosen sort and only the remaining teams");
   }
   check(get("world-round").hidden && get("world-finish").hidden && get("world-next").textContent === "Simulate final",
         "The final has a single simulation control");
@@ -2689,6 +2954,76 @@ async function checkWorldCupSetup() {
   button("show-house");
   button("close-cup");
   await send("confirm-discard");
+  return mixedFile;
+}
+
+async function checkMixedWorldCupFile(file) {
+  const { action, changes, preview, accept, save } = tournamentFileControls("world");
+  const data = JSON.parse(await file.text());
+  const club = data.lineups.find(slot => slot.name === "Harbour Owls");
+  const house = "house:gryffindor";
+  const choice = id => find('#cup-file-countries input[value="' + id + '"]')[0];
+  const savedClub = () => find('#directory [data-id^="custom:"] button')[0];
+  check(data.version === 2 && data.draw === "custom" && data.results.length === 6 &&
+        club.players[0].name === "Club captain" && club.badge === "house:hufflepuff",
+        "A custom World Cup file keeps the original club lineup and badge");
+  await reloadSimulator();
+  await navigate("cups");
+  get("show-world").click();
+  await preview(file);
+  check(get("cup-file-summary").textContent.includes("Custom draw · 14 countries · 1 house · 1 club") &&
+        !find("#cup-file-countries :checked").length && choice(club.id).closest("label").textContent.includes("Save to My Teams"),
+        "A fresh session previews the mixed field with every team private by default");
+  choice(club.id).click();
+  choice(house).click();
+  await accept();
+  check(get("world-group").value === "2" && get("world-skills").textContent.includes("Club captain") &&
+        get("world-skills").textContent.includes("Gryffindor") && groupSkillsMatchStandings(),
+        "A mixed World Cup resumes with the correct group and kickoff lineups");
+  const copy = await save("Resumed mixed draw", true);
+  check(await copy.text() === await file.text(), "Re-export preserves the mixed draw and all completed recordings");
+  await navigate("teams");
+  check(savedClub().disabled && hasBadge(savedClub().querySelector("img"), "hufflepuff.svg") &&
+        find("#directory li").length === 2, "Only the chosen club and house are saved and locked");
+  await navigate("cups");
+  const broken = structuredClone(data);
+  broken.lineups[0].id = club.id;
+  broken.lineups[0].name = club.name;
+  broken.lineups[0].source = "linked";
+  await preview(new File([JSON.stringify(broken)], "duplicate.json"));
+  check(action().disabled && get("cup-file-error").textContent.includes("Group 2") &&
+        get("world-count").textContent === "6 of 27 played", "A repeated club ID identifies the bad position and keeps the open cup");
+  await preview(file);
+  changes().click();
+  await accept();
+  await navigate("teams");
+  savedClub().click();
+  get("rename-team").click();
+  typeTeamName("HARBOUR OWLS");
+  get("player-name-0").value = "Local captain";
+  get("save-lineup").click();
+  await waitFor(() => !get("lineup-editor").open, "the local club edit");
+  await navigate("exhibition");
+  get("change-home").click();
+  find('#team-options [data-id^="custom:"]')[0].click();
+  await waitFor(() => get("home").textContent === "HARBOUR OWLS", "the local club in Exhibition");
+  await navigate("cups");
+  get("show-house").click();
+  find('#cup-setup [value="mine"]')[0].click();
+  get("prepare-cup").click();
+  await waitFor(() => !get("cups-view").inert, "a shared House Cup draft");
+  get("show-world").click();
+  await preview(file);
+  choice(club.id).click();
+  choice(house).click();
+  const warning = get("cup-file-changes").textContent;
+  check(action().disabled && warning.includes("Replace HARBOUR OWLS") && warning.includes("Exhibition") &&
+        warning.includes("House Cup draft"), "Import names the local club and warns about Exhibition and shared draft changes");
+  changes().click();
+  await accept();
+  await navigate("exhibition");
+  check(get("home").textContent === "HARBOUR OWLS" && find(".roster.home .player-name")[0].textContent.includes("Club captain"),
+        "Confirmed replacement updates the matching local club and preserves its display name");
 }
 
 async function checkWorldCupFiles() {
@@ -2794,11 +3129,22 @@ async function checkWorldCupFiles() {
         find(".bracket-game[aria-current]")[0].dataset.fixture === "98" &&
         get("world-matchup").textContent.includes(snapshot.nextFixture.team1),
         "Reload and import restore the saved rules, bracket and next fixture");
+  const opening = snapshot.rounds.find(round => !round.standings);
+  const remaining = opening.fixtures.flatMap(game => game.winner ? [game.winner] : [game.team1, game.team2]);
+  check([...find("#knockout-skills .cup-house")].map(el => el.textContent).join() === remaining.join() &&
+        [...find("#knockout-skills .skill-next .cup-house")].map(el => el.textContent).join() ===
+        [snapshot.nextFixture.team1, snapshot.nextFixture.team2].join(),
+        "A mid-round import rebuilds the surviving field and next pairing from saved results");
   await navigate("teams");
   check(find("#directory li").length === 1 && saved(first.id).disabled && saved(first.id).querySelector("img").src === badge,
         "Only the selected country is added to My Teams and locked");
   await navigate("cups");
   click("world-show-groups");
+  const restoredTeam = [...find("#world-skills tr")].find(row => row.querySelector(".cup-house").textContent === first.name);
+  check(groupSkillsMatchStandings() && restoredTeam.querySelector("img").src === badge &&
+        restoredTeam.querySelector(".skill-values span").title === "Checkpoint captain" &&
+        [...restoredTeam.querySelectorAll(".skill-values b")].every((b, i) => Number(b.textContent) === first.players[i].skill),
+        "Imported group comparisons use the archived players, skills and custom badge");
   find("#world-schedule .cup-replay")[0].click();
   await waitFor(() => !get("world-viewer").hidden, "restored World Cup replay");
   check(!get("world-game-weather").hidden &&
@@ -2920,6 +3266,23 @@ async function checkWorldCupDraft(send, badge) {
 }
 
 async function checkWorldCupWorker(send) {
+  const type = "world-cup";
+  const draft = await send({ type, action: "setup", size: 16, rules: "canon", mode: "temporary" });
+  const groups = draft.groups;
+  const first = groups[0][0];
+  groups[0][0] = null;
+  const partial = await send({ type, action: "update-draw", cupId: draft.cupId, groups });
+  check(partial.groups[0][0] === null && partial.size === 16 && partial.lineups.length === 15 &&
+        partial.groups[1][0] === draft.lineups[4].id, "Empty draft positions preserve later groups");
+  groups[0][0] = groups[1][0];
+  groups[1][0] = first;
+  const edited = await send({ type, action: "update-draw", cupId: partial.cupId, groups });
+  const started = await send({ type, action: "start", cupId: edited.cupId });
+  check(started.nextFixture.team1 === draft.lineups[4].name &&
+        started.rounds[1].fixtures[0].team1 === draft.lineups[0].name,
+        "The World Cup schedule uses the edited draw");
+  await send({ type, action: "discard", cupId: started.cupId, confirmed: true });
+
   for (const size of [16, 32, 64]) {
     for (const rules of ["fifa", "canon"]) {
       const label = size + "-country " + rules + " World Cup";
@@ -3184,8 +3547,9 @@ async function run() {
   await checkWatchedCup();
   await checkFinishCup();
   await checkTournamentFiles();
-  await checkWorldCupSetup();
+  const mixedFile = await checkWorldCupSetup();
   await checkWorldCupFiles();
+  await checkMixedWorldCupFile(mixedFile);
   await checkTournamentWorker();
   results.textContent += "\nAll checks passed.";
   results.dataset.state = "passed";

@@ -127,7 +127,7 @@ function createCupView(send, edit, files, pauseWorld) {
   function renderChoices() {
     const mine = setup.elements.mode.value === "mine";
     const cards = houses.map(house => {
-      const available = mine && house.players && !house.locked;
+      const available = mine && house.players && !house.exhibitionLocked;
       const linked = available && choices.get(house.id) !== false;
       const card = houseCard(linked ? house : { id: house.id, name: house.name });
       if (available) {
@@ -142,7 +142,7 @@ function createCupView(send, edit, files, pauseWorld) {
           renderChoices();
           setup.querySelector('[value="' + house.id + '"]').focus({ preventScroll: true });
         });
-        label.append(check, "Use saved lineup");
+        label.append(check, house.cupLocked ? "Use saved lineup · World Cup locked" : "Use saved lineup");
         card.append(label);
       } else {
         const locked = mine && house.players && house.locked;
@@ -165,7 +165,7 @@ function createCupView(send, edit, files, pauseWorld) {
     if (slot.source === "missing") {
       card.append(element("p", "house-missing", "The saved team was removed or renamed. Choose a replacement."));
       for (const source of ["private", "linked"]) {
-        if (source === "linked" && (!house.players || house.locked)) continue;
+        if (source === "linked" && (!house.players || house.exhibitionLocked)) continue;
         const button = element("button", "", source === "linked" ? "Use saved lineup" : "Generate lineup");
         button.onclick = () => {
           focusHouse = slot.id;
@@ -182,7 +182,7 @@ function createCupView(send, edit, files, pauseWorld) {
         focusHouse = slot.id;
         edit(slot, draft.mode, fields => request("edit", fields));
       };
-      const source = button.disabled ? "In match · Locked" : linked ? "My Teams" : "Cup only";
+      const source = linked && house.cupLocked ? "World Cup · Locked" : button.disabled ? "In match · Locked" : linked ? "My Teams" : "Cup only";
       card.append(element("span", "house-source", source), playerList(slot));
       actions.append(button);
     }
@@ -193,7 +193,7 @@ function createCupView(send, edit, files, pauseWorld) {
   function setTeams(catalogue, releasedId) {
     houses = catalogue.filter(entry => entry.kind === "house");
     if (releasedId) choices.delete(releasedId);
-    for (const house of houses) house.cupLinked = false;
+    for (const house of houses) house.houseLinked = false;
     if (cup) return;
     if (!draft) return renderChoices();
     for (const slot of draft.lineups) {
@@ -202,7 +202,7 @@ function createCupView(send, edit, files, pauseWorld) {
       if (releasedId === slot.id || !house.players) {
         Object.assign(slot, { source: "missing", players: null, badge: null });
       } else {
-        house.cupLinked = true;
+        house.houseLinked = true;
         Object.assign(slot, { players: house.players, badge: house.badge });
       }
     }
@@ -211,8 +211,8 @@ function createCupView(send, edit, files, pauseWorld) {
       : "Edits to saved houses also update My Teams. You can save a new house from its lineup editor.";
     get("cup-lineups").replaceChildren(...draft.lineups.map(reviewCard));
     const missing = draft.lineups.some(slot => slot.source === "missing");
-    const linked = houses.filter(h => h.cupLinked);
-    const locked = linked.some(h => h.locked);
+    const linked = houses.filter(h => h.houseLinked);
+    const locked = linked.some(h => h.exhibitionLocked);
     start.disabled = missing || locked;
     get("kickoff-note").textContent = missing ? "Fill every house slot before starting."
       : locked ? "Finish the exhibition before starting with a linked house in play."
@@ -302,7 +302,7 @@ function createCupView(send, edit, files, pauseWorld) {
       setup.hidden = true;
       get("cup-squads").open = false;
       updateTools();
-      for (const house of houses) house.cupLinked = false;
+      for (const house of houses) house.houseLinked = false;
       review.hidden = get("cup-format").hidden = true;
       dashboard.hidden = stage.hidden = false;
       get("cup-lineups").replaceChildren();

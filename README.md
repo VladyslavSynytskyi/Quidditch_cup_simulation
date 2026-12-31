@@ -22,7 +22,7 @@ needs a modern browser and an internet connection. No installation required.
 
 - **[Teams](docs/manual.md#create-and-edit-teams)** — Name your players, adjust their skills and choose a badge. Try [DenSKo.json](DenSKo.json) with **Import**.
 - **[House Cup](docs/manual.md#play-a-house-cup)** — Pick your lineups and play all six fixtures between the four houses.
-- **[World Cup](docs/manual.md#draw-a-world-cup)** — Draw 16, 32 or 64 countries and follow the group stage and knockouts under Standard or Canon rules.
+- **[World Cup](docs/manual.md#draw-a-world-cup)** — Draw 16, 32 or 64 teams or [build your own groups](docs/manual.md#customise-the-draw) with countries, houses and saved clubs. Compare lineups through the final.
 
 **Export before reloading or closing the tab.** Use **Teams → Export** for rosters
 or **Export tournament** between games to [resume a cup](docs/manual.md#save-or-resume-a-tournament) later.

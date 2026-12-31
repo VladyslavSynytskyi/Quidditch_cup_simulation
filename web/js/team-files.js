@@ -155,7 +155,7 @@ function createTeamFiles(send) {
         note.textContent += " Already saved — " + names + more + ".";
       }
       if (active) note.textContent += " Replacing a participant also updates Exhibition.";
-      const linked = conflicts.filter(team => team.existing.cupLinked);
+      const linked = conflicts.filter(team => isCupLinked(team.existing));
       for (const name of new Set(linked.map(team => cupName(team.existing)))) {
         note.textContent += " Replacing a linked team also updates the " + name + ".";
       }
@@ -295,8 +295,7 @@ function createTeamFiles(send) {
     pendingImport = collectionOnly && conflict.value === "keep" ? selected.filter(t => !t.existing?.players) : selected;
     if (!pendingImport.length) return showError("All these teams are already saved. Choose Replace existing to update them.");
     // Both cups freeze the artwork of linked teams at kickoff.
-    const rosters = pendingImport.map(({ name, players, badge, existing }) =>
-      ({ name, players, badge: existing && existing.kind !== "custom" ? badge : undefined }));
+    const rosters = pendingImport.map(({ name, players, badge }) => ({ name, players, badge }));
     send({ type: "import-teams", teams: rosters, side, collectionOnly });
   });
 

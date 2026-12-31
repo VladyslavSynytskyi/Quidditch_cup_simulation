@@ -104,6 +104,32 @@ def draw_world_cup(num_teams):
     return names
 
 
+def draw_replacements(size, count, retained, excluded=()):
+    """Draw unused countries for part of a World Cup without moving manual picks."""
+    countries, populations = load_countries_by_continent(COUNTRY_DATA)
+    remaining = get_team_allocation(size)
+    blocked = set(retained).union(excluded)
+    regions = []
+    for region, target in remaining.items():
+        # A manual draw can already exceed a region's allocation. Sample
+        # from the other regions' unfilled places without enforcing a quota.
+        places = target - sum(name in retained for name in countries[region])
+        available = [(name, weight) for name, weight in zip(countries[region], populations[region])
+                     if name not in blocked]
+        countries[region] = [name for name, _ in available]
+        populations[region] = [weight for _, weight in available]
+        regions.extend([region] * min(places, len(available)))
+    if len(regions) < count:
+        raise ValueError("Not enough unused countries for this draw.")
+    picks = []
+    for region in random.sample(regions, count):
+        names, weights = countries[region], populations[region]
+        index = random.choices(range(len(names)), weights=weights, k=1)[0]
+        picks.append(names.pop(index))
+        weights.pop(index)
+    return picks
+
+
 def ranked_names(table):
     """Keep draw order for teams tied on every ranking criterion."""
     def key(name):

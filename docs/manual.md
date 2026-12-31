@@ -305,19 +305,61 @@ Reloading the browser clears the session.
    Countries are selected by continent with population weighting.
    Every country starts with a fresh lineup. Use the group filter to
    focus on four teams at a time.
-4. Expand a country to see its players and select **Edit lineup** to
-   change names, skills or its badge. In **Use My Teams** mode, choose
-   **Use saved lineup** to link an existing team, or **Save to My Teams**
-   in the editor to share a new one. Linked edits apply everywhere.
-   **Redraw groups** replaces the draw and cup-only edits. Saved changes stay.
-5. **Start cup** fixes the lineups and locks each linked country until the
-   cup finishes or you abandon it.
+4. Select **⇄** beside a team. Search by name or country code. Choose a
+   team already in the draw to swap positions, keeping both lineups and
+   badges. **Random team** picks an unused team from the current results.
+5. In **Temporary teams**, pick any country or house with fresh players
+   and its standard badge. In **Use My Teams**, you can also pick any saved
+   team, including custom clubs. A saved team appears once, under **My Teams**.
+   Selecting it links its players and badge.
+6. Expand a team and select **Edit lineup** to change names, skills or its
+   badge. In **Use My Teams**, choose **Use saved lineup** to link a drawn
+   country or **Save to My Teams** to share a new lineup. Edits to linked
+   teams also update Exhibition and any other cup draft using them.
+7. Fill every position and select **Start cup**. This fixes the lineups
+   and locks linked teams. A saved house can play in both cups at once.
+   You can edit it again once both cups finish or you abandon them.
+
+### Customise the draw
+
+To build a cup from scratch, select **Clear all groups**, then **Choose team**
+in any empty position. Picking a team already in the draw lets you move it
+with its lineup and badge. Its old position becomes empty.
+To build a single group, find it with the group filter and select
+**Clear group**. You can fill just those four positions by hand.
+A team name can appear only once across the whole cup.
+
+| Control | Effect |
+| --- | --- |
+| **Clear group** | Empty only the four positions in that group. |
+| **Randomise** | Replace the entire group with four countries outside the current draw. |
+| **Fill empty slots** | Fill gaps across all groups, including hidden ones. Keep every occupied position and lineup. |
+| **Clear all groups** | Empty every group and reset the group filter. |
+| **Redraw all** | Generate a new draw and fresh lineups under the same settings. |
+
+**Randomise**, **Fill empty slots** and **Redraw all** draw countries with
+fresh lineups. In **Use My Teams**, you can link saved lineups afterwards.
+Clearing or replacing a team discards its
+cup-only edits and leaves **My Teams** unchanged.
 
 ### Play the group stage
 
 The banner shows the next match. Use the group menu or arrows to browse
 standings and all six fixtures in each group. Browsing keeps the playing
 order unchanged. **Go to Group** returns to the current group.
+
+Below the fixtures, **Team comparison** shows the four teams in standings
+order. Read across each team to compare its three Chasers, two Beaters,
+Keeper and Seeker. Each skill ranges from 1 to 10. The rating adds the
+six other skills to four times the Seeker's skill, for a total of 10–100.
+The comparison uses the lineups from kickoff, even when you reopen a cup.
+
+<details>
+<summary>See a group with two countries, a house and a custom club</summary>
+
+![Brazil and Japan lead Group 1 after two games. The comparison below the fixtures shows skills and ratings for Brazil, Japan, Harbour Owls and Ravenclaw.](screenshots/custom-cup.png)
+
+</details>
 
 | Control | Where play stops |
 | --- | --- |
@@ -340,7 +382,7 @@ or importing a cup, the comparison covers just that group's last fixture.
 Gold **Provisional** rows above the dashed line show who would advance.
 After six games, green **Qualified** rows confirm the top two under Standard
 or the group winner under Canon. Once all groups finish, select
-**Qualified →** to find that country in the opening knockout round.
+**Qualified →** to find that team in the opening knockout round.
 
 ### Follow the knockouts
 
@@ -355,6 +397,17 @@ trace winners across up to three rounds. On a phone, choose one round at
 a time. Use the arrows to page through larger rounds. Browsing leaves the
 next fixture unchanged. After a simulation the bracket returns to the
 next scheduled match.
+
+Below the bracket, compare the skills and ratings of **all remaining
+teams** across every page. **Bracket order** pairs opponents and highlights
+the next match in gold. A winner waiting for an opponent shows which
+match will decide their pairing. Once both winners are known, they appear
+together under their new match number.
+
+Use **Sort by** to switch to **Highest rating** or **Name (A–Z)**. The
+highlight follows the next two opponents in either order. Sorting only
+changes the comparison. The group tables and bracket keep their order.
+After the final, only the champion's lineup remains in the comparison.
 
 **Simulate next** plays one game. **Finish round** plays the remaining
 games in that round after confirmation, then stops before the next round.
@@ -415,10 +468,18 @@ from World Cup setup or the cup overview.
 to the cup, even when My Teams has a team with the same name. You can save
 teams originally created as temporary, including from a completed cup.
 
-The World Cup preview lists countries by group, in standings order.
-Search for a country to narrow the list. **Select shown** and **Clear shown**
-affect only the visible countries. Clear the search to review all selections
-or use **Select all** to choose every available country.
+The World Cup preview lists teams by group, in standings order. For a
+custom draw, it also counts the countries, houses and clubs. You can
+still open automatic draws saved with Version 2.0.
+
+The simulator matches clubs by name across sessions. For example, if
+the file contains **Harbour Owls** and you have **HARBOUR OWLS**, the
+preview shows which saved club you can link or replace. Replacing it
+keeps your local spelling. The cup keeps the name from the file.
+
+Search for a team to narrow the list. **Select shown** and **Clear shown**
+affect only the visible teams. Clear the search to review all selections
+or use **Select all** to choose every available team.
 
 | What the preview shows | What happens if you check the box |
 | --- | --- |
@@ -430,7 +491,8 @@ or use **Select all** to choose every available country.
 An unfinished cup locks checked teams until it ends, is abandoned or
 is replaced. A completed cup adds no locks. Its recordings keep the
 original lineups even if you later edit a saved team. The preview asks
-for confirmation if a change will update Exhibition and clear its report.
+for confirmation if a change will update Exhibition and clear its report,
+or if a shared lineup in another cup's draft will change or become locked.
 
 Import the same file again to restart from that point. A file saved after
 three games resumes at match four. Past games replay exactly, and future
@@ -449,9 +511,14 @@ games use fresh randomness. Tournament files are limited to 64 MB.
   the first or last available option. **Up Arrow** from the first row
   returns to search. **Tab** leaves the results in one step, so you can
   reach **Use default** and **Upload image** in the badge picker.
+- In the World Cup draw, focus **⇄** or **Choose team** and press **Enter**
+  to open the picker. If you choose a team already in the draw, the
+  confirmation opens on **Go back**. Press **Tab** then **Enter** to
+  confirm the move or swap, or **Escape** to keep the draw. Focus returns
+  to the position you were editing.
 - In a World Cup import, **Down Arrow** from the search box focuses the
-  first available country in the filtered list. To bypass the checkboxes,
-  **Tab** to **Skip country list** and press **Enter**. This keeps your
+  first available team in the filtered list. To bypass the checkboxes,
+  **Tab** to **Skip team list** and press **Enter**. This keeps your
   selections and moves to the confirmation or import button.
 - When browsing groups, reaching the first or last group with an arrow
   button moves focus to the group menu. At the ends of a knockout round,

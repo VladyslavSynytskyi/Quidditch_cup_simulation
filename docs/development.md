@@ -108,6 +108,10 @@ and look for **All checks passed**.
   ends of the group and knockout lists. The file controls also save and
   reload a 64-country Canon cup during knockouts, reopen the completed
   results and replay the archived final.
+  Custom draw checks cover keyboard swaps, long club names on phones,
+  clearing and filling groups, and lineup locks shared by both cups.
+  They compare ratings and opponent order through the final and reload
+  a mixed draw to check private imports, club name conflicts and re-export.
 
 The integration page also replays the same six highlights at all five
 speeds with **Follow device** and **Always reduce motion**. It checks each

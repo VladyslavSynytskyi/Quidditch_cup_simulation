@@ -110,17 +110,17 @@ class HouseCupSession:
         data = request.get("snapshot")
         candidate = restore(data, self.fixture.checked_badge)
         lineups = data["lineups"]
-        options = link_options(self.fixture, lineups)
+        options, local = link_options(self.fixture, lineups)
         if request["action"] == "preview":
             return {"preview": {**progress(candidate), "mode": data["mode"],
-                                "lineups": lineups, "linkOptions": options}}
+                                "lineups": lineups, "linkOptions": options, "localIds": local}}
         active_id = self.cup_id if self.lineups.mode is not None else None
         links, changes = apply_links(self.fixture, request, options, active_id)
         self.cup_id += 1
         self.cup = candidate
         self.frozen = lineups
         # Importing final results can save teams but must never lock them.
-        self.lineups.restore(data["mode"], links if candidate.next_fixture else ())
+        self.lineups.restore(data["mode"], links.values() if candidate.next_fixture else ())
         return {**self._summary(), "mode": self.lineups.mode, "lineups": lineups,
                 "selectedIds": sorted(links), **changes}
 

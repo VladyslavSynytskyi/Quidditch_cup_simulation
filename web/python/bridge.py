@@ -6,6 +6,7 @@ import re
 import unicodedata
 from dataclasses import asdict
 from itertools import count
+from weakref import WeakSet
 
 from engine.catalogue import TeamIdentity, load_catalogue
 from engine.simulation import simulate_match_detailed
@@ -19,6 +20,12 @@ def random_roster(name):
         if ROLE_LIMITS[player.role] == 1:
             player.name = player.role
     return team
+
+
+def checked_team_name(name):
+    if not isinstance(name, str) or not 1 <= len(name.strip()) <= 60 or not name.strip().isprintable():
+        raise ValueError("Enter a team name of up to 60 characters.")
+    return name.strip()
 
 
 def checked_roster(name, players):
@@ -49,11 +56,18 @@ class MatchSetup:
         self.rosters = {}
         self.locked = False
         self.badges = {}
-        self.cup_links = set()
-        self.cup_locks = set()
+        self._cups = WeakSet()
         countries = [entry.id for entry in self.catalogue.values() if entry.kind == "country"]
         self.ids = random.sample(countries, 2)
         self.teams = tuple(random_roster(self.catalogue[key].name) for key in self.ids)
+
+    @property
+    def cup_links(self):
+        return set().union(*(cup.links for cup in self._cups))
+
+    @property
+    def cup_locks(self):
+        return set().union(*(cup.locks for cup in self._cups))
 
     def setup_json(self):
         return json.dumps({
@@ -92,12 +106,11 @@ class MatchSetup:
         return unicodedata.normalize("NFC", name.strip()).lower()
 
     def _resolve(self, name, known, custom_id=None):
-        if not isinstance(name, str) or not 1 <= len(name.strip()) <= 60 or not name.strip().isprintable():
-            raise ValueError("Enter a team name of up to 60 characters.")
+        name = checked_team_name(name)
         key = self._name_key(name)
         if key not in known:
             # Deleting a club must never cause a later creation to reuse a live ID.
-            known[key] = TeamIdentity(custom_id or f"custom:{next(self._custom_ids)}", name.strip(), "custom")
+            known[key] = TeamIdentity(custom_id or f"custom:{next(self._custom_ids)}", name, "custom")
         return known[key]
 
     def _check_unlocked(self, key):
@@ -132,7 +145,8 @@ class MatchSetup:
         del self.rosters[key]
         self.badges.pop(key, None)
         # A later team with the same name must be explicitly linked again.
-        self.cup_links.discard(key)
+        for cup in self._cups:
+            cup.links.discard(key)
         if self.catalogue[key].kind == "custom":
             del self.catalogue[key]
 
@@ -184,8 +198,7 @@ class MatchSetup:
                 raise ValueError("Duplicate team name.")
             entries[entry.id] = entry
             rosters[entry.id] = checked_roster(entry.name, item.get("players"))
-            if entry.kind in ("house", "country"):
-                badges[entry.id] = self.checked_badge(item.get("badge"))
+            badges[entry.id] = self.checked_badge(item.get("badge"))
 
         ids = self.ids.copy() if collection else list(entries)[:2]
         if len(ids) == 1:
@@ -241,8 +254,7 @@ class MatchSetup:
             raise ValueError("Keep each position in its original slot.")
         released = key if entry.id != key else None
         if save or key in self.rosters:
-            if entry.kind in ("house", "country"):
-                self.badges[entry.id] = self.checked_badge(data.get("badge"))
+            self.badges[entry.id] = self.checked_badge(data.get("badge"))
             if released:
                 self._release(key)
             self.catalogue[entry.id] = entry

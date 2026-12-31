@@ -24,6 +24,105 @@ class WorldCupFileTests(unittest.TestCase):
         self.target = WorldCupSession(self.fixture)
         random.seed(1)
 
+    def mixed_draw(self, rules="canon"):
+        draft = command(self.source, "setup", mode="mine", rules=rules, size=16)
+        clubs = [dict(draft["lineups"][0], name="Owls", badge="house:hufflepuff"),
+                 dict(draft["lineups"][1], name="Café", badge="country:DNK")]
+        self.source.fixture.import_teams_json(json.dumps({"collectionOnly": True, "teams": clubs}))
+        groups = draft["groups"]
+        groups[0][:3] = ["custom:1", "house:gryffindor", "custom:2"]
+        updated = command(self.source, "update-draw", groups=groups, linkedIds=["custom:1", "custom:2"],
+                          cupId=draft["cupId"])
+        command(self.source, "start", cupId=updated["cupId"])
+        command(self.source, "simulate-next", cupId=updated["cupId"], fixtureNumber=1)
+        return export(self.source)
+
+    def test_club_links_resolve_by_name_across_sessions_and_keep_the_original_file_ids(self):
+        data = self.mixed_draw()
+        club = data["lineups"][0]
+        self.fixture.import_teams_json(json.dumps({"collectionOnly": True, "teams": [dict(club, name="Falcons")]}))
+        preview = command(self.target, "preview", snapshot=data)["preview"]
+        self.assertEqual(preview["linkOptions"]["custom:1"], "save")
+        self.assertIsNone(preview["localIds"]["custom:1"])
+        restored = command(self.target, "restore", snapshot=data, links={"custom:1": "save"})
+        self.assertEqual(restored["selectedIds"], ["custom:1"])
+        self.assertEqual(restored["lockedIds"], ["custom:2"])
+        self.assertEqual(self.fixture.catalogue["custom:1"].name, "Falcons")
+        self.assertEqual(self.fixture.catalogue["custom:2"].name, "Owls")
+        self.assertEqual(self.fixture.badges["custom:2"], club["badge"])
+        self.assertEqual(export(self.target), data)
+        self.assertEqual(command(self.target, "preview", snapshot=data)["preview"]["linkOptions"]["custom:1"], "link")
+
+    def test_swapped_local_ids_link_and_replace_only_the_selected_names(self):
+        data = self.mixed_draw()
+        owls, house, cafe = data["lineups"][:3]
+        self.fixture.import_teams_json(json.dumps({"collectionOnly": True, "teams": [
+            dict(cafe, name="CAFE\u0301", badge=None), dict(owls, name="OWLS"), house]}))
+        shared = HouseCupSession(self.fixture)
+        cid = command(shared, "setup", mode="mine", linkedIds=[house["id"]])["cupId"]
+        command(shared, "start", cupId=cid)
+        preview = command(self.target, "preview", snapshot=data)["preview"]
+        choices = {owls["id"]: "link", cafe["id"]: "replace", house["id"]: "link"}
+        self.assertEqual(preview["localIds"][cafe["id"]], "custom:1")
+        self.assertEqual(preview["localIds"][owls["id"]], "custom:2")
+        self.assertEqual({key: preview["linkOptions"][key] for key in choices}, choices)
+        self.fixture.select_json(json.dumps(["custom:1", "custom:2"]))
+        self.fixture.locked = True
+        with self.assertRaises(ValueError):
+            command(self.target, "restore", snapshot=data, links=choices)
+        self.assertIsNone(self.fixture.badges["custom:1"])
+        self.fixture.locked = False
+        resumed = command(self.target, "restore", snapshot=data, links=choices)
+        self.assertEqual(resumed["teams"][0]["name"], "CAFE\u0301")
+        self.assertEqual(self.fixture.badges["custom:1"], cafe["badge"])
+        self.assertEqual(self.fixture.badges["custom:2"], owls["badge"])
+        self.assertEqual(export(self.target), data)
+        command(self.target, "discard", cupId=resumed["cupId"], confirmed=True)
+        self.assertEqual(self.fixture.cup_locks, {house["id"]})
+
+    def test_mixed_draw_resume_through_knockouts_and_final_keeps_clubs_private(self):
+        for rules in ("canon", "fifa"):
+            data = self.mixed_draw(rules)
+            for action in ("simulate-groups", "simulate-next", "finish-cup"):
+                with self.subTest(rules=rules, action=action):
+                    restored = command(self.target, "restore", snapshot=data)
+                    self.assertFalse(restored["lockedIds"])
+                    self.assertEqual(export(self.target), data)
+                    args = dict(confirmed=True, fixtureNumber=data["played"] + 1)
+                    state = random.getstate()
+                    command(self.source, action, cupId=self.source.cup_id, **args)
+                    random.setstate(state)
+                    command(self.target, action, cupId=restored["cupId"], **args)
+                    data = export(self.source)
+                    self.assertEqual(export(self.target), data)
+                    command(self.target, "discard", cupId=restored["cupId"], confirmed=True)
+            self.assertNotIn("custom:1", self.fixture.catalogue)
+            archive = command(self.target, "restore", snapshot=data)
+            self.assertEqual(archive["champion"], data["champion"])
+            self.assertEqual(export(self.target), data)
+            for session in (self.source, self.target):
+                command(session, "discard", cupId=session.cup_id)
+
+    def test_invalid_mixed_draw_cannot_replace_the_open_cup_or_save_any_clubs(self):
+        data = self.mixed_draw()
+        cid = command(self.target, "start", size=16, rules="fifa")["cupId"]
+        before = export(self.target)
+        collection = self.fixture.setup_json()
+        for field, value in [("id", "custom:2"), ("id", "custom:01"), ("id", ["custom:1"]),
+                             ("name", "CAFE\u0301"), ("name", "gRyFfiNDOr"), ("name", "DENMARK"),
+                             ("name", " Owls "), ("name", "X" * 61), ("name", None),
+                             ("source", "private"), ("badge", "custom:1")]:
+            with self.subTest(field=field, value=value):
+                bad = copy.deepcopy(data)
+                bad["lineups"][0][field] = value
+                for action in ("preview", "restore"):
+                    request = dict(action=action, snapshot=bad, confirmed=True, cupId=cid, links={"custom:2": "save"})
+                    response = self.target.command_json(json.dumps(request), report_file_errors=True)
+                    self.assertIn("fileError", json.loads(response))
+        self.assertEqual(export(self.target), before)
+        self.assertEqual(self.fixture.setup_json(), collection)
+        self.assertFalse(self.fixture.cup_locks)
+
     def test_all_formats_resume_the_same_draw_and_finish_like_uninterrupted_play(self):
         for size in (16, 32, 64):
             for rules in ("canon", "fifa"):
@@ -59,6 +158,31 @@ class WorldCupFileTests(unittest.TestCase):
                     self.assertEqual(export(self.target), archive)
                     for session in (source, self.target):
                         command(session, "discard", cupId=session.cup_id)
+
+    def test_edited_draw_ignores_only_the_automatic_quota_and_resumes_in_order(self):
+        draft = command(self.source, "setup", mode="temporary", size=16, rules="canon")
+        europe = [entry.id for entry in self.fixture.catalogue.values() if entry.continent == "Europe"][:16]
+        groups = [europe[i:i + 4] for i in range(0, 16, 4)]
+        changed = command(self.source, "update-draw", cupId=draft["cupId"], groups=groups)
+        key = changed["cupId"]
+        command(self.source, "start", cupId=key)
+        before = command(self.source, "simulate-next", cupId=key, fixtureNumber=1)
+        data = export(self.source)
+        self.assertEqual((data["version"], data["draw"]), (2, "custom"))
+        self.assertEqual([slot["id"] for slot in data["lineups"]], europe)
+        automatic = dict(data, version=1)
+        del automatic["draw"]
+        with self.assertRaisesRegex(ValueError, "continent allocation"):
+            command(self.target, "restore", snapshot=automatic)
+        for invalid in [dict(data, draw="unknown"), dict(data, version=3),
+                        dict(data, lineups=[data["lineups"][1], *data["lineups"][1:]]),
+                        dict(data, played=0)]:
+            with self.assertRaises(ValueError):
+                command(self.target, "restore", snapshot=invalid)
+        restored = command(self.target, "restore", snapshot=data)
+        self.assertEqual(restored["nextFixture"], before["nextFixture"])
+        self.assertEqual(restored["rounds"], before["rounds"])
+        self.assertEqual(export(self.target), data)
 
     def test_canon_expiry_and_tied_semifinal_keep_their_recordings(self):
         for seed in (1, 49):

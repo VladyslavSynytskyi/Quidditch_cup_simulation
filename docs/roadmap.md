@@ -11,6 +11,35 @@ The `archive/browser-gui` tag preserves the [61 development commits](https://git
 that became Version 2.0.0 on `main`. See the [development guide](development.md)
 for local setup, tests and deployment.
 
+## [Version 2.1.0 · Custom World Cups](releases/v2.1.0.md)
+
+The [World Cup draw](manual.md#customise-the-draw) starts with countries
+and lets players change group positions before kickoff. Each team name
+can appear only once across the whole cup.
+
+1. [x] Give each group four editable positions. Preserve retained lineups,
+   reject incomplete draws at kickoff and support saving edited country draws.
+2. [x] Reuse the Exhibition picker to replace a team or confirm a swap with
+   a team already in another position.
+3. [x] Clear or randomise one group, clear the whole draw, fill only empty
+   positions and keep the existing full redraw.
+4. [x] Allow countries and houses in both modes. Include all saved teams
+   and custom clubs in **Use My Teams**. Keep **Temporary teams** isolated.
+   Coordinate saved lineup edits and locks across Exhibition and both cups.
+5. [x] Show each group's seven player skills and team ratings below the
+   fixtures in standings order.
+6. [x] Show surviving teams in bracket order, paired by fixture. Highlight
+   the next match and offer rating and alphabetical sorting.
+7. [x] Extend custom draw files to cover houses and clubs. Check imports,
+   saved-team conflicts and resuming old and new cups.
+8. [x] Verify keyboard and mobile layouts, run regression and browser
+   tests, and update the player manual and release notes.
+
+Local verification on Windows passed all 126 Python tests. Chrome, Edge
+and Firefox each passed 759 integration checks and 25 playback checks
+and loaded all 242 badges from the same ZIP. The import checks also
+covered 16 checkpoints generated from the `v2.0.0` and `v2.0.2` tags.
+
 ## [Version 2.0.2](releases/v2.0.2.md)
 
 - [x] Document [third-party credits](legal.md) and display the fan project notice in both interfaces.

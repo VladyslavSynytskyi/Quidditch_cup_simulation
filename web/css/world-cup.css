@@ -48,6 +48,9 @@
 }
 #world-view > :where(.content) button:hover:enabled { background: var(--soft-hover); }
 #world-view button:disabled { cursor: default; }
+#world-review button:disabled { opacity: .58; }
+#world-view #fill-world:enabled { color: white; background: var(--action); }
+#world-view #fill-world:enabled:hover { background: var(--action-hover); }
 #world-view .world-primary, #world-confirm-action {
   color: white;
   background: var(--action);
@@ -57,11 +60,12 @@
 }
 #world-view .world-primary:hover:enabled, #world-confirm-action:enabled:hover { background: var(--action-hover); }
 .world-primary span { margin-left: .4rem; }
+#world-confirm, #world-last { overflow-wrap: anywhere; }
 #world-confirm .editor-footer { padding: .9rem 0 0; background: transparent; }
 #world-confirm button[value=cancel] { background: transparent; }
 #world-view .section-title, .world-actions, .world-filter { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem; }
 .world-filter { justify-content: space-between; margin-bottom: 1rem; }
-#world-filter, #world-group {
+#world-filter, #world-group, #knockout-sort {
   color: var(--ink);
   background: #fffef9;
   border: 1px solid #bec9bb;
@@ -84,16 +88,60 @@
   padding: .65rem .95rem;
 }
 .world-group .card-heading h3 { font-size: 1.23rem; }
-.world-group .card-heading span { font-size: .78rem; color: #f2d89e; }
+.world-group .card-heading span { margin-right: 3.2rem; font-size: .78rem; color: #f2d89e; }
+.world-slot { position: relative; }
+.world-country summary, #world-view .world-empty { min-height: 4.125rem; }
+.world-group-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: .4rem;
+  padding: .6rem;
+  background: #f8f8f1;
+  border-top: 1px solid var(--rule);
+}
+#world-view .world-group-actions button { padding: .55rem .65rem; font-size: .83rem; }
+#world-view .world-clear-group { background: transparent; color: var(--muted); }
+#world-view .world-empty {
+  display: flex;
+  align-items: center;
+  gap: .7rem;
+  width: 100%;
+  padding: .75rem;
+  background: transparent;
+  text-align: left;
+  scroll-margin-top: 7rem;
+}
+.world-empty::before {
+  content: "+";
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border: 1px dashed #85a298;
+  border-radius: 50%;
+  font: 1.2rem/1 system-ui, sans-serif;
+}
+#match .world-empty:focus-visible { outline-offset: -3px; }
+#world-view .world-change {
+  position: absolute;
+  top: .85rem;
+  right: .55rem;
+  width: 2.4rem;
+  height: 2.4rem;
+  padding: 0;
+  font: 1.3rem/1 system-ui, sans-serif;
+  scroll-margin-top: 7rem;
+}
+#world-view .world-country:not([open]) + .world-change { top: 50%; transform: translateY(-50%); }
 .world-country { --team: #23755e; }
-.world-country + .world-country, .world-result { border-top: 1px solid var(--rule); }
+.world-slot + .world-slot, .world-result { border-top: 1px solid var(--rule); }
 .world-country summary {
   display: flex;
   align-items: center;
   list-style: none;
-  gap: .62rem;
+  gap: .5rem;
   cursor: pointer;
-  padding: .8rem .85rem;
+  padding: .8rem 3.65rem .8rem .75rem;
   font-size: .92rem;
   line-height: 1.35;
   scroll-margin-top: 7rem;
@@ -188,10 +236,79 @@
 #world-schedule [aria-current] { background: #fbf0ce; box-shadow: inset 4px 0 #d9aa53; }
 #world-schedule [aria-current] strong { color: #815115; }
 
+.world-comparison { margin-top: 1.15rem; }
+.world-comparison .card-heading { padding: .75rem 1.05rem; flex-wrap: wrap; gap: .25rem .75rem; }
+.world-comparison .card-heading > div { flex: 1; display: flex; justify-content: space-between; align-items: center; }
+.world-comparison .card-heading:has(#knockout-sort-label:not([hidden])) > div { display: block; }
+#world-skills-note, #knockout-sort-label { font-size: .85rem; color: var(--muted); }
+#knockout-sort-label { display: flex; align-items: center; gap: .6rem; }
+#knockout-sort { font-weight: 600; }
+.world-skills { width: 100%; border-collapse: collapse; table-layout: fixed; text-align: center; }
+.world-skills th { font-weight: 600; }
+.world-skills thead { background: #f8f8f1; font-size: .8rem; color: var(--muted); }
+.world-skills thead th { padding-block: .5rem; }
+.world-skills thead th:nth-child(2) { width: 27%; }
+.world-skills thead th:nth-child(3) { width: 18%; }
+.world-skills thead th:nth-child(n+4) { width: 10%; }
+.world-skills th:first-child { padding-left: 1.05rem; text-align: left; }
+.world-skills tbody tr { border-top: 1px solid #ebeae1; }
+.world-skills tbody th { overflow-wrap: anywhere; padding-block: .65rem; font-size: .95rem; }
+.world-skills td { padding: .65rem .4rem; border-left: 1px solid #ebeae1; }
+.skill-label { display: none; }
+.skill-values { display: flex; justify-content: space-around; }
+.skill-values > span { flex: 1; }
+.skill-values b { font-weight: 600; }
+.skill-values .meter {
+  --team: #38846b;
+  display: block;
+  width: 78%;
+  max-width: 4.5rem;
+  height: .3rem;
+  margin: .25rem auto 0;
+  mask: none;
+}
+.world-skills td:nth-child(5) .meter { --team: #bc8027; }
+.skill-rating { background: #edf5ef; color: #145748; font-size: 1.2rem; font-weight: 700; }
+#knockout-skills small { display: block; margin-left: calc(25px + .55rem); color: var(--muted); font-size: .78rem; }
+#knockout-skills .skill-pair { border-top: 2px solid #c5d2c8; }
+#knockout-skills .skill-next { background: #fbf0ce; }
+#knockout-skills .skill-next th { box-shadow: inset 4px 0 #d9aa53; }
+#knockout-skills .skill-next small { color: #815115; }
+
 @media (max-width: 1000px) {
   .world-columns { grid-template-columns: 1fr; }
 }
 @media (max-width: 780px) {
+  .world-comparison .card-heading { display: block; padding: .75rem; }
+  .world-comparison h3 { font-size: 1.2rem; }
+  .world-comparison .card-heading > div { display: block; }
+  #world-skills-note { font-size: .78rem; }
+  #knockout-sort-label { margin-top: .55rem; }
+  #knockout-sort { flex: 1; }
+  #knockout-skills small { margin-left: 0; }
+  #knockout-skills .skill-next { box-shadow: inset 4px 0 #d9aa53; }
+  #knockout-skills .skill-next th { box-shadow: none; }
+  .world-skills thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .world-skills tbody tr {
+    display: grid;
+    grid-template-columns: 3fr 2fr 1.4fr 1.4fr;
+    gap: .55rem 0;
+    padding: .75rem .45rem;
+  }
+  .world-skills tbody th:first-child { grid-column: 1 / 3; padding: 0 .25rem; align-self: center; }
+  .world-skills td { padding: 0; font-size: .9rem; }
+  .world-skills td:nth-child(2) { border: 0; }
+  .world-skills .skill-rating {
+    grid-area: 1 / 3 / 2 / 5;
+    justify-self: end;
+    align-self: center;
+    padding: .1rem .5rem;
+    font-size: 1.05rem;
+    border: 0;
+    border-radius: .4rem;
+  }
+  .skill-rating::before { content: "Rating "; font-weight: 500; font-size: .78rem; }
+  .skill-label { display: block; font-size: .72rem; color: var(--muted); }
   #world-setup legend, #world-tools-title { font-size: 1.35rem; }
   #world-setup label { padding: .75rem; font-size: .86rem; gap: .6rem; }
   .world-sizes { gap: .5rem; }
@@ -199,6 +316,11 @@
   #world-view .world-filter { gap: .8rem; }
   #world-filter { width: 100%; }
   #world-view .section-title { margin-bottom: .75rem; }
+  #world-review .section-title .world-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+  }
   #world-matchup { gap: .55rem; }
   #world-matchup .cup-house, #world-matchup .cup-house:first-child:not(:only-child) { flex-direction: column; text-align: center; width: 41%; }
   #world-matchup .cup-house:only-child { width: 100%; }
@@ -206,6 +328,8 @@
   #world-live button { flex: 1 1 43%; padding: .7rem .35rem; font-size: .85rem; }
 }
 @media (max-width: 540px) {
+  #world-confirm { padding: 1rem; }
+  #world-confirm .editor-footer button { flex: 1 1 auto; padding: .7rem .55rem; font-size: .9rem; }
   #world-tools .cup-file-actions { width: 100%; }
   #world-tools button { flex: 1; justify-content: center; padding-inline: .25rem; }
   #world-setup .world-sizes label { display: grid; gap: .3rem; text-align: center; justify-items: center; padding: .6rem .25rem; font-size: .76rem; }

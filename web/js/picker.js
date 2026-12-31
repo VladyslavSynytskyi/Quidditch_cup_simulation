@@ -40,7 +40,11 @@ function bindChoiceKeys(search, options) {
       focusChoice(options.querySelector("button:enabled"));
     } else if (event.key === "Enter") {
       const first = options.querySelector("button");
-      if (first && (options.childElementCount === 1 || first.dataset.exact)) first.click();
+      if (first && !first.disabled && (options.childElementCount === 1 || first.dataset.exact)) {
+        // The selection can open a confirmation. Don't activate its focused button too.
+        event.preventDefault();
+        first.click();
+      }
     }
   });
   return () => {
@@ -140,7 +144,7 @@ function createTeamPicker(onSelect) {
   const shuffle = document.getElementById("shuffle");
   let catalogue;
   let ids;
-  let side;
+  let selection;
   let candidates;
 
   function setTeams(teams, entries) {
@@ -153,34 +157,52 @@ function createTeamPicker(onSelect) {
 
   function choice(entry) {
     const button = document.createElement("button");
-    const current = entry.id === ids[side];
-    const opponent = entry.id === ids[1 - side];
+    const current = entry.id === selection.current;
+    const opponent = entry.id === selection.opponent;
+    const group = selection.groups?.get(entry.id);
+    const locked = !group && selection.groups && entry.players && entry.exhibitionLocked;
     button.dataset.id = entry.id;
-    button.disabled = current || opponent;
+    button.disabled = !!(current || opponent || locked);
     if (current) button.setAttribute("aria-current", "true");
-    appendTeamLabel(button, entry, current ? "Selected" : opponent ? "Opponent" : entry.cupLocked ? cupName(entry) + " · Lineup locked" : "");
+    appendTeamLabel(button, entry, current ? "Selected" : opponent ? "Opponent"
+      : group ? (selection.current ? "Swap · Group " : "Move from Group ") + group : locked ? "In play · Locked"
+      : entry.cupLocked ? cupName(entry) + " · Lineup locked" : "");
     return button;
   }
 
   const open = createChoiceList(dialog, choice, choose, matches => {
-    candidates = matches.filter(entry => !ids.includes(entry.id));
+    candidates = selection.groups
+      ? matches.filter(entry => !selection.groups.has(entry.id) && !(entry.players && entry.exhibitionLocked))
+      : matches.filter(entry => !ids.includes(entry.id));
     randomTeam.disabled = !candidates.length;
     document.getElementById("team-count").textContent = matches.length + (matches.length === 1 ? " team" : " teams");
   });
 
+  function show(entries, context) {
+    selection = context;
+    document.getElementById("picker-title").textContent = context.title;
+    document.getElementById("selection-note").textContent = context.note;
+    dialog.querySelector('[data-kind="mine"]').hidden = !!context.temporary;
+    open(entries);
+  }
+
   changes.forEach((button, index) => button.addEventListener("click", () => {
-    side = index;
-    document.getElementById("picker-title").textContent = index ? "Choose away team" : "Choose home team";
-    document.getElementById("selection-note").textContent = document.getElementById("replay").hidden
-      ? "Choose a team to see its lineup" : "Changing teams clears the match report";
-    open(catalogue);
+    show(catalogue, {
+      current: ids[index], opponent: ids[1 - index],
+      title: index ? "Choose away team" : "Choose home team",
+      note: document.getElementById("replay").hidden
+        ? "Choose a team to see its lineup" : "Changing teams clears the match report",
+      select(id) {
+        const next = [...ids];
+        next[index] = id;
+        onSelect(next);
+      },
+    });
   }));
 
   function choose(id) {
-    const next = [...ids];
-    next[side] = id;
     dialog.close();
-    onSelect(next);
+    selection.select(id);
   }
 
   function draw(pool) {
@@ -197,5 +219,5 @@ function createTeamPicker(onSelect) {
     for (const button of changes) button.disabled = busy;
     shuffle.disabled = busy;
   }
-  return { setTeams, setBusy };
+  return { setTeams, setBusy, show };
 }
