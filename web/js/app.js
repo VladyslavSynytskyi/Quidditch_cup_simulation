@@ -10,6 +10,7 @@ const workerCheck = document.querySelector("#worker");
 const python = document.querySelector("#python");
 const engine = document.querySelector("#engine");
 const simulate = document.querySelector("#simulate");
+const cupPrompts = document.getElementById("cup-prompts");
 const startupTimeout = 90000;
 
 let worker;
@@ -249,11 +250,23 @@ simulate.addEventListener("click", () => {
   worker.postMessage({ type: "simulate" });
 });
 
+// Draw controls can be rebuilt while the preference stays unchanged.
+function updateCupPromptButton(button) {
+  button.dataset.cupPrompt = "";
+  if (cupPrompts.checked) button.setAttribute("aria-haspopup", "dialog");
+  else button.removeAttribute("aria-haspopup");
+}
+
 function setupPreferences() {
   const dialog = document.getElementById("preferences-dialog");
   const options = dialog.querySelector("form").elements.motion;
   const device = window.matchMedia("(prefers-reduced-motion: reduce)");
-  const key = "quidditch.reduceMotion";
+  const motionKey = "quidditch.reduceMotion";
+  const promptsKey = "quidditch.skipCupPrompts";
+
+  function applyPrompts() {
+    document.querySelectorAll("[data-cup-prompt]").forEach(updateCupPromptButton);
+  }
 
   function applyMotion() {
     const reduced = device.matches || options.value === "reduce";
@@ -264,17 +277,23 @@ function setupPreferences() {
   }
 
   try {
-    if (localStorage.getItem(key) === "true") options.value = "reduce";
+    if (localStorage.getItem(motionKey) === "true") options.value = "reduce";
+    cupPrompts.checked = localStorage.getItem(promptsKey) !== "true";
   } catch {
     // The device preference still works when storage is blocked.
   }
   applyMotion();
+  applyPrompts();
   device.addEventListener("change", applyMotion);
-  dialog.addEventListener("change", () => {
-    applyMotion();
+  dialog.addEventListener("change", event => {
+    const prompts = event.target === cupPrompts;
+    if (prompts) applyPrompts();
+    else applyMotion();
+    const key = prompts ? promptsKey : motionKey;
+    const override = prompts ? !cupPrompts.checked : options.value === "reduce";
     const warning = document.getElementById("preferences-warning");
     try {
-      if (options.value === "reduce") localStorage.setItem(key, "true");
+      if (override) localStorage.setItem(key, "true");
       else localStorage.removeItem(key);
       warning.hidden = true;
     } catch {

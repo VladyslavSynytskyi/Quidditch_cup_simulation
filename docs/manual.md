@@ -15,7 +15,7 @@ its schedule, results and replays.
 | Watch an exhibition | [Choose teams](#choose-teams) · [Playback and replays](#play-a-match) |
 | Manage a roster | [Edit a lineup](#create-and-edit-teams) · [Rename or remove a team](#rename-or-remove-a-saved-team) · [Team files](#import-and-export-teams) |
 | Run a cup | [House Cup](#play-a-house-cup) · [World Cup](#draw-a-world-cup) · [Knockouts](#follow-the-knockouts) · [Resume a cup](#save-or-resume-a-tournament) |
-| Adjust controls | [Keyboard](#use-the-keyboard) · [Motion](#motion-preferences) · [Screen reader](#follow-a-match-with-a-screen-reader) |
+| Adjust controls | [Keyboard](#use-the-keyboard) · [Confirmation prompts](#confirmation-prompts) · [Motion](#motion-preferences) · [Screen reader](#follow-a-match-with-a-screen-reader) |
 | Run the simulator on my computer | [Command line](#command-line) · [Local browser](development.md#run-locally) · [Startup help](#startup-help) |
 
 ## Exhibition
@@ -266,8 +266,9 @@ Choose how to play each fixture.
   The schedule and standings record the result at full time or when you
   choose **Skip to end**. Review the report, then select **Back to cup**.
 - **Simulate next** gives you the result and updated standings immediately.
-- **Finish cup** simulates all remaining matches and reveals the champion
-  after you confirm. It appears when at least two fixtures remain.
+- **Finish cup** simulates all remaining matches and reveals the champion.
+  It appears when at least two fixtures remain and asks for
+  [confirmation](#confirmation-prompts) by default.
 
 Starting with the second game, arrows show how many places each house
 moved in the most recent fixture. In both cups, **Simulate next** gives
@@ -410,7 +411,7 @@ changes the comparison. The group tables and bracket keep their order.
 After the final, only the champion's lineup remains in the comparison.
 
 **Simulate next** plays one game. **Finish round** plays the remaining
-games in that round after confirmation, then stops before the next round.
+games in that round, then stops before the next round.
 **Simulate final** reveals the champion, final score and tournament record.
 That record counts a knockout decided by the Snitch as a win for the
 advancing team. Choose **Replay final** on the champion banner from any
@@ -512,9 +513,10 @@ games use fresh randomness. Tournament files are limited to 64 MB.
   returns to search. **Tab** leaves the results in one step, so you can
   reach **Use default** and **Upload image** in the badge picker.
 - In the World Cup draw, focus **⇄** or **Choose team** and press **Enter**
-  to open the picker. If you choose a team already in the draw, the
-  confirmation opens on **Go back**. Press **Tab** then **Enter** to
-  confirm the move or swap, or **Escape** to keep the draw. Focus returns
+  to open the picker. With [prompts](#confirmation-prompts) on, choosing
+  a team already in the draw opens a dialog with **Go back** in focus.
+  Press **Tab** then **Enter** to confirm the move or swap, or **Escape**
+  to keep the draw. Focus returns
   to the position you were editing.
 - In a World Cup import, **Down Arrow** from the search box focuses the
   first available team in the filtered list. To bypass the checkboxes,
@@ -528,6 +530,26 @@ games use fresh randomness. Tournament files are limited to 64 MB.
   keeps the lineup draft open. Closing the lineup editor discards unsaved
   changes.
 
+### Confirmation prompts
+
+Open **Preferences** with the sliders icon beside **Match rules**.
+Under **Tournaments**, uncheck **Show confirmation prompts** to make
+these actions immediate. Check it again at any time to restore the prompts.
+
+- In a World Cup draw, move or swap teams, replace a cup lineup, clear
+  or randomise groups and redraw the field. Replacing a team can erase
+  its cup-only edits.
+- Finish a World Cup group, the group stage or a knockout round.
+- Finish either cup and reveal the champion.
+
+Prompts start on. Even with them off, you still confirm before discarding
+a setup, abandoning a cup, clearing results, replacing a cup on import,
+or removing or overwriting saved teams.
+
+The browser remembers both preferences in local storage for this site.
+Clearing site data resets them. If storage is blocked, changes last until
+you reload. Export teams and cups to keep them across sessions.
+
 ### Motion preferences
 
 Open **Preferences** using the sliders icon beside **Match rules**.
@@ -535,10 +557,6 @@ Open **Preferences** using the sliders icon beside **Match rules**.
 reduced motion setting. **Always reduce motion** keeps the loading indicator
 still and makes control changes instant. Both options leave match timing,
 playback speed and highlights unchanged.
-
-The browser remembers this preference locally if storage is available.
-If storage is blocked, the setting works until you reload. Teams and cups
-still need to be exported to keep them across sessions.
 
 When a cup ends, gold laurels frame the winning team's crest. The crest
 rises slightly once, unless reduced motion is on. Reopening completed
