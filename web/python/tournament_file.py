@@ -246,7 +246,7 @@ def restore_progress(data, cup, header, summarize):
         if not cup.next_fixture:
             raise ValueError("Unexpected results after the tournament ended.")
         home, away = cup.next_fixture
-        limit = cup.group_time_limit if cup.stage == "groups" else None
+        limit = cup.next_fixture_time_limit
         try:
             cup.record_result(_recording(result, cup.teams[home], cup.teams[away], limit))
         except ValueError as error:

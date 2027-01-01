@@ -1,8 +1,5 @@
 """Step-by-step House Cup and World Cup simulation without terminal I/O."""
 
-from dataclasses import asdict, dataclass, field
-from typing import Dict, List, Optional, Tuple
-
 from engine.brackets import (
     ROUND_TITLES, build_ranked_pairs, build_split_bracket_pairs, get_bracket_order,
     knockout_winner, next_round_pairs, opening_pairs,
@@ -14,19 +11,11 @@ from engine.draws import (
 )
 from engine.models import create_random_team
 from engine.results import MatchResult
+from engine.schedule import (
+    GROUP_SIZE, SCHEDULE_INDICES, Round, fixture_count, group_rounds, next_knockout_round,
+)
 from engine.simulation import simulate_match_detailed
 from engine.standings import init_results_table, ranked_names, update_standings
-
-
-# Predefined round-robin schedule for 4 teams (indices)
-SCHEDULE_INDICES = [
-    (0, 1),
-    (2, 3),
-    (3, 1),
-    (0, 2),
-    (2, 1),
-    (0, 3),
-]
 
 
 def create_default_teams():
@@ -36,49 +25,19 @@ def create_default_teams():
     return teams
 
 
-@dataclass
-class Round:
-    """One group's schedule or one knockout round, in playing order."""
-
-    title: str
-    fixtures: List[Tuple[str, str]]
-    standings: Optional[Dict[str, dict]] = None
-    results: List[MatchResult] = field(default_factory=list)
-
-    @property
-    def next_fixture(self):
-        if len(self.results) < len(self.fixtures):
-            return self.fixtures[len(self.results)]
-        return None
-
-    def to_dict(self):
-        data = asdict(self)
-        if self.standings is not None:
-            data["ranking"] = ranked_names(self.standings)
-        else:
-            data["winners"] = [knockout_winner(result) for result in self.results]
-        return data
-
-
 class Tournament:
     """Teams enter in draw order. A single group finishes without playoffs."""
 
     def __init__(self, teams, fifa_style=True):
-        if len(teams) not in (4, 16, 32, 64):
+        if len(teams) not in (GROUP_SIZE, 16, 32, 64):
             raise ValueError("Expected 4, 16, 32 or 64 teams.")
         if any(name != team.name for name, team in teams.items()):
             raise ValueError("Team keys must match team names.")
         self.teams = dict(teams)
         self.fifa_style = fifa_style
-        self.rounds = []
+        self.rounds = group_rounds(list(teams), fifa_style)
         self.champion = None
         self._index = 0
-        names = list(teams)
-        for start in range(0, len(names), 4):
-            group = names[start:start + 4]
-            fixtures = [(group[a], group[b]) for a, b in SCHEDULE_INDICES]
-            title = "House Cup" if len(names) == 4 else f"Group {start // 4 + 1}"
-            self.rounds.append(Round(title, fixtures, init_results_table(group, fifa_style)))
 
     @classmethod
     def house_cup(cls):
@@ -107,6 +66,14 @@ class Tournament:
     def group_time_limit(self):
         return None if self.fifa_style else 240
 
+    @property
+    def next_fixture_time_limit(self):
+        return self.group_time_limit if self.stage == "groups" else None
+
+    @property
+    def total_fixtures(self):
+        return fixture_count(len(self.teams), self.fifa_style)
+
     def simulate_next(self) -> MatchResult:
         """Play exactly one fixture, scheduling the next round when necessary."""
         result = self.generate_next_result()
@@ -119,8 +86,7 @@ class Tournament:
         if current is None:
             raise RuntimeError("Tournament is already complete.")
         a, b = current.next_fixture
-        limit = self.group_time_limit if self.stage == "groups" else None
-        return simulate_match_detailed(self.teams[a], self.teams[b], limit)
+        return simulate_match_detailed(self.teams[a], self.teams[b], self.next_fixture_time_limit)
 
     def record_result(self, result: MatchResult):
         """Apply an engine result once, in schedule order."""
@@ -131,22 +97,19 @@ class Tournament:
             update_standings(current.standings, result, self.fifa_style)
         current.results.append(result)
         if current.next_fixture is None:
-            self._index += 1
-            if self._index == len(self.rounds):
-                self._advance(current)
+            self._advance(current)
 
     def _advance(self, finished):
-        if finished.standings is not None:
-            if len(self.rounds) == 1:
-                self.champion = ranked_names(finished.standings)[0]
-                return
-            pairs = opening_pairs([group.standings for group in self.rounds], self.fifa_style)
+        """Move to a scheduled group, crown the champion or add one knockout round."""
+        self._index += 1
+        if self.current_round is not None:
+            return
+        if len(self.rounds) == 1:
+            self.champion = ranked_names(finished.standings)[0]
+        elif len(finished.fixtures) == 1:
+            self.champion = knockout_winner(finished.results[0])
         else:
-            if len(finished.results) == 1:
-                self.champion = knockout_winner(finished.results[0])
-                return
-            pairs = next_round_pairs(finished.results)
-        self.rounds.append(Round(ROUND_TITLES[len(pairs)], pairs))
+            self.rounds.append(next_knockout_round(self.rounds, self.fifa_style))
 
     def simulate_round(self):
         """Finish the current group or knockout round, leaving the next one untouched."""

@@ -6,7 +6,7 @@ from collections import Counter
 from engine.brackets import knockout_winner, qualifiers_per_group
 from engine.draws import get_team_allocation
 from engine.standings import ranked_names
-from engine.tournaments import SCHEDULE_INDICES, Tournament
+from engine.tournaments import Tournament
 from web.python.bridge import checked_team_name
 from web.python.tournament_file import checked_teams, restore_progress
 
@@ -20,7 +20,6 @@ def played(cup):
 
 
 def progress(cup):
-    groups = len(cup.teams) // 4
     places = qualifiers_per_group(cup.fifa_style)
     rounds = []
     current = next_fixture = None
@@ -50,7 +49,7 @@ def progress(cup):
         "size": len(cup.teams), "rules": "fifa" if cup.fifa_style else "canon",
         "groupTimeLimit": cup.group_time_limit, "qualifiersPerGroup": places,
         "stage": cup.stage, "currentRound": current, "rounds": rounds,
-        "played": played(cup), "totalFixtures": groups * (len(SCHEDULE_INDICES) + places) - 1,
+        "played": played(cup), "totalFixtures": cup.total_fixtures,
         "nextFixture": next_fixture, "champion": cup.champion,
     }
 

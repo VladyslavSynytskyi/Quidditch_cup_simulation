@@ -119,6 +119,25 @@ raises `RuntimeError`. Each round retains its completed matches in `results`.
 Reading them or exporting a JSON-ready snapshot with `cup.to_dict()` does
 not rerun any matches.
 
+### Fixture progression
+
+The [schedule](../engine/schedule.py) lists all groups at kickoff and adds
+one knockout round at a time. `cup.total_fixtures` includes future rounds.
+The House Cup has six fixtures. A World Cup adds one knockout match for
+each qualifier except the eventual champion.
+
+For playback, call `result = cup.generate_next_result()` once and keep
+the result until full time. This consumes the match's random draws while
+leaving the fixture, standings and bracket untouched. Then call
+`cup.record_result(result)` to advance. The engine rejects an out-of-order
+pairing or a result submitted after the final. For immediate play,
+`cup.simulate_next()` performs both steps.
+
+Simulation and saved cup validation read `cup.next_fixture_time_limit`.
+It returns 240 minutes during Canon group play and `None` otherwise.
+The separate `cup.group_time_limit` describes the group rules throughout
+the cup, including after the final.
+
 ### Group standings
 
 Each group stores its table in draw order. Use `ranked_names(group.standings)`

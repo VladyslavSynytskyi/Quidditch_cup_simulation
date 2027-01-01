@@ -160,6 +160,50 @@ class TournamentRuleTests(unittest.TestCase):
         self.assertEqual(cup.current_round.fixtures, [("F", "I"), ("B", "M")])
         self.assertEqual(random.getstate(), state)
 
+    def test_house_and_world_cup_groups_keep_fixture_order_and_home_sides(self):
+        names = "PONMLKJIHGFEDCBA"
+        teams = {name: create_random_team(name) for name in names}
+        state = random.getstate()
+        single = Tournament({name: teams[name] for name in names[:4]})
+        world = Tournament(teams)
+        self.assertEqual(single.current_round.title, "House Cup")
+        self.assertEqual(single.current_round.fixtures, world.rounds[0].fixtures)
+        self.assertEqual([group.title for group in world.rounds],
+                         ["Group 1", "Group 2", "Group 3", "Group 4"])
+        for group, (a, b, c, d) in zip(world.rounds, ("PONM", "LKJI", "HGFE", "DCBA")):
+            self.assertEqual(group.fixtures, [(a, b), (c, d), (d, b), (a, c), (c, b), (a, d)])
+            self.assertEqual(list(group.standings), [a, b, c, d])
+            self.assertEqual(group.results, [])
+        self.assertEqual(random.getstate(), state)
+
+    def test_watched_round_end_advances_only_when_recorded(self):
+        cup = Tournament.world_cup(16, fifa_style=False)
+        transitions = {6: "Group 2", 24: "Semifinals", 26: "Finals", 27: None}
+        for number in range(1, 28):
+            if number not in transitions:
+                cup.simulate_next()
+                continue
+            with self.subTest(fixture=number):
+                next_title = transitions[number]
+                before = cup.to_dict()
+                pending = cup.generate_next_result()
+                state = random.getstate()
+                self.assertEqual(cup.to_dict(), before)
+                cup.record_result(pending)
+                if next_title is None:
+                    self.assertEqual(cup.stage, "complete")
+                    self.assertIn(cup.champion, (pending.team1, pending.team2))
+                    self.assertIsNone(cup.next_fixture)
+                else:
+                    self.assertEqual(cup.current_round.title, next_title)
+                    self.assertEqual(cup.current_round.results, [])
+                    self.assertIsNone(cup.champion)
+                after = cup.to_dict()
+                with self.assertRaises(ValueError):
+                    cup.record_result(pending)
+                self.assertEqual(cup.to_dict(), after)
+                self.assertEqual(random.getstate(), state)
+
     def test_out_of_order_result_leaves_the_schedule_and_table_untouched(self):
         cup = Tournament.house_cup()
         first, second = cup.current_round.fixtures[:2]

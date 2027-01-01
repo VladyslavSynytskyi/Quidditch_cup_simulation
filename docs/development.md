@@ -50,7 +50,8 @@ For connection errors, see [Startup help](manual.md#startup-help).
 - `simulation.py` – Preserves the original imports for existing callers.
 - `engine/random_factors.py` – Match conditions that modify player skills and match flow.
 - `random_factors.py` – Preserves the original imports for weather options and match conditions.
-- `engine/tournaments.py` – Tournament schedules, recorded results and round progression.
+- `engine/tournaments.py` – Fixture simulation, recorded results, round progression and champions.
+- `engine/schedule.py` – Round data, group schedules, knockout fixtures and match counts.
 - `engine/draws.py` – World Cup regional allocations, population weights, full draws and replacements.
 - `engine/standings.py` – Group tables, Standard and Canon points, catch statistics and tie-breaks.
 - `engine/brackets.py` – World Cup qualification, knockout pairings and winners.

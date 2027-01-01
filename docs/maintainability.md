@@ -243,6 +243,13 @@ these rules directly from `engine.brackets`. The browser shows qualifiers
 only after the group's last result is recorded. The tournament schedules
 the opening knockout round once all groups are complete.
 
+The [fixture progression tests](../tests/test_tournament_rules.py) check
+the home and away order for all six matches per group. In a 16-team
+Canon cup they defer fixtures 6, 24, 26 and 27 through playback. Only
+recording the result may start Group 2, the semifinals, the final or
+the completed state. Repeating that submission must leave the entire
+snapshot and random state unchanged.
+
 ```bash
 python -m unittest tests.test_tournament_rules tests.test_tournament_engine tests.test_tournaments
 python -m unittest tests.test_match_baseline tests.test_tournament_baseline

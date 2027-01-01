@@ -107,8 +107,11 @@ measure and how to verify each change.
      all three sizes, including 15,600 knockouts and 2,012 tied scores.
      All 177 Python tests passed. Chrome passed 779 integration and 25
      playback checks and loaded 242 badges from the rebuilt ZIP.
-   - [ ] Separate group scheduling and round progression. Keep watched
-     results pending until recorded and advance each fixture only once.
+   - [x] Separate [scheduling and round progression](engine.md#fixture-progression).
+     Deferred and bulk play matched `v2.1.1` across 42 cups and 2,520
+     fixtures, including complete reports and random states. All 181
+     Python tests passed. Chrome passed 779 integration and 25 playback
+     checks and loaded 242 badges from the rebuilt ZIP.
    - [ ] Review the five original tournament callers and module coupling.
      Compare release recordings and restores, run the full suite and
      verify one ZIP in Chrome, Firefox and Edge.

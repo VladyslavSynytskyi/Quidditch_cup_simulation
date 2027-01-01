@@ -19,6 +19,7 @@ class TournamentEngineTests(unittest.TestCase):
         with patch("builtins.input", side_effect=AssertionError("Unexpected prompt")), \
                 redirect_stdout(io.StringIO()) as output:
             cup = Tournament.house_cup()
+            self.assertEqual(cup.total_fixtures, 6)
             group = cup.current_round
             first = cup.simulate_next()
             self.assertEqual((first.team1, first.team2), group.fixtures[0])
@@ -67,15 +68,29 @@ class TournamentEngineTests(unittest.TestCase):
                 for fifa in (True, False):
                     with self.subTest(size=size, fifa=fifa):
                         cup = Tournament.world_cup(size, fifa)
+                        total = cup.total_fixtures
                         champion = cup.simulate_remaining()
                         groups = size // 4
                         qualifiers = groups * (2 if fifa else 1)
-                        self.assertEqual(sum(len(r.results) for r in cup.rounds), groups * 6 + qualifiers - 1)
+                        self.assertEqual(total, groups * 6 + qualifiers - 1)
+                        self.assertEqual(cup.total_fixtures, total)
+                        self.assertEqual(sum(len(r.results) for r in cup.rounds), total)
                         self.assertEqual(cup.rounds[-1].title, "Finals")
                         self.assertEqual(len(cup.rounds[-1].results), 1)
                         self.assertIn(champion, cup.rounds[-1].fixtures[0])
                         self.assertEqual(cup.stage, "complete")
         self.assertEqual(output.getvalue(), "")
+
+    def test_next_fixture_time_limit_follows_the_stage(self):
+        for standard in (True, False):
+            with self.subTest(standard=standard):
+                cup = Tournament.world_cup(16, fifa_style=standard)
+                self.assertEqual(cup.next_fixture_time_limit, None if standard else 240)
+                cup.simulate_group_stage()
+                self.assertEqual(cup.stage, "knockout")
+                self.assertIsNone(cup.next_fixture_time_limit)
+                cup.simulate_remaining()
+                self.assertIsNone(cup.next_fixture_time_limit)
 
     def test_tied_knockout_advances_snitch_catcher_without_group_time_limit(self):
         cup = Tournament.world_cup(16, fifa_style=False)
