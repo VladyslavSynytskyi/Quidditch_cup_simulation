@@ -47,7 +47,7 @@ def main():
             save_teams(teams)
 
         elif choice == "7":
-            teams = load_teams()
+            teams = load_teams(current=teams)
 
         elif choice == "8":
             if len(teams) < 2:

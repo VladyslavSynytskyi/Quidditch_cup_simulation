@@ -59,6 +59,12 @@ class TeamTests(unittest.TestCase):
         for entry in original:
             self.assertEqual(restored[entry["name"]].to_dict(), entry)
 
+    def test_blank_load_preserves_the_active_collection_and_standalone_default(self):
+        current = {"Owls": Team("Owls")}
+        with patch("builtins.input", return_value=" "), redirect_stdout(io.StringIO()):
+            self.assertIs(load_teams(current=current), current)
+            self.assertEqual(load_teams(), {})
+
     def test_loading_missing_file_returns_empty_collection(self):
         with tempfile.TemporaryDirectory() as directory:
             missing = str(Path(directory) / "missing.json")

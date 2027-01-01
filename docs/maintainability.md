@@ -85,13 +85,14 @@ focused suite from the repository root.
 python -m unittest tests.test_cli_menu tests.test_cli_matches tests.test_teams tests.test_tournaments
 ```
 
-**Known CLI issue in v2.1.1.** Option 7 assigns the return value of
-`load_teams()` to the active collection. A blank or missing filename
-returns an empty dictionary, so unsaved teams disappear. You can
-reproduce this in a fresh session by creating a team, choosing 7,
-pressing Enter at the filename prompt and then choosing 4. Handle this
-separately from the refactor. A fix should distinguish a failed load
-from successfully loading an empty JSON array.
+**Intentional change from v2.1.1.** Option 7 used to discard unsaved
+teams on a blank or missing filename. It now passes the active collection
+to [`load_teams(current=teams)`](../cli/team_files.py). A blank filename,
+read error or invalid team record returns that same collection. Calling
+`main.load_teams()` without arguments still returns `{}` on failure.
+The loader builds a replacement separately, accepts unfinished rosters
+and rejects a file if the engine skips a player. A valid `[]` replaces
+the collection with an empty one.
 
 ### Match reference
 

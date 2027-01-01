@@ -131,6 +131,42 @@ class MenuTests(unittest.TestCase):
         self.assertIn("Team not found.", text)
         self.assertIn("Team: A\n  Alex (Seeker, Skill: 8)", text)
 
+    def test_failed_loads_keep_unsaved_players_and_allow_a_retry(self):
+        with tempfile.TemporaryDirectory() as folder:
+            missing = Path(folder) / "missing.json"
+            saved = Path(folder) / "saved.json"
+            text = self.run_menu(
+                "1", "Owls", "n", "2", "Owls", "Keeper", "Sky", "n", "9",
+                "7", "  ", "3", "Owls", "7", str(missing), "3", "Owls",
+                "7", folder, "6", str(saved), "7", str(saved), "3", "Owls",
+            )
+        self.assertIn("Invalid filename.", text)
+        self.assertIn(f"No file named {missing} found.", text)
+        self.assertIn(f"Could not read {folder}.", text)
+        self.assertEqual(text.count("Team: Owls\n  Sky (Keeper, Skill: 9)"), 3)
+        self.assertEqual(text.count("Loaded "), 1)
+
+    def test_invalid_file_leaves_the_entire_collection_intact(self):
+        keeper = {"name": "Sam", "role": "Keeper", "skill": 5}
+        entries = [
+            "not JSON", "{}", "[null]", '[{"name": "A", "players": []}, {}]',
+            '[{"name": "A", "players": {}}]',
+        ]
+        for players in (
+            [keeper, keeper], [dict(keeper, role="Coach")], [dict(keeper, name=None)],
+            [dict(keeper, skill=11)], [dict(keeper, skill=True)],
+        ):
+            entries.append(json.dumps([{"name": "A", "players": players}]))
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "invalid.json"
+            for entry in entries:
+                with self.subTest(entry=entry):
+                    path.write_text(entry, encoding="utf-8")
+                    text = self.run_menu("1", "Owls", "n", "7", str(path), "4")
+                    self.assertIn("Invalid team file.", text)
+                    self.assertNotIn("Loaded ", text)
+                    self.assertIn("Choose an option: - Owls\n\n", text)
+
     def test_loading_a_saved_empty_list_replaces_unsaved_teams(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "empty teams.json"

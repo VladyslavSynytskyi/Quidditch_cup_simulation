@@ -611,6 +611,11 @@ rules `fifa`. The current CLI still accepts that input.
 1. Choose **Save teams to file** and enter a filename such as `teams.json`.
 2. Choose **Load teams from file** and enter the same filename to restore them.
 
+Loading a team list replaces your current teams, even when the list is
+empty (`[]`). Save any changes you want to keep first. If you leave the
+filename blank or the CLI cannot read the team list, your current teams
+stay in place.
+
 You can also load [DenSKo.json](../DenSKo.json) to play Denmark against
 South Korea. Choose **Simulate a match** and enter the team names.
 
