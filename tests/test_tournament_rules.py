@@ -1,10 +1,13 @@
 """Tournament decisions at the public engine boundary, before and after refactoring."""
 
 import random
+import tempfile
 import unittest
+from pathlib import Path
 
 from engine.tournaments import (
-    Tournament, draw_replacements, draw_world_cup, init_results_table, ranked_names, update_standings,
+    Tournament, draw_replacements, draw_world_cup, get_team_allocation, init_results_table,
+    pick_random_teams_by_continent, ranked_names, update_standings,
 )
 from models import create_random_team
 from results import MatchResult, MatchStatistics
@@ -23,6 +26,24 @@ class TournamentRuleTests(unittest.TestCase):
     def setUp(self):
         self.addCleanup(random.setstate, random.getstate())
         random.seed(49)
+
+    def test_regional_allocations_preserve_draw_order_and_rounding(self):
+        regions = ["Oceania", "North America", "South America", "Africa", "Asia", "Europe"]
+        for size, counts in ((16, [1, 1, 2, 2, 4, 6]), (32, [2, 3, 3, 4, 8, 12]),
+                             (64, [3, 5, 6, 8, 16, 26])):
+            with self.subTest(size=size):
+                self.assertEqual(list(get_team_allocation(size).items()), list(zip(regions, counts)))
+
+    def test_sparse_custom_draw_retries_duplicates_and_skips_invalid_weights(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "small.csv"
+            path.write_text("Country/Territory,Continent,Population\n"
+                            "East,Asia,3\nWest,Asia,7\nInvalid,Asia,bad\nZero,Asia,0\n"
+                            "North,Europe,1\nSouth,Europe,1\n", encoding="utf-8")
+            # In v2.1.1 West is drawn three times before East. Only the first pick counts.
+            random.seed(0)
+            self.assertEqual(pick_random_teams_by_continent(16, path), ["West", "East", "South", "North"])
+            self.assertEqual(random.random(), 0.7837985890347726)
 
     def test_partial_redraw_preserves_release_order_and_next_random_state(self):
         # v2.1.1, with no lineup generation between the draw and replacing Group 1.

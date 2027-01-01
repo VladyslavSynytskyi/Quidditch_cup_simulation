@@ -1,11 +1,13 @@
 """Step-by-step House Cup and World Cup simulation without terminal I/O."""
 
-import random
-from collections import defaultdict
 from dataclasses import asdict, dataclass, field
 from typing import Dict, List, Optional, Tuple
 
 from engine.catalogue import COUNTRY_DATA, HOUSE_NAMES, country_rows
+from engine.draws import (
+    draw_replacements, draw_world_cup, get_team_allocation, load_countries_by_continent,
+    pick_random_teams_by_continent,
+)
 from engine.models import create_random_team
 from engine.results import MatchResult
 from engine.simulation import simulate_match_detailed
@@ -38,96 +40,6 @@ def init_results_table(names=TEAM_NAMES, fifa_style=True):
             stats.update({"snitches caught": 0, "total snitch catching time": 0})
         table[name] = stats
     return table
-
-
-# Load countries by continent
-def load_countries_by_continent(filename):
-    countries_by_continent = defaultdict(list)
-    populations_by_continent = defaultdict(list)
-    for row in country_rows(filename):
-        country = row['Country/Territory']
-        continent = row['Continent']
-        try:
-            # Keep supporting custom files in the original 2022 format.
-            value = row.get("Population", row.get("2022 Population"))
-            pop = int(value.replace(',', ''))
-        except (ValueError, AttributeError):
-            continue
-        if pop <= 0:
-            continue
-        countries_by_continent[continent].append(country)
-        populations_by_continent[continent].append(pop)
-    return countries_by_continent, populations_by_continent
-
-
-# Calculate how many to pick from each continent
-def get_team_allocation(n_teams):
-    allocation = {
-        "Oceania": round(n_teams * 0.05),
-        "North America": round(n_teams * 0.08),
-        "South America": round(n_teams * 0.10),
-        "Africa": round(n_teams * 0.12),
-        "Asia": round(n_teams * 0.25)
-    }
-    # Rest goes to Europe
-    total_allocated = sum(allocation.values())
-    allocation["Europe"] = n_teams - total_allocated
-    return allocation
-
-
-# Sample countries per continent
-def pick_random_teams_by_continent(n_teams, filename=COUNTRY_DATA):
-    countries_by_continent, populations_by_continent = load_countries_by_continent(filename)
-    allocation = get_team_allocation(n_teams)
-    chosen_countries = []
-    for continent, count in allocation.items():
-        countries = countries_by_continent[continent]
-        pops = populations_by_continent[continent]
-        if count > len(countries):
-            count = len(countries)
-        # Keep the first draw of each country in order before the shuffle.
-        # Iterating a set here made identical random states differ across processes.
-        selected = {}
-        while len(selected) < count:
-            pick = random.choices(countries, weights=pops, k=1)[0]
-            selected[pick] = None
-        chosen_countries.extend(selected)
-    return chosen_countries
-
-
-def draw_world_cup(num_teams):
-    """Draw the field in group order before choosing the teams' lineups."""
-    if num_teams not in (16, 32, 64):
-        raise ValueError("A World Cup requires 16, 32 or 64 teams.")
-    names = pick_random_teams_by_continent(num_teams)
-    random.shuffle(names)
-    return names
-
-
-def draw_replacements(size, count, retained, excluded=()):
-    """Draw unused countries for part of a World Cup without moving manual picks."""
-    countries, populations = load_countries_by_continent(COUNTRY_DATA)
-    remaining = get_team_allocation(size)
-    blocked = set(retained).union(excluded)
-    regions = []
-    for region, target in remaining.items():
-        # A manual draw can already exceed a region's allocation. Sample
-        # from the other regions' unfilled places without enforcing a quota.
-        places = target - sum(name in retained for name in countries[region])
-        available = [(name, weight) for name, weight in zip(countries[region], populations[region])
-                     if name not in blocked]
-        countries[region] = [name for name, _ in available]
-        populations[region] = [weight for _, weight in available]
-        regions.extend([region] * min(places, len(available)))
-    if len(regions) < count:
-        raise ValueError("Not enough unused countries for this draw.")
-    picks = []
-    for region in random.sample(regions, count):
-        names, weights = countries[region], populations[region]
-        index = random.choices(range(len(names)), weights=weights, k=1)[0]
-        picks.append(names.pop(index))
-        weights.pop(index)
-    return picks
 
 
 def ranked_names(table):

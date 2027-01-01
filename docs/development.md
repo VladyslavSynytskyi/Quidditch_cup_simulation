@@ -51,6 +51,7 @@ For connection errors, see [Startup help](manual.md#startup-help).
 - `engine/random_factors.py` – Match conditions that modify player skills and match flow.
 - `random_factors.py` – Preserves the original imports for weather options and match conditions.
 - `engine/tournaments.py` – Tournament schedules, standings, qualification and knockout rounds.
+- `engine/draws.py` – World Cup regional allocations, population weights, full draws and replacements.
 - `cli/tournaments.py` – Interactive tournament prompts and reports.
 - `tournaments.py` – Preserves the original tournament imports.
 - `world_population.csv` – Country data used to randomly select teams for large tournaments.

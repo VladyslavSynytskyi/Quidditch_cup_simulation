@@ -2,8 +2,8 @@
 
 import json
 
+from engine.draws import draw_replacements, draw_world_cup
 from engine.models import create_random_team
-from engine.tournaments import draw_replacements, draw_world_cup
 from web.python.bridge import random_roster
 from web.python.cup_lineups import CupLineups, apply_links, link_options
 from web.python.tournament_file import previous_ranks

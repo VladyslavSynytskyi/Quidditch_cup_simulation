@@ -217,6 +217,16 @@ completed cup.
 | Tie every group match and finish level on all criteria | Standard crosses adjacent groups. Canon seeds the group winners in draw order. The first knockout round starts empty. |
 | Submit the second fixture before the first | Reject the result without changing the table, schedule or random state. The first fixture can still be recorded. |
 
+The [draw functions](engine.md#draw-weights) live in `engine.draws`.
+The browser uses them directly for group setup and for validating
+regional allocations in automatic cup saves. `engine.tournaments`
+re-exports all five public functions for existing callers.
+
+The draw tests also check allocation order at all three sizes. A small
+custom CSV exercises missing regions, invalid weights and repeated picks.
+With seed 0, West comes up three times before East. Removing West after
+the first pick would change the later draws and the random state.
+
 ```bash
 python -m unittest tests.test_tournament_rules tests.test_tournament_engine tests.test_tournaments
 python -m unittest tests.test_match_baseline tests.test_tournament_baseline

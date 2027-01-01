@@ -137,6 +137,12 @@ print(json.dumps(sorted(forbidden.intersection(sys.modules))))
         self.assert_reexports("random_factors", "engine.random_factors",
                               ("WEATHER_OPTIONS", *FACTOR_FUNCTIONS))
 
+    def test_tournament_draw_imports_share_the_implementation(self):
+        self.assert_reexports("engine.tournaments", "engine.draws", (
+            "draw_world_cup", "draw_replacements", "get_team_allocation",
+            "load_countries_by_continent", "pick_random_teams_by_continent",
+        ))
+
     def test_legacy_match_and_cup_imports_share_the_implementations(self):
         self.assert_reexports("simulation", "engine.simulation", (
             "get_attack_value", "get_defense_value", "get_seeker_skill", "simulate_match_detailed",

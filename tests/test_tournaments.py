@@ -137,9 +137,11 @@ class TournamentTests(unittest.TestCase):
             with self.subTest(fifa_style=fifa_style):
                 matches = []
                 countries = [f"Team {i}" for i in range(16)]
-                with patch("engine.tournaments.pick_random_teams_by_continent", return_value=countries), \
+                with patch("engine.draws.pick_random_teams_by_continent", return_value=countries), \
                         patch("engine.tournaments.simulate_match_detailed", side_effect=record_match):
                     tournaments.run_tournament(16, fifa_style)
+                self.assertEqual({name for game in matches for name in (game.team1, game.team2)},
+                                 set(countries))
                 qualifiers = 8 if fifa_style else 4
                 self.assertEqual(len(matches), 4 * 6 + qualifiers - 1)
                 final = matches[-1]

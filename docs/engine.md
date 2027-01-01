@@ -48,9 +48,22 @@ does not change the team's ID or category.
 
 ### Draw weights
 
-The World Cup draw uses the `Population` column in
+The [World Cup draw](../engine/draws.py) uses the `Population` column in
 [`world_population.csv`](../world_population.csv). New estimates can change
 a seeded draw. Saved tournaments keep their original groups and results.
+
+`draw_world_cup(num_teams)` returns team names in group order before lineup
+generation. The draw rounds each regional allocation and assigns the
+remaining places to Europe. Within each region it retries duplicate
+countries, keeps the first pick of each and shuffles the full field once.
+
+`draw_replacements(size, count, retained, excluded=())` returns names for
+vacant slots. Both lists block countries from being drawn. Only retained
+countries occupy regional places. For example, when replacing
+one group, retain the other groups and exclude all original teams. A
+manual group can exceed a regional allocation. The draw leaves those
+teams in place and samples from regions with open places. Each pick
+removes the country and its weight from the pool.
 
 To reproduce the weights from [Natural Earth](legal.md#population-estimates),
 use the following tables from version 5.1.2.

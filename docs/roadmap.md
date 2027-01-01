@@ -92,8 +92,11 @@ measure and how to verify each change.
      before moving code. Six new tests passed against both `v2.1.1` and
      the branch and caught seven deliberate changes in memory. All 27
      focused checks and 167 Python tests passed. No shipped files changed.
-   - [ ] Separate World Cup draws and replacements. Preserve regional
-     allocations, population weights, exclusions and random draw order.
+   - [x] Separate [World Cup draws and replacements](engine.md#draw-weights).
+     Across 200 seeds and three cup sizes, all 2,400 full draws, group
+     redraws and partial fills matched `v2.1.1` in order and random state.
+     All 170 Python tests passed. Chrome passed 779 integration and 25
+     playback checks and loaded 242 badges from the rebuilt ZIP.
    - [ ] Share standings updates and ranking rules across the engine,
      CLI and saved cup readers. Preserve Canon bonuses and tie-breaking.
    - [ ] Separate qualification, bracket seeding and knockout winners.
