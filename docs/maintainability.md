@@ -255,11 +255,8 @@ python -m unittest tests.test_tournament_rules tests.test_tournament_engine test
 python -m unittest tests.test_match_baseline tests.test_tournament_baseline
 ```
 
-For the coupling review, compare the five callers in the original Sigrid
-finding. The CLI used eight calls, `web/python/cup_lineups.py` one,
-`tournament_file.py` five, `world_cup_file.py` four and `world_cup.py` two.
-Check where those calls now go and whether any rule is duplicated.
-The [next scan](#comparing-future-scans) will measure the new fan-in.
+The [Phase 4 review](#phase-4-tournament-review) traces the original
+five callers to the modules that now implement each rule.
 
 ### Verifying the references
 
@@ -405,6 +402,56 @@ when a timeout intervenes. The [seed 12 test](../tests/test_simulation.py)
 an early boost. A change to referee bias on penalties can now be tested
 directly with `test_penalty_selection_with_and_without_referee_bias`.
 
+### Phase 4 tournament review
+
+The [Phase 3 counting method](#phase-3-match-review) gives the following
+local results for `v2.1.1` and `67407b0`. The current scope includes
+`engine/tournaments.py`, `draws.py`, `standings.py`, `brackets.py` and
+`schedule.py`. The legacy `TEAM_NAMES` list moved to `catalogue.py`,
+outside these five files.
+
+| Local measure | Release | Phase 4 |
+| --- | ---: | ---: |
+| Lines in `engine/tournaments.py` | 275 | 109 |
+| Lines across the tournament modules | 275 | 327 |
+| Longest function or method, in lines | 25 | 15 |
+| Highest function complexity | 10 | 7 |
+| Complexity of `update_standings` | 10 | 4 |
+| Complexity of `Tournament._advance` | 10 | 4 |
+
+The five callers below accounted for all 20 incoming calls in the
+original Sigrid finding. The release column counts calls to
+`engine.tournaments`. The remaining columns show their destinations
+after the split. No interface calls `engine.schedule` directly.
+
+| Caller | Release | Tournaments | Draws | Standings | Brackets |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `cli/tournaments.py` | 8 | 4 | 0 | 3 | 2 |
+| `web/python/cup_lineups.py` | 1 | 1 | 0 | 0 | 0 |
+| `web/python/tournament_file.py` | 5 | 1 | 0 | 4 | 0 |
+| `web/python/world_cup_file.py` | 4 | 1 | 1 | 1 | 2 |
+| `web/python/world_cup.py` | 2 | 0 | 2 | 0 | 0 |
+| **Total** | **20** | **7** | **3** | **8** | **4** |
+
+Count one site per direct call to an imported function, constructor or
+`Tournament` class method in the Python syntax tree. Exclude imports
+alone, properties and calls through instances such as `cup.record_result()`.
+This reproduces the original counts for all five callers. Sigrid will
+independently measure fan-in on the [follow-up scan](#comparing-future-scans).
+
+The five callers now have 22 sites. The two additions let the CLI and
+browser share `qualifiers_per_group`. The split also introduced 15 calls
+between the five engine modules. Including those calls, `standings.py`
+has the highest local count at 14. Check that module in the next scan.
+The production Python component graph remains acyclic.
+
+The extra 52 lines across these modules keep the rules separate from
+progression. For example, changing Canon bonuses now touches
+[`_points`](../engine/standings.py). Live tables and reconstructed
+previous ranks use that same calculation. The [away win test](../tests/test_tournament_rules.py)
+checks both sides of each threshold, and the [cup reference](#cup-reference)
+checks the resulting tables after restore.
+
 ### Dependency checks
 
 At `v2.1.1`, Sigrid reported **Root files → CLI → engine → Root files**.
@@ -430,14 +477,18 @@ The Sigrid scores remain pending. The engine now contains more code,
 so compare the scope of the next scan with the baseline. All 511 original
 engine lines were in externally referenced modules. `tournaments.py`
 accounted for 275 lines and 20 incoming calls from five modules,
-`simulation.py` for 206 lines and `catalogue.py` for 30. The module moves
-leave the tournament callers and match decision logic in place.
+`simulation.py` for 206 lines and `catalogue.py` for 30. The Phase 2 moves
+left the tournament callers and match decision logic in place.
 
 ### Comparing future scans
 
-Plan the first follow-up scan after Phase 4, once both match and tournament
-changes pass the phase checks. Use the tested branch commit and compare
-the engine dependency cycle, match complexity, unit size and tournament
+Use the Phase 4 review commit on `refactor/maintainability` for the first
+follow-up scan. Its production code and tests match `67407b0`. With the
+review commit checked out and `dist/` available, run
+`git archive --format=zip -o dist/phase4.zip HEAD` to package all tracked
+sources. The browser build omits the CLI and tests.
+
+Compare the engine dependency cycle, match complexity, unit size and tournament
 coupling with the January baseline. Review any new findings before starting
 the interface refactors. Repeat the comparison in Phase 8.
 

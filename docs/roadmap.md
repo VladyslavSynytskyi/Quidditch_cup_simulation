@@ -86,7 +86,7 @@ measure and how to verify each change.
      at 40 checkpoints. Chrome, Firefox and Edge each passed 779
      integration and 25 playback checks and loaded 242 badges from
      the same ZIP.
-4. [ ] **Tournaments.** Isolate draws, standings and bracket calculations
+4. [x] **Tournaments.** Isolate draws, standings and bracket calculations
    behind the existing tournament operations.
    - [x] [Protect tournament rules](maintainability.md#tournament-rules)
      before moving code. Six new tests passed against both `v2.1.1` and
@@ -112,11 +112,16 @@ measure and how to verify each change.
      fixtures, including complete reports and random states. All 181
      Python tests passed. Chrome passed 779 integration and 25 playback
      checks and loaded 242 badges from the rebuilt ZIP.
-   - [ ] Review the five original tournament callers and module coupling.
-     Compare release recordings and restores, run the full suite and
-     verify one ZIP in Chrome, Firefox and Edge.
-   - [ ] After verification, [compare the refactored engine in Sigrid](maintainability.md#comparing-future-scans)
-     before starting the interface changes.
+   - [x] [Review the five original tournament callers](maintainability.md#phase-4-tournament-review).
+     Direct calls to `engine.tournaments` fell from 20 to 7. The five
+     callers now use 22 sites across the tournament modules.
+   - Phase 4 passed all 181 Python tests. Both references matched
+     `v2.1.1`, covering 12 exhibition matches, 451 cup fixtures and 40
+     restore checkpoints. Chrome, Firefox and Edge each passed 779
+     integration and 25 playback checks and loaded 242 badges from
+     the same ZIP.
+   - [ ] **Before Phase 5**, [compare the refactored engine in Sigrid](maintainability.md#comparing-future-scans)
+     with the January baseline and review new findings.
 5. [ ] **CLI.** Separate menu dispatch from input handling and reporting.
 6. [ ] **Browser Python.** Separate cup setup, live play, replay and file
    validation while preserving shared lineup and lock rules.
