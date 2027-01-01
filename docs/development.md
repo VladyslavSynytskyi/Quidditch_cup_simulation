@@ -6,6 +6,9 @@ Run commands from the repository root. The command-line interface
 and the browser use the same Python engine. For the offline interface,
 see [Command line](manual.md#command-line).
 
+For the Version 2.2.0 refactor, see the [maintainability baseline and
+review workflow](maintainability.md) and [phase checklist](roadmap.md).
+
 [Local server](#run-locally) · [Project structure](#project-structure) ·
 [Tests](#run-the-tests) · [Build the site](#package-the-browser-preview) ·
 [Automated checks](#automated-release-checks) · [Publish](#publish-to-github-pages)

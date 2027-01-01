@@ -1,15 +1,35 @@
-# Browser simulator roadmap
+# Simulator roadmap
 
-**Phase 8 is complete.** [Play the simulator](https://vladyslavsynytskyi.github.io/Quidditch_cup_simulation/)
+[Play the simulator](https://vladyslavsynytskyi.github.io/Quidditch_cup_simulation/)
 or [read the latest release notes](https://github.com/VladyslavSynytskyi/Quidditch_cup_simulation/releases/latest).
 Update the checklist in the same commit as each completed milestone.
 
-The original plan grouped work by feature. We built a playable exhibition
-match first, so the development phase numbers differ from the original ones.
+## Version 2.2.0 · Maintainability (in development)
 
-The `archive/browser-gui` tag preserves the [61 development commits](https://github.com/VladyslavSynytskyi/Quidditch_cup_simulation/commits/005be9fbdb926a825a8cf39baf4161ca12df838f/)
-that became Version 2.0.0 on `main`. See the [development guide](development.md)
-for local setup, tests and deployment.
+Work on `refactor/maintainability` starts from `v2.1.1` (`2028022`).
+Keep gameplay, saved files and both interfaces compatible throughout.
+See the [baseline and review workflow](maintainability.md) for what to
+measure and how to verify each change.
+
+1. [ ] **Behavioural baseline** before changing production code.
+   - [x] Record the Sigrid findings, compatibility requirements and test results.
+   - [ ] Capture complete match reports and random generator state across
+     representative matches, including timed play, penalties and timeouts.
+   - [ ] Compare cup progression, saved files and replays against the released
+     version, including a custom draw and all six World Cup formats.
+2. [ ] **Engine boundaries.** Move shared models, results and random factors
+   into the engine. Preserve legacy imports and verify the packaged worker.
+3. [ ] **Matches.** Separate clock, attack, Snitch, penalty and timeout
+   decisions while preserving their order and the recorded event stream.
+4. [ ] **Tournaments.** Isolate draws, standings and bracket calculations
+   behind the existing tournament operations.
+5. [ ] **CLI.** Separate menu dispatch from input handling and reporting.
+6. [ ] **Browser Python.** Separate cup setup, live play, replay and file
+   validation while preserving shared lineup and lock rules.
+7. [ ] **JavaScript.** Simplify worker messages, lineup editing, file
+   selection and World Cup rendering without changing the controls.
+8. [ ] **Reassessment and release.** Compare Sigrid scans, review remaining
+   risks, rerun cross-browser checks and follow the [release process](development.md#publish-a-github-release).
 
 ## [Version 2.1.1 · Confirmation prompts](releases/v2.1.1.md)
 
@@ -65,6 +85,14 @@ covered 16 checkpoints generated from the `v2.0.0` and `v2.0.2` tags.
 - [x] Publish the [tested browser ZIP](https://github.com/VladyslavSynytskyi/Quidditch_cup_simulation/releases/tag/v2.0.2) from the [Pages deployment](https://github.com/VladyslavSynytskyi/Quidditch_cup_simulation/actions/runs/52595171813).
 
 ## What shipped on the browser branch
+
+The original eight browser phases are complete. Their numbering is separate
+from the Version 2.2.0 work above. We built a playable exhibition match first,
+so the development phase numbers differ from the original feature plan.
+
+The `archive/browser-gui` tag preserves the [61 development commits](https://github.com/VladyslavSynytskyi/Quidditch_cup_simulation/commits/005be9fbdb926a825a8cf39baf4161ca12df838f/)
+that became Version 2.0.0 on `main`. See the [development guide](development.md)
+for local setup, tests and deployment.
 
 | Original objective | Progress | Remaining work |
 | --- | --- | --- |

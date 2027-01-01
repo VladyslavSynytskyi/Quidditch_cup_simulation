@@ -1,0 +1,164 @@
+# Version 2.2.0 maintainability baseline
+
+[Phase checklist](roadmap.md) · [Test instructions](development.md#run-the-tests) · [Engine reference](engine.md)
+
+The reference release is [v2.1.1](https://github.com/VladyslavSynytskyi/Quidditch_cup_simulation/tree/v2.1.1)
+(`2028022`). Work proceeds on `refactor/maintainability`. A successful
+change makes a rule easier to understand, test or change while keeping
+the simulator's observable behaviour intact. If a score improves but a
+match, saved file or user interaction changes unexpectedly, investigate
+the difference before continuing.
+
+## Starting test run
+
+On 1 January 2027, Python 3.11.9 on Windows passed all 127 tests at
+`2028022`. Chrome, Firefox and Edge each passed 779 integration checks
+and 25 playback checks and loaded all 242 badges from the same local ZIP.
+These counts describe the starting run. When adding tests, compare the
+behaviours covered as well as the number of checks.
+
+Run these commands from the repository root to repeat the checks. See
+the [browser prerequisites](development.md#automated-release-checks).
+
+```bash
+python -m unittest discover
+python tools/build_web.py
+python tools/check_web.py chrome
+python tools/check_web.py firefox
+python tools/check_web.py edge
+```
+
+## One commit at a time
+
+1. Pick one responsibility from the [current phase](roadmap.md). Describe
+   the behaviour at risk and identify the tests that would catch a change.
+   Add a missing regression test against the old implementation first.
+2. Make one reviewable change. Keep public entry points stable. Update
+   callers, packaging and documentation together when a module moves.
+   Keep feature changes and intentional rule changes separate.
+3. Run the focused tests and the Python suite for code changes. Rebuild
+   the ZIP and exercise the affected browser flows whenever shipped files
+   change, including shared Python. Use the same ZIP in all three browsers
+   at phase boundaries and before release.
+4. Review the diff, run `git diff --check` and update the roadmap as work
+   lands. Record the checks run and any gaps. Review the result before
+   starting the next commit. If a check fails, reproduce it and keep the
+   previous expectations until the difference is understood.
+5. At each phase boundary, compare the affected findings with the
+   [measurement baseline](#measurement-baseline). Record any trade-offs.
+   Finish with a reviewed pull request, green checks and a versioned squash
+   commit on `main`. [Deployment and publication](development.md#publish-to-github-pages)
+   remain separate release steps.
+
+## Behaviour to preserve
+
+| Area | Evidence to compare with v2.1.1 |
+| --- | --- |
+| Matches | Same inputs and random state produce the same ordered events, minutes, scores, commentary, conditions, statistics, duration and final random state. Original rosters stay unchanged. |
+| Randomness | Normal play and rematches use fresh draws. Replaying a recording consumes no randomness. Fixed seeds belong only in tests. |
+| Tournaments | Compare House Cup and 16-, 32- and 64-team World Cups under Standard and Canon rules. Check fixture order, custom draws, ties, qualification, brackets, records and champions. |
+| Teams and files | Preserve role defaults, weighted ratings, badges, shared edits, private rosters, locks and selective imports. Reopen older files and compare progress and recordings after export and restore. Invalid imports leave the session intact. |
+| Interfaces | Keep CLI imports, commands and output compatible. Check browser playback, filters, keyboard focus, narrow layouts, announcements, reduced motion and confirmation preferences, including when storage is blocked. |
+| Packaging | Start the extracted ZIP without the checkout, under a project subdirectory. Verify the worker loads the [engine manifest](../web/engine-files.json), data and badges. Keep the existing setup requirements. |
+
+### Phase 1 comparisons
+
+The existing [match tests](../tests/test_simulation.py) verify selected
+events and scores. The [package tests](../tests/test_web_package.py)
+compare packaged and native Python. Both copies could inherit the same
+regression, so the next two commits add an independent release reference.
+
+- **Match comparison.** Start with [DenSKo.json](../DenSKo.json) and
+  seeds 1, 4, 7 and 42, including seed 42 with a 30-minute limit.
+  Capture the complete result and random state after each run. Include a
+  subsequent match to expose shifts in the sequence of random draws.
+- **Cup comparison.** Use the [European clubs](../European-Clubs-16.json)
+  and [kickoff file](../European-Clubs-Cup.json) alongside automatic draws.
+  Compare the next fixture, standings, recordings and final results at
+  kickoff, during play and after completion. Include a replay and a
+  save and restore between games.
+
+Run both versions with the same Python version, input files and initial
+random state. Generate expected results from the release tag. Keep the
+reference independent of the refactored implementation and report the
+first differing field or event. Never reseed production matches or change
+the user file format to support these checks.
+
+## Measurement baseline
+
+The 1 January 2027 Sigrid snapshot used the 2026 model and measured
+8,986 production lines. The test-to-production code ratio was 70%.
+That ratio measures code volume. It does not measure test coverage.
+These figures come from the supplied overview, four findings exports
+and engine detail views. The original reports stay outside the repository.
+
+| Measure | System | Engine | Improvement goal |
+| --- | ---: | ---: | --- |
+| Maintainability | 3.2 | 1.2 | System ≥ 4.0, engine ≥ 3.5 |
+| Unit complexity | 1.9 | 1.1 | System ≥ 4.0 |
+| Unit size | 2.9 | 1.9 | System ≥ 4.0 |
+| Unit interfacing | 3.0 | 1.1 | Keep contracts clear |
+| Module coupling | 3.9 | 0.6 | Engine ≥ 3.5 |
+| Component independence | 3.6 | 0.5 | Engine ≥ 3.0 |
+| Component entanglement | 2.4 | — | System ≥ 4.0, zero component cycles |
+| Duplication | 5.3 | 5.5 | Preserve shared rules |
+
+The goals guide review. Reassess them after each scan. A dash means
+the supplied view did not give a separate engine rating.
+
+| Export | High | Medium | Low | Total |
+| --- | ---: | ---: | ---: | ---: |
+| Unit complexity | 15 | 42 | 68 | 125 |
+| Unit size | 10 | 28 | 88 | 126 |
+| Unit interfacing | 0 | 2 | 43 | 45 |
+| Component entanglement | 0 | 1 | 2 | 3 |
+
+Grouping the first three exports by file location and unit name gives
+173 units. Taking the highest severity per unit gives 15 high, 52 medium
+and 106 low. All ten high-size findings also have high complexity.
+Aim to retire all 15 high-complexity and ten high-size findings. Check
+for newly introduced findings when functions move or change names.
+
+### High-complexity units
+
+Paths and names below refer to the release tag. McCabe and LOC are the
+reported values. The rows are grouped by the phase that addresses them.
+
+| Phase | File | Unit | McCabe | LOC |
+| ---: | --- | --- | ---: | ---: |
+| 3 | `engine/simulation.py` | `simulate_match_detailed` | 55 | 190 |
+| 5 | `main.py` | `main` | 42 | 126 |
+| 6 | `web/python/world_cup.py` | `WorldCupSession._command` | 51 | 98 |
+| 6 | `web/python/tournament_file.py` | `_recording` | 45 | 60 |
+| 6 | `web/python/house_cup.py` | `HouseCupSession._command` | 37 | 72 |
+| 6 | `web/python/bridge.py` | `MatchSetup.save_lineup` | 26 | 36 |
+| 7 | `web/js/app.js` | `start.active.onmessage` | 50 | 111 |
+| 7 | `web/js/world-cup.js` | `createWorldCupView.accept` | 46 | 64 |
+| 7 | `web/js/lineup.js` | `submitLineup` | 39 | 66 |
+| 7 | `web/js/team-files.js` | `createTeamFiles` | 33 | 89 |
+| 7 | `web/js/team-files.js` | `updateSelection` | 28 | 45 |
+| 7 | `web/js/world-cup.js` | `createWorldCupView.setTeams` | 27 | 52 |
+| 7 | `web/js/lineup.js` | `createLineupEditor` | 27 | 102 |
+| 7 | `web/js/worker.js` | `onmessage` | 26 | 78 |
+| 7 | `web/js/world-cup.js` | `renderProgress` | 26 | 48 |
+
+### Dependency checks
+
+- The reported component cycle is **Root files → CLI → engine → Root files**.
+  For example, `main.py` uses `cli/matches.py`, which uses
+  `engine/simulation.py`, which uses `results.py`. Move the shared Python
+  definitions into the engine and keep any legacy imports pointing inward.
+  Check that engine modules can load independently of the CLI and browser.
+- All 511 measured engine lines are in externally referenced modules.
+  `tournaments.py` accounts for 275 lines and 20 incoming calls from five
+  modules. `simulation.py` accounts for 206 lines and `catalogue.py` for 30.
+  Keep the entry points that callers need. Extract internal rules where
+  doing so reduces how much callers need to know about the implementation.
+
+### Comparing future scans
+
+Use the same analysis scope, component mapping and model where possible.
+Record the scan date, commit, model, changed ratings, remaining high findings
+and dependency cycles. Flag changes in scope or model. Include one concrete
+example of a change that is now easier to make and the test that protects it.
+If a new scan is unavailable, leave its results pending.
