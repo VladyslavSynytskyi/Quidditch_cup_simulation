@@ -62,8 +62,11 @@ measure and how to verify each change.
      seeds and six time-limit settings matched 2,400 reports, input rosters
      and random states. Chrome passed 779 integration and 25 playback checks
      and loaded 242 badges.
-   - [ ] Isolate attacks, referee bias and the boost calculation shared
-     by regular play and penalties.
+   - [x] Isolate attacks, referee bias and the boost calculation shared
+     by regular play and penalties. All 152 Python tests passed. A comparison
+     with `v2.1.1` matched 2,400 reports, input rosters and random states
+     using both sample and generated teams. Chrome passed 779 integration
+     and 25 playback checks and loaded 242 badges.
    - [ ] Extract strategic timeouts and boost scheduling.
    - [ ] Extract penalty scheduling, team selection and shot resolution.
    - [ ] Review the match loop and its helpers for complexity, compare

@@ -2,32 +2,21 @@
 
 import random
 
+from engine.attacks import boosts_for_attack, get_attack_value, get_defense_value, play_attack
 from engine.match_clock import advance_clock, maybe_take_weather_break, try_snitch_catch
 from engine.match_state import MatchState
 from engine.results import MatchResult
 
 
-def get_attack_value(team, boost = 0):
-    chaser_skill = sum(min(10, p.skill + boost) for p in team.players if p.role == "Chaser") * 0.75
-    beater_skill = sum(min(10, p.skill + boost) for p in team.players if p.role == "Beater") * 0.5
-    keeper_skill = next(min(10, p.skill + boost) for p in team.players if p.role == "Keeper") * 0.25
-    return chaser_skill + beater_skill + keeper_skill
-
-def get_defense_value(team, boost = 0):
-    chaser_skill = sum(min(10, p.skill + boost) for p in team.players if p.role == "Chaser") * 0.25
-    beater_skill = sum(min(10, p.skill + boost) for p in team.players if p.role == "Beater") * 0.5
-    keeper_skill = next(min(10, p.skill + boost) for p in team.players if p.role == "Keeper") * 0.75
-    return chaser_skill + beater_skill + keeper_skill
-
 def get_seeker_skill(team):
     return next(p.skill for p in team.players if p.role == "Seeker")
+
 
 def simulate_match_detailed(team1, team2, time_limit=None) -> MatchResult:
     """Play one match without terminal output and retain its full event history."""
 
     state = MatchState(team1, team2)
     team1_sim, team2_sim = state.teams
-    ref_bias = state.conditions.referee_bias
 
     # Schedule the first penalty check before the first strategic timeout check.
     next_penalty_attack = random.randint(1, 10)
@@ -41,32 +30,9 @@ def simulate_match_detailed(team1, team2, time_limit=None) -> MatchResult:
             break
         maybe_take_weather_break(state, time_limit)
 
-        # Randomly select attacking team
-        attacking, defending = (team1_sim, team2_sim) if random.choice([True, False]) else (team2_sim, team1_sim)
         state.attack_number += 1
-
-        # Referee bias: attempt to steal attack if not already chosen
-        if ref_bias:
-            biased_team = team1_sim if team1_sim.name == ref_bias else team2_sim
-            if attacking != biased_team and random.random() < 0.20:
-                attacking, defending = defending, attacking
-                state.record("referee_bias", biased_team, f"Referee bias! {biased_team.name} steals the attack.")
-
-        # Find current attack number
-        current_attack = state.attack_number
-        boost_map = {team1_sim: 0, team2_sim: 0}
-        for boost in active_boosts:
-            if boost['start_attack'] <= current_attack <= boost['end_attack']:
-                boost_map[boost['team']] += boost['boost']
-
-        attacking_boost = boost_map[attacking]
-        defending_boost = boost_map[defending]
-        attack_val = get_attack_value(attacking, attacking_boost)
-        defense_val = get_defense_value(defending, defending_boost)
-        diff = attack_val - defense_val
-        random_threshold = random.randint(-25, 35)
-
-        state.record_attack(attacking, defending, scored=diff > random_threshold)
+        boost_map = boosts_for_attack(state, active_boosts)
+        play_attack(state, boost_map)
 
         # Check for strategic timeout
         if not time_limit and state.attack_number == next_strategic_timeout_attack:
@@ -123,8 +89,8 @@ def simulate_match_detailed(team1, team2, time_limit=None) -> MatchResult:
         if state.attack_number == next_penalty_attack:
             if random.random() < 0.20:  # 20% chance for a penalty event
                 # Determine which team gets the penalty
-                if ref_bias:
-                    biased_team = team1_sim if team1_sim.name == ref_bias else team2_sim
+                biased_team = state.favored_team
+                if biased_team is not None:
                     other_team = team2_sim if biased_team == team1_sim else team1_sim
                     if random.random() < 0.75:
                         penalty_team, defending_team = biased_team, other_team
@@ -135,13 +101,6 @@ def simulate_match_detailed(team1, team2, time_limit=None) -> MatchResult:
                         penalty_team, defending_team = team1_sim, team2_sim
                     else:
                         penalty_team, defending_team = team2_sim, team1_sim
-
-                # Apply boosts, if any, for this attack
-                boost_map = {team1_sim: 0, team2_sim: 0}
-                current_attack = state.attack_number
-                for boost in active_boosts:
-                    if boost['start_attack'] <= current_attack <= boost['end_attack']:
-                        boost_map[boost['team']] += boost['boost']
 
                 # Find best chaser and opposing keeper (using current skills + boosts)
                 shooting_chasers = [p for p in penalty_team.players if p.role == "Chaser"]

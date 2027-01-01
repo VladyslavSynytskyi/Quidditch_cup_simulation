@@ -6,6 +6,7 @@ from contextlib import redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
 
+from engine.attacks import boosts_for_attack, play_attack
 from engine.match_clock import maybe_take_weather_break, try_snitch_catch
 from engine.match_state import MatchState
 from models import Team
@@ -154,6 +155,21 @@ class MatchTests(unittest.TestCase):
             ("penalty_saved", "Denmark", (340, 310)),
         ])
 
+    def test_attack_matching_the_scoring_threshold_is_saved(self):
+        result = self.play_detailed(seed=16)
+        play = next(e for e in result.events if e.minute == 13)
+        self.assertEqual((play.type, play.team, play.score), ("save", "South Korea", (0, 20)))
+
+    def test_defender_keeps_the_boost_through_its_last_attack(self):
+        result = self.play_detailed(seed=12)
+        index = next(i for i, e in enumerate(result.events)
+                     if e.type == "strategic_timeout" and e.minute == 447)
+        timeout = result.events[index]
+        self.assertEqual((timeout.team, timeout.details["calling_attacks"]), ("South Korea", 6))
+        attacks = [e for e in result.events[index + 1:] if e.type in ("goal", "save")]
+        last = attacks[5]
+        self.assertEqual((last.minute, last.type, last.team), (461, "save", "South Korea"))
+
     def test_referee_and_weather_events_have_playback_data(self):
         events = self.play_detailed(seed=4).events
         bias = next(e for e in events if e.type == "referee_bias")
@@ -161,6 +177,26 @@ class MatchTests(unittest.TestCase):
         timeout = next(e for e in events if e.type == "weather_timeout")
         self.assertIsNone(timeout.team)
         self.assertEqual(timeout.details, {"weather": "Cloudy", "duration": 22})
+
+    def test_referee_only_rolls_to_steal_when_the_favored_team_defends(self):
+        for roll, stolen, attacks in (
+            (None, False, (0, 1)),  # South Korea already has possession.
+            (0.20, False, (1, 0)),
+            (0.19, True, (0, 1)),
+        ):
+            with self.subTest(roll=roll):
+                random.seed(4)
+                state = MatchState(self.home, self.away)
+                home, away = state.teams
+                self.assertIs(state.favored_team, away)
+                state.attack_number = 1
+                sides = (away, home) if roll is None else (home, away)
+                with patch("random.choice", return_value=sides), patch("random.random", return_value=roll) as draw:
+                    play_attack(state, boosts_for_attack(state, []))
+                self.assertEqual(draw.call_count, 0 if roll is None else 1)
+                self.assertEqual(state.events[0].type == "referee_bias", stolen)
+                report = state.result()
+                self.assertEqual((report.team1_stats.attacks, report.team2_stats.attacks), attacks)
 
     def test_saved_penalty_and_strategic_boosts_are_recorded(self):
         result = self.play_detailed(seed=7)

@@ -42,6 +42,15 @@ class MatchState:
         self.events = []
 
     @property
+    def favored_team(self):
+        """Resolve referee bias against the match copies for attacks and penalties."""
+        bias = self.conditions.referee_bias
+        if not bias:
+            return None
+        first, second = self.teams
+        return first if first.name == bias else second
+
+    @property
     def score(self):
         first, second = self.teams
         return self._scores[first], self._scores[second]

@@ -113,6 +113,13 @@ the schedule before drawing for a break keeps the next attack's random
 draws intact. Only a successful catch roll triggers the draw to choose
 the Seeker.
 
+The [attack rules](../engine/attacks.py) calculate both teams' boosts
+once per attack, including the first and last attacks of each boost.
+Any penalty on that attack uses the same values, even if a timeout
+intervenes. Referee bias gets a chance to change possession only when
+the favored team is defending. The original attack and defense helpers
+remain available through `engine.simulation` and `simulation`.
+
 The [match tests](../tests/test_simulation.py) use these examples from
 `v2.1.1` with the bundled Denmark and South Korea rosters.
 
@@ -122,6 +129,9 @@ The [match tests](../tests/test_simulation.py) use these examples from
 | 37 | A 14-minute water break would end at minute 55 | A 55-minute limit excludes the break. With a 56-minute limit, the break and a save occur at minute 55. |
 | 318 | A water break is due for consideration after 16 attacks | Denmark catches the Snitch at minute 45 before the break check. |
 | 105 | A 42-minute rain delay interrupts play | The delay and the next save are recorded in that order at minute 205. |
+| 16 | Attack minus defense equals the scoring threshold | South Korea saves at minute 13. |
+| 7 | A penalty follows a regular goal during a boost | South Korea saves Denmark's penalty at minute 50. |
+| 12 | South Korea calls a timeout at minute 447 | Its boost still applies on the sixth attack, a save at minute 461. |
 | 12 | South Korea calls a timeout before Denmark takes a penalty at minute 497 | The penalty is saved. The new boosts start on the next attack. |
 
 Run these checks together with the complete match and tournament comparisons
