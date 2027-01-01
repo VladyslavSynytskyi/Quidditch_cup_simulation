@@ -2,6 +2,7 @@
 
 import random
 
+from engine.match_clock import advance_clock, maybe_take_weather_break, try_snitch_catch
 from engine.match_state import MatchState
 from engine.results import MatchResult
 
@@ -27,7 +28,6 @@ def simulate_match_detailed(team1, team2, time_limit=None) -> MatchResult:
     state = MatchState(team1, team2)
     team1_sim, team2_sim = state.teams
     ref_bias = state.conditions.referee_bias
-    min_step, max_step = state.conditions.step_range
 
     # Schedule the first penalty check before the first strategic timeout check.
     next_penalty_attack = random.randint(1, 10)
@@ -35,57 +35,11 @@ def simulate_match_detailed(team1, team2, time_limit=None) -> MatchResult:
     timeout_count = 0
     active_boosts = []
 
-    team1_seeker_skill = get_seeker_skill(team1_sim)
-    team2_seeker_skill = get_seeker_skill(team2_sim)
-    total_seeker_skill = team1_seeker_skill + team2_seeker_skill
-
-    weather_break = state.conditions.weather_break
-    if weather_break:
-        next_timeout_break = weather_break["per_attacks"]
-        timeout_break_length = weather_break["length"]
-        condition = weather_break["condition"]
-
-    while True:
-        # Advance time randomly
-        step = random.randint(min_step, max_step)
-        state.minute += step
-
-        if time_limit and state.minute > time_limit:
-            state.minute = time_limit
-            state.record("time_limit", None, "Snitch was not caught (time ran out).")
+    seeker_skills = (get_seeker_skill(team1_sim), get_seeker_skill(team2_sim))
+    while advance_clock(state, time_limit):
+        if try_snitch_catch(state, seeker_skills):
             break
-
-        # Snitch logic
-        if total_seeker_skill > 0:
-            snitch_threshold = total_seeker_skill * 0.001
-            if random.random() < snitch_threshold:
-                # Determine who caught it
-                winner = random.randint(1, total_seeker_skill)
-                state.record_catch(team1_sim if winner <= team1_seeker_skill else team2_sim)
-                break
-
-        # -- Timeout break logic (only for Cloudy, Sunny, Rainy) --
-        if (weather_break and next_timeout_break and state.attack_number > 0
-                and state.attack_number % next_timeout_break == 0
-                and (time_limit is None or state.minute + timeout_break_length < time_limit)):
-            if condition == "Cloudy":
-                if random.random() < 0.05:
-                    state.minute += timeout_break_length
-                    state.record("weather_timeout", None,
-                                 f"Fan interference timeout for {timeout_break_length} min (Cloudy).",
-                                 weather=condition, duration=timeout_break_length)
-            elif condition == "Sunny":
-                if random.random() < 0.20:
-                    state.minute += timeout_break_length
-                    state.record("weather_timeout", None,
-                                 f"Water break for {timeout_break_length} min (Sunny).",
-                                 weather=condition, duration=timeout_break_length)
-            elif condition == "Rainy":
-                if random.random() < 0.10:
-                    state.minute += timeout_break_length
-                    state.record("weather_timeout", None,
-                                 f"Lightning risk timeout for {timeout_break_length} min (Rainy).",
-                                 weather=condition, duration=timeout_break_length)
+        maybe_take_weather_break(state, time_limit)
 
         # Randomly select attacking team
         attacking, defending = (team1_sim, team2_sim) if random.choice([True, False]) else (team2_sim, team1_sim)

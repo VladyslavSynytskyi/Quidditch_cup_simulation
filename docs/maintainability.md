@@ -107,13 +107,21 @@ statistics separately and saves the score after each play in fixture
 order. Returning a `MatchResult` ends that state's lifetime. A rematch
 starts with new statistics and a new event list.
 
-The [match tests](../tests/test_simulation.py) use three examples from
+The [match clock](../engine/match_clock.py) allows play exactly at the
+time limit. A weather break must leave time for play to resume. Checking
+the schedule before drawing for a break keeps the next attack's random
+draws intact. Only a successful catch roll triggers the draw to choose
+the Seeker.
+
+The [match tests](../tests/test_simulation.py) use these examples from
 `v2.1.1` with the bundled Denmark and South Korea rosters.
 
 | Seed | Decision | Expected behaviour |
 | --- | --- | --- |
 | 9 | Clock advances from minute 1 to 3 | Denmark catches the Snitch with a three-minute limit. A two-minute limit ends play before the catch. |
 | 37 | A 14-minute water break would end at minute 55 | A 55-minute limit excludes the break. With a 56-minute limit, the break and a save occur at minute 55. |
+| 318 | A water break is due for consideration after 16 attacks | Denmark catches the Snitch at minute 45 before the break check. |
+| 105 | A 42-minute rain delay interrupts play | The delay and the next save are recorded in that order at minute 205. |
 | 12 | South Korea calls a timeout before Denmark takes a penalty at minute 497 | The penalty is saved. The new boosts start on the next attack. |
 
 Run these checks together with the complete match and tournament comparisons

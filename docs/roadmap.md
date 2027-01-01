@@ -57,7 +57,11 @@ measure and how to verify each change.
      All 145 Python tests passed. A separate comparison with `v2.1.1`
      matched 600 reports, input rosters and random states across 200 seeds.
      Chrome passed 779 integration and 25 playback checks and loaded 242 badges.
-   - [ ] Extract the clock, time limit, Snitch and weather break decisions.
+   - [x] Extract the clock, time limit, Snitch and weather break decisions.
+     All 149 Python tests passed. A comparison with `v2.1.1` across 400
+     seeds and six time-limit settings matched 2,400 reports, input rosters
+     and random states. Chrome passed 779 integration and 25 playback checks
+     and loaded 242 badges.
    - [ ] Isolate attacks, referee bias and the boost calculation shared
      by regular play and penalties.
    - [ ] Extract strategic timeouts and boost scheduling.

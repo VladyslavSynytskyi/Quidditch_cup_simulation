@@ -6,6 +6,7 @@ from contextlib import redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
 
+from engine.match_clock import maybe_take_weather_break, try_snitch_catch
 from engine.match_state import MatchState
 from models import Team
 from random_factors import apply_crowd_support, apply_weather, apply_weather_timeouts
@@ -101,6 +102,48 @@ class MatchTests(unittest.TestCase):
         self.assertEqual([(e.minute, e.type) for e in spare.events[-3:]],
                          [(55, "weather_timeout"), (55, "save"), (56, "time_limit")])
         self.assertEqual(spare.events[-3].details, {"weather": "Sunny", "duration": 14})
+
+    def test_snitch_catch_precedes_a_scheduled_weather_check(self):
+        result = self.play_detailed(seed=318)
+        self.assertIn("Water break: 12 minutes after every 16 attacks (Sunny)", result.random_factors)
+        self.assertEqual(result.team1_stats.attacks + result.team2_stats.attacks, 16)
+        self.assertNotIn("weather_timeout", [event.type for event in result.events])
+        last = result.events[-1]
+        self.assertEqual((last.minute, last.type, last.team, last.score),
+                         (45, "snitch_caught", "Denmark", (180, 40)))
+
+    def test_failed_snitch_roll_skips_the_seeker_draw(self):
+        random.seed(9)
+        state = MatchState(self.home, self.away)
+        before = random.getstate()
+        with patch("random.random", return_value=0.010) as draw:
+            self.assertFalse(try_snitch_catch(state, (6, 4)))
+        draw.assert_called_once_with()
+        self.assertEqual(random.getstate(), before)
+        self.assertEqual(state.events, [])
+
+    def test_ineligible_weather_breaks_consume_no_randomness(self):
+        random.seed(37)
+        state = MatchState(self.home, self.away)
+        interval = state.conditions.weather_break["per_attacks"]
+        duration = state.conditions.weather_break["length"]
+        state.minute = 41
+        before = random.getstate()
+        for attacks, limit in ((0, None), (interval - 1, None), (interval, 41 + duration)):
+            with self.subTest(attacks=attacks, limit=limit):
+                state.attack_number = attacks
+                maybe_take_weather_break(state, limit)
+                self.assertEqual(random.getstate(), before)
+                self.assertEqual(state.minute, 41)
+                self.assertEqual(state.events, [])
+
+    def test_rain_delay_records_the_restart_before_the_attack(self):
+        result = self.play_detailed(seed=105)
+        index = next(i for i, event in enumerate(result.events) if event.type == "weather_timeout")
+        delay, attack = result.events[index:index + 2]
+        self.assertEqual(delay.description, "Lightning risk timeout for 42 min (Rainy).")
+        self.assertEqual(delay.details, {"weather": "Rainy", "duration": 42})
+        self.assertEqual((delay.minute, attack.minute, attack.type), (205, 205, "save"))
 
     def test_timeout_boosts_do_not_affect_a_penalty_on_the_same_attack(self):
         # Applying the new boosts immediately turns this saved penalty into a goal.
