@@ -1,6 +1,7 @@
 [
   "engine/__init__.py",
   "engine/attacks.py",
+  "engine/brackets.py",
   "engine/catalogue.py",
   "engine/draws.py",
   "engine/match_clock.py",

@@ -1,8 +1,9 @@
 """Interactive tournament controls and terminal reports."""
 
 from cli.matches import print_match_result
+from engine.brackets import knockout_winner, qualifiers_per_group
 from engine.standings import ranked_names
-from engine.tournaments import Tournament, knockout_winner
+from engine.tournaments import Tournament
 
 
 def print_schedule(schedule, teams):
@@ -100,7 +101,7 @@ def _play_group(cup):
 def round_robin_group(group_names, teams_dict):
     cup = Tournament({name: teams_dict[name] for name in group_names})
     _play_group(cup)
-    return ranked_names(cup.rounds[0].standings)[:2]
+    return ranked_names(cup.rounds[0].standings)[:qualifiers_per_group(cup.fifa_style)]
 
 
 def canon_group(group_names, teams_dict):

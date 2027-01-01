@@ -3,6 +3,10 @@
 from dataclasses import asdict, dataclass, field
 from typing import Dict, List, Optional, Tuple
 
+from engine.brackets import (
+    ROUND_TITLES, build_ranked_pairs, build_split_bracket_pairs, get_bracket_order,
+    knockout_winner, next_round_pairs, opening_pairs,
+)
 from engine.catalogue import COUNTRY_DATA, HOUSE_NAMES, TEAM_NAMES, country_rows
 from engine.draws import (
     draw_replacements, draw_world_cup, get_team_allocation, load_countries_by_continent,
@@ -30,44 +34,6 @@ def create_default_teams():
     for name in TEAM_NAMES:
         teams[name] = create_random_team(name)
     return teams
-
-
-def build_split_bracket_pairs(group_winners, group_runners_up):
-    n = len(group_winners)
-    pairs = []
-    for i in range(0, n, 2):
-        pairs.append((group_winners[i], group_runners_up[i+1]))
-    for i in range(1, n, 2):
-        pairs.append((group_winners[i], group_runners_up[i-1]))
-    return pairs
-
-
-def get_bracket_order(n):
-    if n < 1 or n & (n - 1):
-        raise ValueError("Bracket size must be a positive power of two.")
-    if n == 1:
-        return [0]
-    prev = get_bracket_order(n // 2)
-    order = []
-    for x in prev:
-        order.append(x)
-        order.append(n - 1 - x)
-    return order
-
-
-def build_ranked_pairs(group_winners_points):
-    seeds = ranked_names(group_winners_points)
-    return [(seeds[i], seeds[-1 - i]) for i in get_bracket_order(len(seeds) // 2)]
-
-
-def knockout_winner(result):
-    if result.team1_score == result.team2_score:
-        return result.snitch_catcher
-    return result.team1 if result.team1_score > result.team2_score else result.team2
-
-
-ROUND_TITLES = {16: "Round of 32", 8: "Round of 16", 4: "Quarterfinals",
-                2: "Semifinals", 1: "Finals"}
 
 
 @dataclass
@@ -171,21 +137,15 @@ class Tournament:
 
     def _advance(self, finished):
         if finished.standings is not None:
-            rankings = [ranked_names(group.standings) for group in self.rounds]
-            if len(rankings) == 1:
-                self.champion = rankings[0][0]
+            if len(self.rounds) == 1:
+                self.champion = ranked_names(finished.standings)[0]
                 return
-            if self.fifa_style:
-                pairs = build_split_bracket_pairs([r[0] for r in rankings], [r[1] for r in rankings])
-            else:
-                winners = {r[0]: group.standings[r[0]] for group, r in zip(self.rounds, rankings)}
-                pairs = build_ranked_pairs(winners)
+            pairs = opening_pairs([group.standings for group in self.rounds], self.fifa_style)
         else:
-            winners = [knockout_winner(result) for result in finished.results]
-            if len(winners) == 1:
-                self.champion = winners[0]
+            if len(finished.results) == 1:
+                self.champion = knockout_winner(finished.results[0])
                 return
-            pairs = list(zip(winners[::2], winners[1::2]))
+            pairs = next_round_pairs(finished.results)
         self.rounds.append(Round(ROUND_TITLES[len(pairs)], pairs))
 
     def simulate_round(self):

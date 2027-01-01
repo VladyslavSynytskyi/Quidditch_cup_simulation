@@ -151,6 +151,12 @@ print(json.dumps(sorted(forbidden.intersection(sys.modules))))
 
         self.assertEqual(list(init_results_table()), TEAM_NAMES)
 
+    def test_tournament_bracket_imports_share_the_implementation(self):
+        self.assert_reexports("engine.tournaments", "engine.brackets", (
+            "ROUND_TITLES", "build_ranked_pairs", "build_split_bracket_pairs",
+            "get_bracket_order", "knockout_winner",
+        ))
+
     def test_legacy_match_and_cup_imports_share_the_implementations(self):
         self.assert_reexports("simulation", "engine.simulation", (
             "get_attack_value", "get_defense_value", "get_seeker_skill", "simulate_match_detailed",

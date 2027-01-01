@@ -217,6 +217,8 @@ completed cup.
 | Three teams tie on 4 Canon points | Two catches in 140 minutes beat two in 180. Both rank above a single catch in 40 minutes despite smaller score differences. |
 | Tie on Standard points and score difference | The team that scored more ranks higher. Equal totals preserve draw order. |
 | Tie every group match and finish level on all criteria | Standard crosses adjacent groups. Canon seeds the group winners in draw order. The first knockout round starts empty. |
+| Four Canon group winners tie on points and catches | Shorter total catching time ranks higher. Equal times and scoring records preserve group order. |
+| Two tied quarterfinals and two where the Snitch catcher loses | The four winners advance in fixture order. The first two meet in one semifinal and the last two meet in the other. |
 | Submit the second fixture before the first | Reject the result without changing the table, schedule or random state. The first fixture can still be recorded. |
 
 The [draw functions](engine.md#draw-weights) live in `engine.draws`.
@@ -234,6 +236,12 @@ rules](engine.md#group-standings). The browser reconstructs each group's
 previous ranks by applying all but its latest result to a fresh table.
 This keeps the live standings intact after a restore. The original
 `engine.tournaments` imports still resolve to the same functions.
+
+The [bracket rules](engine.md#world-cup-brackets) determine how many
+teams advance and which team wins a knockout. The CLI and browser read
+these rules directly from `engine.brackets`. The browser shows qualifiers
+only after the group's last result is recorded. The tournament schedules
+the opening knockout round once all groups are complete.
 
 ```bash
 python -m unittest tests.test_tournament_rules tests.test_tournament_engine tests.test_tournaments

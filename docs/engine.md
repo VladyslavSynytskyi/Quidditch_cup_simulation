@@ -138,6 +138,24 @@ highest eligible bonus applies. Winning by more than 50, 100 or 150 adds
 1, 3 or 5 points respectively. At exactly 150 the winner earns 5 points
 in total. Teams level on every criterion keep their draw order.
 
+### World Cup brackets
+
+[`engine.brackets`](../engine/brackets.py) builds the opening fixtures
+from the final group tables in draw order. A four-team House Cup ends
+with the group winner and skips this step.
+
+- **Standard** advances two teams per group. The winner of Group 1 plays
+  the runner-up of Group 2. The reverse pairing goes in the opposite
+  half of the bracket. The same pattern repeats for each adjacent pair
+  of groups.
+- **Canon** advances one team per group. Rank the winners together using
+  the [group tie-breaks](#group-standings), keeping group order for exact
+  ties. With eight qualifiers the fixtures are 1 vs 8, 4 vs 5, 2 vs 7
+  and 3 vs 6 in that order.
+
+The higher score wins a knockout match. The Snitch catcher advances
+on a tie. Winners of adjacent fixtures meet next, without reseeding.
+
 ### World Cup commands in the browser worker
 
 The World Cup screen requests a draft with `type: "world-cup"`,

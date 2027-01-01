@@ -6,8 +6,9 @@ import unittest
 from pathlib import Path
 
 from engine.tournaments import (
-    Tournament, draw_replacements, draw_world_cup, get_team_allocation, init_results_table,
-    pick_random_teams_by_continent, ranked_names, update_standings,
+    Tournament, build_ranked_pairs, draw_replacements, draw_world_cup, get_bracket_order,
+    get_team_allocation, init_results_table, pick_random_teams_by_continent, ranked_names,
+    update_standings,
 )
 from models import create_random_team
 from results import MatchResult, MatchStatistics
@@ -124,6 +125,40 @@ class TournamentRuleTests(unittest.TestCase):
                 self.assertEqual(cup.current_round.fixtures, pairs)
                 self.assertEqual(cup.current_round.results, [])
                 self.assertEqual(random.getstate(), state)
+
+    def test_canon_seeds_use_catch_time_then_group_order_for_tied_winners(self):
+        winners = init_results_table(["D", "C", "B", "A"], fifa_style=False)
+        for name, minutes in (("D", 120), ("C", 100), ("B", 80), ("A", 100)):
+            winners[name].update({"points": 5, "snitches caught": 2,
+                                  "total snitch catching time": minutes})
+        self.assertEqual(build_ranked_pairs(winners), [("B", "D"), ("C", "A")])
+
+    def test_canon_bracket_order_mirrors_seeds_and_rejects_invalid_sizes(self):
+        self.assertEqual(get_bracket_order(8), [0, 7, 3, 4, 1, 6, 2, 5])
+        for size in (-1, 0, 3, 6):
+            with self.subTest(size=size), self.assertRaisesRegex(ValueError, "positive power of two"):
+                get_bracket_order(size)
+
+    def test_knockout_winners_advance_in_fixture_order_without_reseeding(self):
+        teams = {name: create_random_team(name) for name in "ABCDEFGHIJKLMNOP"}
+        cup = Tournament(teams)
+        for _ in range(24):
+            cup.record_result(drawn_result(cup.next_fixture))
+        quarters = cup.current_round
+        self.assertEqual(quarters.fixtures, [("A", "F"), ("I", "N"), ("E", "B"), ("M", "J")])
+        # A catch breaks a tie, but a team that catches while behind can still lose.
+        games = [
+            ("A", "F", 150, 150, "F"),
+            ("I", "N", 160, 150, "N"),
+            ("E", "B", 150, 160, "E"),
+            ("M", "J", 150, 150, "M"),
+        ]
+        state = random.getstate()
+        for game in games:
+            cup.record_result(MatchResult(*game, 60, MatchStatistics(), MatchStatistics(), [], []))
+        self.assertEqual(quarters.to_dict()["winners"], ["F", "I", "B", "M"])
+        self.assertEqual(cup.current_round.fixtures, [("F", "I"), ("B", "M")])
+        self.assertEqual(random.getstate(), state)
 
     def test_out_of_order_result_leaves_the_schedule_and_table_untouched(self):
         cup = Tournament.house_cup()

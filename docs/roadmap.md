@@ -102,8 +102,11 @@ measure and how to verify each change.
      matched `v2.1.1` after each of 12,000 scripted fixtures across 2,000
      Standard and Canon groups. All 173 Python tests passed. Chrome
      passed 779 integration and 25 playback checks and loaded 242 badges.
-   - [ ] Separate qualification, bracket seeding and knockout winners.
-     Check both formats and every World Cup size.
+   - [x] Separate [qualification, bracket seeding and knockout winners](engine.md#world-cup-brackets).
+     All 1,200 scripted cups matched `v2.1.1` across both formats and
+     all three sizes, including 15,600 knockouts and 2,012 tied scores.
+     All 177 Python tests passed. Chrome passed 779 integration and 25
+     playback checks and loaded 242 badges from the rebuilt ZIP.
    - [ ] Separate group scheduling and round progression. Keep watched
      results pending until recorded and advance each fixture only once.
    - [ ] Review the five original tournament callers and module coupling.
