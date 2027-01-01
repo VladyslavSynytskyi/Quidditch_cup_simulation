@@ -132,26 +132,27 @@ and stays outside the browser package.
 
 ### Engine boundary tests
 
-Run the focused checks before and after each module move.
+Run the focused checks with Python 3.11 before and after each module move.
 
 ```bash
 python -m unittest -v tests.test_engine_boundaries tests.test_web_package
 ```
 
-The [import tests](../tests/test_engine_boundaries.py) load the engine in
-a clean interpreter and play a House Cup fixture. Loading the CLI, browser
-or compatibility modules fails the check. The tests verify that legacy
-imports from `models`, `random_factors`, `results`, `simulation` and
-`tournaments` refer to the same objects as their implementations.
-A separate check compares the actual
-types returned by the engine with the player, team and report types used
-by existing callers.
+The [boundary tests](../tests/test_engine_boundaries.py) check the
+[engine dependencies](engine.md#engine-dependencies) in three ways.
 
-The engine now imports only its own modules and the Python standard
-library. The browser ZIP omits the root compatibility wrappers for
-[models](../models.py), [match conditions](../random_factors.py) and
-[results](../results.py). The engine still reads the country catalogue
-from [world_population.csv](../world_population.csv).
+1. Inspect Python import statements, including those inside functions.
+   The engine can import its own modules and the standard library.
+2. Load all engine modules in a clean interpreter with the checkout
+   available. Play one fixture and check that the CLI, browser and root
+   compatibility modules stayed unloaded.
+3. Copy only the engine Python sources and `world_population.csv` into a
+   temporary directory. Finish a House Cup and a 16-team Standard World
+   Cup there. Check their stages, fixture counts and champions.
+
+Separate compatibility checks verify that the five legacy modules
+re-export the original objects and that the engine returns the same
+player, team and report types existing callers use.
 
 The [package tests](../tests/test_web_package.py) start both cup sessions
 and play an exhibition using only the files in the
@@ -219,18 +220,31 @@ reported values. The rows are grouped by the phase that addresses them.
 
 ### Dependency checks
 
-- At `v2.1.1`, Sigrid reported **Root files → CLI → engine → Root files**.
-  For example, `main.py` used `cli/matches.py`, which used
-  `engine/simulation.py`, which imported the root `results.py`.
-  Moving `apply_all_factors` to `engine.random_factors` removed the last
-  import from the engine back to a root Python module. A local review
-  of Python imports found no remaining cycle between the five production
-  components. A new Sigrid measurement is pending.
-- All 511 measured engine lines are in externally referenced modules.
-  `tournaments.py` accounts for 275 lines and 20 incoming calls from five
-  modules. `simulation.py` accounts for 206 lines and `catalogue.py` for 30.
-  Keep the entry points that callers need. Extract internal rules where
-  doing so reduces how much callers need to know about the implementation.
+At `v2.1.1`, Sigrid reported **Root files → CLI → engine → Root files**.
+The Phase 2 review compared direct Python imports between production
+components in `v2.1.1` and `a052aef`. Each cell lists the other components
+that the row imports. Repeated imports count once.
+
+| Component | v2.1.1 | After the three moves |
+| --- | --- | --- |
+| Root files | CLI, engine | CLI, engine |
+| CLI | Engine, root files | Engine |
+| Engine | Root files | None |
+| Web | Engine, root files | Engine |
+| Tools | Engine | Engine |
+
+The local Python component graph is now acyclic. A developer can copy
+`engine/` and the country data to try a tournament rule in isolation.
+Previously they also needed three Python files from the repository root.
+The standalone cup test protects this use case. The three compatibility
+wrappers still need maintenance when exposing new names to legacy callers.
+
+The Sigrid scores remain pending. The engine now contains more code,
+so compare the scope of the next scan with the baseline. All 511 original
+engine lines were in externally referenced modules. `tournaments.py`
+accounted for 275 lines and 20 incoming calls from five modules,
+`simulation.py` for 206 lines and `catalogue.py` for 30. The module moves
+leave the tournament callers and match decision logic in place.
 
 ### Comparing future scans
 

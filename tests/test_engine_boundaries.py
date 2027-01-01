@@ -1,9 +1,12 @@
 """Compatibility and dependency checks for the shared Python engine."""
 
+import ast
 import json
 import random
+import shutil
 import subprocess
 import sys
+import tempfile
 import unittest
 from importlib import import_module
 from pathlib import Path
@@ -18,6 +21,51 @@ FACTOR_FUNCTIONS = (
 
 
 class EngineBoundaryTests(unittest.TestCase):
+    def test_engine_imports_only_itself_and_the_standard_library(self):
+        # Include imports inside functions and branches that a seeded match may miss.
+        allowed = sys.stdlib_module_names | {"engine"}
+        for path in sorted((ROOT / "engine").rglob("*.py")):
+            relative = path.relative_to(ROOT)
+            for node in ast.walk(ast.parse(path.read_bytes(), filename=str(relative))):
+                if isinstance(node, ast.Import):
+                    modules = [alias.name for alias in node.names]
+                elif isinstance(node, ast.ImportFrom):
+                    if node.level:
+                        self.assertLessEqual(node.level, len(relative.parent.parts),
+                                             f"{relative}:{node.lineno} imports outside engine")
+                        continue
+                    modules = [node.module]
+                else:
+                    continue
+                for module in modules:
+                    if module.partition(".")[0] not in allowed:
+                        self.fail(f"{relative}:{node.lineno} imports {module} outside the engine")
+
+    def test_engine_finishes_cups_with_only_its_sources_and_country_data(self):
+        code = """
+import json, random, sys
+sys.path.insert(0, ".")
+from engine.tournaments import Tournament
+
+random.seed(49)
+for cup in (Tournament.house_cup(), Tournament.world_cup(16)):
+    cup.simulate_remaining()
+    report = cup.to_dict()
+    played = sum(len(group["results"]) for group in report["rounds"])
+    print(json.dumps([report["stage"], played, report["champion"] in report["teams"]]))
+"""
+        with tempfile.TemporaryDirectory() as folder:
+            for source in (ROOT / "engine").rglob("*.py"):
+                target = Path(folder) / source.relative_to(ROOT)
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(source, target)
+            shutil.copy(ROOT / "world_population.csv", folder)
+            output = subprocess.check_output(
+                [sys.executable, "-I", "-S", "-B", "-c", code], cwd=folder, timeout=30
+            )
+        self.assertEqual([json.loads(line) for line in output.splitlines()],
+                         [["complete", 6, True], ["complete", 31, True]])
+
     def test_engine_loads_and_plays_without_interfaces_or_compatibility_modules(self):
         # Test discovery already imports both interfaces. Use a clean interpreter
         # so those cached modules cannot hide a new dependency.

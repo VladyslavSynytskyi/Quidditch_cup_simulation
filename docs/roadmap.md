@@ -25,7 +25,7 @@ measure and how to verify each change.
      passed 779 integration and 25 playback checks and loaded 242 badges
      from the same ZIP. Production code is unchanged. A new Sigrid scan
      is pending.
-2. [ ] **Engine boundaries.** Move shared models, results and random factors
+2. [x] **Engine boundaries.** Move shared models, results and random factors
    into the engine. Preserve legacy imports and verify the packaged worker.
    - [x] [Protect existing imports and worker startup](maintainability.md#engine-boundary-tests).
      All 10 focused checks and 135 Python tests passed. The new checks
@@ -42,8 +42,12 @@ measure and how to verify each change.
      and cup reports and random states still match `v2.1.1`. All 138
      Python tests passed. Chrome passed 779 integration and 25 playback
      checks and loaded all 242 badges.
-   - [ ] Verify the engine can run without root Python modules, review
-     the dependency cycle and check the same ZIP in all three browsers.
+   - [x] Finish a House Cup and a 16-team World Cup using only the engine
+     sources and country data. The [Python import review](maintainability.md#dependency-checks)
+     found no remaining cycle between components. A new Sigrid scan is pending.
+   - Phase 2 passed all 140 Python tests. Chrome, Firefox and Edge each
+     passed 779 integration and 25 playback checks and loaded 242 badges
+     from the same ZIP. Both references were verified against `v2.1.1`.
 3. [ ] **Matches.** Separate clock, attack, Snitch, penalty and timeout
    decisions while preserving their order and the recorded event stream.
 4. [ ] **Tournaments.** Isolate draws, standings and bracket calculations

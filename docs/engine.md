@@ -6,10 +6,32 @@ The CLI calls Python directly. The browser sends commands to a worker
 that runs the same engine through Pyodide. See the [Python bridge](../web/python/bridge.py)
 and [worker](../web/js/worker.js) for the interface between them.
 
+- [Engine dependencies](#engine-dependencies)
 - [Team catalogue](#team-catalogue) and [badge artwork](#badge-artwork)
 - [Run a tournament in Python](#running-a-tournament-without-the-cli)
 - [World Cup commands](#world-cup-commands-in-the-browser-worker)
 - [World Cup files](#world-cup-checkpoints-in-the-browser-worker) and [House Cup files](#house-cup-checkpoints-in-the-browser-worker)
+
+## Engine dependencies
+
+The [engine](../engine/) uses the Python standard library. To run it
+outside this checkout, copy the `engine/` directory and place
+[`world_population.csv`](../world_population.csv) beside it. The team
+catalogue and automatic World Cup draw read that file relative to the
+package. See the [standalone tournament example](#running-a-tournament-without-the-cli).
+
+Import from `engine.models` for rosters, `engine.simulation` for matches
+and `engine.tournaments` for cups. Match conditions live in
+`engine.random_factors`. Both interfaces read the same `engine.results`
+objects. The CLI handles terminal output and the browser bridge handles
+worker commands and save files.
+
+The root Python modules preserve older imports. In particular,
+`simulation` and `tournaments` also load interactive CLI functions.
+Keep imports inside the engine within the package or standard library.
+When adding an engine module used in the browser, include it in the
+[worker manifest](../web/engine-files.json) and run the
+[boundary tests](maintainability.md#engine-boundary-tests).
 
 ## Team catalogue
 
