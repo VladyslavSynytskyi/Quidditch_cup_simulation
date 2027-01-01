@@ -48,7 +48,7 @@ For connection errors, see [Startup help](manual.md#startup-help).
 - `engine/match_state.py` – Prepares private rosters, tracks the clock, scores and statistics, and records each play.
 - `engine/results.py` – Match results, statistics and ordered events for playback.
 - `results.py` – Preserves the original imports for match results, events and statistics.
-- `cli/matches.py` – `simulate_match()` plays and reports a fresh match. `print_match_result(result)` displays an existing result without rerunning it.
+- `cli/matches.py` – `select_match_teams()` checks both rosters in the order entered. `simulate_match()` plays and reports a fresh match. `print_match_result(result)` displays an existing result without rerunning it.
 - `simulation.py` – Preserves the original imports for existing callers.
 - `engine/random_factors.py` – Match conditions that modify player skills and match flow.
 - `random_factors.py` – Preserves the original imports for weather options and match conditions.
@@ -57,7 +57,7 @@ For connection errors, see [Startup help](manual.md#startup-help).
 - `engine/draws.py` – World Cup regional allocations, population weights, full draws and replacements.
 - `engine/standings.py` – Group tables, Standard and Canon points, catch statistics and tie-breaks.
 - `engine/brackets.py` – World Cup qualification, knockout pairings and winners.
-- `cli/tournaments.py` – Interactive tournament prompts and reports.
+- `cli/tournaments.py` – Prompts for cup size and World Cup rules, steps through fixtures and displays tournament reports.
 - `tournaments.py` – Preserves the original tournament imports.
 - `world_population.csv` – Country data used to randomly select teams for large tournaments.
 - `DenSKo.json` – Example JSON file containing two premade teams.

@@ -143,8 +143,12 @@ measure and how to verify each change.
      A valid empty list still clears the collection. Both bundled team
      lists loaded correctly and 100 successful sessions matched `v2.1.1`.
      All 31 focused CLI checks and 195 Python tests passed.
-   - [ ] Separate match and tournament prompts from simulation. Check
-     team selection order, all cup sizes and the legacy `fifa` spelling.
+   - [x] Separate match and tournament prompts from simulation. Across
+     11 seeded sessions covering 643 fixtures, terminal output and final
+     random states matched `v2.1.1` for exhibition play, the House Cup
+     and every World Cup size with `standard`, `canon` and `fifa`.
+     All 33 focused CLI checks and 197 Python tests passed. A separate
+     test setup fix for saved links in custom draws passed 500 seeds.
    - [ ] Simplify menu dispatch and keep `python main.py` as the entry
      point. Preserve menu text, retries and the active team collection.
    - [ ] Compare CLI sessions and complexity with the release, run the

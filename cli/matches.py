@@ -1,7 +1,32 @@
 """Play a match in the terminal or display a previously recorded result."""
 
+from cli.teams import list_teams
 from engine.results import MatchResult
 from engine.simulation import simulate_match_detailed
+
+
+def select_match_teams(teams):
+    """Return two complete teams in selection order, or None to retry from the menu."""
+    if len(teams) < 2:
+        print("You need at least two teams to simulate a match.")
+        return None
+
+    print("Available teams:")
+    list_teams(teams)
+    first = input("Enter name of Team 1: ").strip()
+    second = input("Enter name of Team 2: ").strip()
+    if first not in teams or second not in teams:
+        print("One or both teams not found.")
+        return None
+    if first == second:
+        print("Choose two different teams.")
+        return None
+
+    team1, team2 = teams[first], teams[second]
+    if len(team1.players) != 7 or len(team2.players) != 7:
+        print("Both teams must have 7 players.")
+        return None
+    return team1, team2
 
 
 def print_match_result(result: MatchResult) -> None:

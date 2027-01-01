@@ -77,7 +77,9 @@ roles before prompting for a name or skill. A rejected entry leaves
 the slot and its default player number available.
 
 The menu tests intercept match and tournament calls to check selection
-order and arguments. The [match tests](../tests/test_cli_matches.py)
+order, validation messages and random state. A four-team cup skips the
+rules prompt. At each World Cup size, `standard` and `fifa` select Standard
+rules and `canon` selects Canon. The [match tests](../tests/test_cli_matches.py)
 also play a real seeded fixture from the bundled team file. Run the
 focused suite from the repository root.
 

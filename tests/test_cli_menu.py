@@ -196,7 +196,33 @@ class MenuTests(unittest.TestCase):
         play.assert_called_once()
         self.assertEqual([team.name for team in play.call_args.args], ["B", "A"])
 
+    def test_invalid_match_choices_return_to_the_menu_without_random_draws(self):
+        state = random.getstate()
+        text = self.run_menu(
+            "1", "Z", "n", "8", "1", "A", "n",
+            "8", "Missing", "Missing", "8", "A", "A", "8", "Z", "A", "4",
+        )
+        selection = "Available teams:\n- Z\n- A\nEnter name of Team 1: Enter name of Team 2: "
+        self.assertEqual(text.count(selection), 3)
+        self.assertIn(selection + "One or both teams not found.", text)
+        self.assertIn(selection + "Choose two different teams.", text)
+        self.assertIn(selection + "Both teams must have 7 players.", text)
+        self.assertIn("Choose an option: - Z\n- A\n", text)
+        self.assertEqual(random.getstate(), state)
+
+    def test_all_world_cup_sizes_accept_both_rules_and_the_legacy_alias(self):
+        state = random.getstate()
+        for size in (16, 32, 64):
+            for rules, standard in ((" Standard ", True), (" caNON ", False), (" FiFa ", True)):
+                with self.subTest(size=size, rules=rules), patch("main.run_tournament") as play:
+                    text = self.run_menu("9", f" {size} ", rules)
+                    self.assertIn("How many teams do you want to simulate? (4/16/32/64): "
+                                  "Group rules (standard/canon): ", text)
+                    play.assert_called_once_with(size, standard)
+        self.assertEqual(random.getstate(), state)
+
     def test_tournament_validation_and_dispatch(self):
+        state = random.getstate()
         with patch("main.tournament_4_teams") as house, patch("main.run_tournament") as world:
             text = self.run_menu(
                 "9", "many", "9", "8", "9", "16", "unknown", "9", "4",
@@ -208,3 +234,4 @@ class MenuTests(unittest.TestCase):
         self.assertEqual(text.count("Group rules (standard/canon): "), 4)
         house.assert_called_once_with()
         self.assertEqual(world.call_args_list, [call(16, True), call(32, False), call(64, True)])
+        self.assertEqual(random.getstate(), state)

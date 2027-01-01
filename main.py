@@ -1,7 +1,7 @@
-from cli.matches import simulate_match
+from cli.matches import select_match_teams, simulate_match
 from cli.team_files import load_teams, save_teams
 from cli.teams import add_player, create_team, list_teams, view_team
-from cli.tournaments import tournament_4_teams, run_tournament
+from cli.tournaments import run_tournament, select_group_rules, select_tournament_size, tournament_4_teams
 
 # Preserve the original player and roster imports for callers of main.
 from engine.models import Player as Player, Team as Team, create_random_team as create_random_team
@@ -19,6 +19,25 @@ def print_menu():
     print("8. Simulate a match")
     print("9. Play a tournament")
     print("0. Exit")
+
+
+def _play_match(teams):
+    opponents = select_match_teams(teams)
+    if opponents is not None:
+        simulate_match(*opponents)
+
+
+def _play_tournament():
+    size = select_tournament_size()
+    if size is None:
+        return
+    if size == 4:
+        tournament_4_teams()
+        return
+    standard = select_group_rules()
+    if standard is not None:
+        run_tournament(size, standard)
+
 
 def main():
     print("Unofficial, non-commercial fan project. No affiliation with or endorsement by Warner Bros. or J.K. Rowling.")
@@ -50,46 +69,10 @@ def main():
             teams = load_teams(current=teams)
 
         elif choice == "8":
-            if len(teams) < 2:
-                print("You need at least two teams to simulate a match.")
-                continue
-            print("Available teams:")
-            list_teams(teams)
-            team1_name = input("Enter name of Team 1: ").strip()
-            team2_name = input("Enter name of Team 2: ").strip()
-            if team1_name not in teams or team2_name not in teams:
-                print("One or both teams not found.")
-                continue
-            if team1_name == team2_name:
-                print("Choose two different teams.")
-                continue
-            team1 = teams[team1_name]
-            team2 = teams[team2_name]
-            if len(team1.players) != 7 or len(team2.players) != 7:
-                print("Both teams must have 7 players.")
-                continue
-            simulate_match(team1, team2)
+            _play_match(teams)
 
         elif choice == "9":
-            try:
-                number_of_teams = int(input("How many teams do you want to simulate? (4/16/32/64): ").strip())
-            except ValueError:
-                print("Please enter a valid number (4, 16, 32, or 64).")
-                continue
-            if number_of_teams not in [4, 16, 32, 64]:
-                print("Invalid number of teams. Please enter 4, 16, 32, or 64.")
-                continue
-            if number_of_teams == 4:
-                tournament_4_teams()
-            else:
-                style = input("Group rules (standard/canon): ").strip().lower()
-                if style in ("standard", "fifa"):
-                    run_tournament(number_of_teams, True)
-                elif style == "canon":
-                    run_tournament(number_of_teams, False)
-                else: 
-                    print("Invalid input. Please enter 'standard' or 'canon'.")
-                    continue
+            _play_tournament()
 
         elif choice == "0":
             print("Goodbye!")

@@ -6,6 +6,29 @@ from engine.standings import ranked_names
 from engine.tournaments import Tournament
 
 
+def select_tournament_size():
+    try:
+        size = int(input("How many teams do you want to simulate? (4/16/32/64): ").strip())
+    except ValueError:
+        print("Please enter a valid number (4, 16, 32, or 64).")
+        return None
+    if size not in (4, 16, 32, 64):
+        print("Invalid number of teams. Please enter 4, 16, 32, or 64.")
+        return None
+    return size
+
+
+def select_group_rules():
+    """Return True for Standard, False for Canon, or None for invalid input."""
+    style = input("Group rules (standard/canon): ").strip().lower()
+    if style in ("standard", "fifa"):
+        return True
+    if style == "canon":
+        return False
+    print("Invalid input. Please enter 'standard' or 'canon'.")
+    return None
+
+
 def print_schedule(schedule, teams):
     print("\n--- Tournament Schedule ---")
     for i, (a, b) in enumerate(schedule, 1):
