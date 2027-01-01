@@ -131,6 +131,21 @@ class MenuTests(unittest.TestCase):
         self.assertIn("Team not found.", text)
         self.assertIn("Team: A\n  Alex (Seeker, Skill: 8)", text)
 
+    def test_loading_a_saved_empty_list_replaces_unsaved_teams(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "empty teams.json"
+            text = self.run_menu("6", f" {path} ", "1", "Owls", "n", "7", f" {path} ", "4")
+            self.assertEqual(path.read_bytes(), b"[]")
+        self.assertIn(f"Teams saved to {path}", text)
+        self.assertIn(f"Loaded 0 teams from {path}", text)
+        self.assertIn("No teams created yet.", text)
+
+    def test_blank_save_filename_returns_to_the_menu_without_losing_teams(self):
+        text = self.run_menu("1", "Owls", "n", "6", "   ", "4")
+        self.assertIn("Enter filename to save teams (e.g., teams.json): Invalid filename.", text)
+        self.assertNotIn("Teams saved to", text)
+        self.assertIn("Choose an option: - Owls\n", text)
+
     def test_match_requires_two_distinct_complete_teams_and_keeps_selection_order(self):
         with patch("main.simulate_match") as play:
             text = self.run_menu(

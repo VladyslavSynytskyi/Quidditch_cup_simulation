@@ -1,41 +1,11 @@
-import json
-
 from cli.matches import simulate_match
+from cli.team_files import load_teams, save_teams
 from cli.teams import add_player, create_team, list_teams, view_team
 from cli.tournaments import tournament_4_teams, run_tournament
-from engine.models import Team
 
 # Preserve the original player and roster imports for callers of main.
-from engine.models import Player as Player, create_random_team as create_random_team
+from engine.models import Player as Player, Team as Team, create_random_team as create_random_team
 
-
-def save_teams(teams):
-    filename = input("Enter filename to save teams (e.g., teams.json): ").strip()
-    if not filename:
-        print("Invalid filename.")
-        return
-    data = [team.to_dict() for team in teams.values()]
-    with open(filename, "w") as f:
-        json.dump(data, f, indent=2)
-    print(f"Teams saved to {filename}")
-
-def load_teams():
-    filename = input("Enter filename to load teams from (e.g., teams.json): ").strip()
-    if not filename:
-        print("Invalid filename.")
-        return {}
-    try:
-        with open(filename, "r") as f:
-            data = json.load(f)
-        teams = {}
-        for team_data in data:
-            team = Team.from_dict(team_data)
-            teams[team.name] = team
-        print(f"Loaded {len(teams)} teams from {filename}")
-        return teams
-    except FileNotFoundError:
-        print(f"No file named {filename} found.")
-        return {}
 
 def print_menu():
     print("\n=== Quidditch Simulation CLI ===")

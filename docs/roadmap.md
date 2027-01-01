@@ -135,8 +135,12 @@ measure and how to verify each change.
      Across 100 seeded sessions, terminal output, saved JSON bytes and
      final random states matched `v2.1.1`. All 26 focused CLI checks
      and 190 Python tests passed.
-   - [ ] Isolate team file prompts and JSON handling. Keep the existing
-     `main.save_teams` and `main.load_teams` imports and file format.
+   - [x] Isolate [team file prompts and JSON handling](../cli/team_files.py).
+     The original `main.save_teams` and `main.load_teams` imports still work.
+     Output, file bytes and random state matched `v2.1.1` in 100 sessions.
+     All 28 focused CLI checks and 192 Python tests passed.
+   - [ ] Fix failed loads separately. Keep unsaved teams on failure and
+     replace the collection when a valid file contains an empty list.
    - [ ] Separate match and tournament prompts from simulation. Check
      team selection order, all cup sizes and the legacy `fifa` spelling.
    - [ ] Simplify menu dispatch and keep `python main.py` as the entry
