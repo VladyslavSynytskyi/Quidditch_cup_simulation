@@ -6,6 +6,7 @@ from contextlib import redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
 
+from engine.match_state import MatchState
 from models import Team
 from random_factors import apply_crowd_support, apply_weather, apply_weather_timeouts
 from results import MatchEvent, MatchResult, MatchStatistics
@@ -171,6 +172,31 @@ class MatchTests(unittest.TestCase):
 
     def test_match_effects_do_not_change_saved_rosters(self):
         self.play(seed=7)
+        self.assertEqual([self.home.to_dict(), self.away.to_dict()], self.rosters)
+
+    def test_rematch_leaves_the_previous_report_intact(self):
+        first = self.play_detailed(seed=7)
+        snapshot = first.to_dict()
+        second = simulate_match_detailed(self.home, self.away, time_limit=30)
+        self.assertIsNot(first.events, second.events)
+        self.assertIsNot(first.team1_stats, second.team1_stats)
+        self.assertIsNot(first.team2_stats, second.team2_stats)
+        self.assertEqual(first.to_dict(), snapshot)
+        self.assertEqual([self.home.to_dict(), self.away.to_dict()], self.rosters)
+
+    def test_match_preparation_sums_effects_before_clamping_private_skills(self):
+        def conditions(home, away):
+            deltas = {id(player): [] for player in home.players + away.players}
+            deltas[id(home.players[0])] = [10, -10]
+            deltas[id(home.players[1])] = [10]
+            deltas[id(away.players[0])] = [-10]
+            return deltas, [], None, (1, 5), []
+
+        with patch("engine.match_state.apply_all_factors", side_effect=conditions):
+            home, away = MatchState(self.home, self.away).teams
+        self.assertEqual(home.players[0].skill, self.home.players[0].skill)
+        self.assertEqual(home.players[1].skill, 10)
+        self.assertEqual(away.players[0].skill, 1)
         self.assertEqual([self.home.to_dict(), self.away.to_dict()], self.rosters)
 
     def test_weather_changes_every_players_skill(self):

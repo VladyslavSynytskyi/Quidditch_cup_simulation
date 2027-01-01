@@ -39,6 +39,7 @@ For connection errors, see [Startup help](manual.md#startup-help).
 - `engine/models.py` – Players, teams, role limits and random roster creation.
 - `models.py` – Preserves the original player and team imports for existing callers.
 - `engine/simulation.py` – `simulate_match_detailed()` runs a match silently and returns a `MatchResult`.
+- `engine/match_state.py` – Prepares private rosters, tracks the clock, scores and statistics, and records each play.
 - `engine/results.py` – Match results, statistics and ordered events for playback.
 - `results.py` – Preserves the original imports for match results, events and statistics.
 - `cli/matches.py` – `simulate_match()` plays and reports a fresh match. `print_match_result(result)` displays an existing result without rerunning it.

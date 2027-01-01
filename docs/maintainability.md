@@ -99,6 +99,14 @@ the clock, check the limit, try the Snitch, consider a weather break,
 resolve the attack, check for a strategic timeout and then check for a
 penalty. An early finish skips the remaining decisions and random draws.
 
+Each call creates a fresh [`MatchState`](../engine/match_state.py).
+Preparation copies both rosters, applies match conditions once and
+adds each player's skill changes before limiting the total to 1–10.
+The match loop decides outcomes. The state records regular and penalty
+statistics separately and saves the score after each play in fixture
+order. Returning a `MatchResult` ends that state's lifetime. A rematch
+starts with new statistics and a new event list.
+
 The [match tests](../tests/test_simulation.py) use three examples from
 `v2.1.1` with the bundled Denmark and South Korea rosters.
 

@@ -53,7 +53,10 @@ measure and how to verify each change.
    - [x] Pin [timing and boost rules](maintainability.md#match-decision-order)
      against `v2.1.1`. All 143 Python tests passed. Each new test caught
      its corresponding rule change in a separate in-memory run.
-   - [ ] Separate roster preparation, match state and event recording.
+   - [x] Separate roster preparation, match state and event recording.
+     All 145 Python tests passed. A separate comparison with `v2.1.1`
+     matched 600 reports, input rosters and random states across 200 seeds.
+     Chrome passed 779 integration and 25 playback checks and loaded 242 badges.
    - [ ] Extract the clock, time limit, Snitch and weather break decisions.
    - [ ] Isolate attacks, referee bias and the boost calculation shared
      by regular play and penalties.
