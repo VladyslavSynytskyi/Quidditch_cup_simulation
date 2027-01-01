@@ -1,7 +1,7 @@
 """Play a match in the terminal or display a previously recorded result."""
 
+from engine.results import MatchResult
 from engine.simulation import simulate_match_detailed
-from results import MatchResult
 
 
 def print_match_result(result: MatchResult) -> None:

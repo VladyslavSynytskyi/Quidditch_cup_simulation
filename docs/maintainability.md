@@ -141,21 +141,21 @@ python -m unittest -v tests.test_engine_boundaries tests.test_web_package
 The [import tests](../tests/test_engine_boundaries.py) load the engine in
 a clean interpreter and play a House Cup fixture. Loading the CLI, browser
 or compatibility modules fails the check. The tests verify that legacy
-imports from `models`, `simulation` and `tournaments` refer to the same
+imports from `models`, `results`, `simulation` and `tournaments` refer to the same
 objects as their implementations. A separate check compares the actual
 types returned by the engine with the player, team and report types used
 by existing callers.
 
-The CLI, browser and tournament engine import `engine.models` directly.
-The browser ZIP omits the root [compatibility wrapper](../models.py).
-The engine still imports `results` and `random_factors` from the repository
-root. As each module moves, extend the identity checks to its new path,
-keep the old imports available to callers and update the
-[worker manifest](../web/engine-files.json).
+The CLI, browser and engine import `engine.models` and `engine.results`
+directly. The browser ZIP omits the compatibility wrappers for
+[models](../models.py) and [results](../results.py). The only remaining
+import from a root Python module is `apply_all_factors` in
+[`engine/simulation.py`](../engine/simulation.py).
 
 The [package tests](../tests/test_web_package.py) start both cup sessions
-and play an exhibition using only files listed
-in that manifest, extracted from a fresh ZIP. This runs under native Python.
+and play an exhibition using only the files in the
+[worker manifest](../web/engine-files.json), extracted from a fresh ZIP.
+This runs under native Python.
 The [browser checks](development.md#automated-release-checks) exercise Pyodide.
 
 ## Measurement baseline
@@ -218,11 +218,11 @@ reported values. The rows are grouped by the phase that addresses them.
 
 ### Dependency checks
 
-- The reported component cycle is **Root files → CLI → engine → Root files**.
-  For example, `main.py` uses `cli/matches.py`, which uses
-  `engine/simulation.py`, which uses `results.py`. Move the shared Python
-  definitions into the engine and keep any legacy imports pointing inward.
-  Check that engine modules can load independently of the CLI and browser.
+- At `v2.1.1`, Sigrid reported **Root files → CLI → engine → Root files**.
+  For example, `main.py` used `cli/matches.py`, which used
+  `engine/simulation.py`, which imported the root `results.py`.
+  The [engine boundary tests](#engine-boundary-tests) track progress
+  toward removing these dependencies while preserving legacy imports.
 - All 511 measured engine lines are in externally referenced modules.
   `tournaments.py` accounts for 275 lines and 20 incoming calls from five
   modules. `simulation.py` accounts for 206 lines and `catalogue.py` for 30.

@@ -107,8 +107,9 @@ class WebPackageTests(unittest.TestCase):
                 self.assertTrue(set(json.loads(archive.read("web/engine-files.json"))) <= names)
                 self.assertFalse(any(name.startswith(("tests/", "cli/", "tools/", ".git/")) for name in names))
                 self.assertNotIn("main.py", names)
-                self.assertIn("engine/models.py", names)
-                self.assertNotIn("models.py", names)
+                for module in ("models.py", "results.py"):
+                    self.assertIn("engine/" + module, names)
+                    self.assertNotIn(module, names)
 
     def test_packaged_engine_can_run_with_only_the_worker_manifest(self):
         with tempfile.TemporaryDirectory() as folder:

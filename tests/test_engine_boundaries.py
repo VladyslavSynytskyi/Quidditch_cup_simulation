@@ -26,7 +26,7 @@ for module in pkgutil.walk_packages(engine.__path__, "engine."):
 
 from engine.tournaments import Tournament
 Tournament.house_cup().simulate_next()
-forbidden = {"cli", "main", "web", "models", "simulation", "tournaments"}
+forbidden = {"cli", "main", "web", "models", "results", "simulation", "tournaments"}
 print(json.dumps(sorted(forbidden.intersection(sys.modules))))
 """
         output = subprocess.check_output(
@@ -78,6 +78,11 @@ print(json.dumps(sorted(forbidden.intersection(sys.modules))))
     def test_legacy_models_share_the_engine_definitions(self):
         self.assert_reexports("models", "engine.models", (
             "ROLE_LIMITS", "Player", "Team", "create_random_player", "create_random_team",
+        ))
+
+    def test_legacy_results_share_the_engine_definitions(self):
+        self.assert_reexports("results", "engine.results", (
+            "MatchEvent", "MatchResult", "MatchStatistics",
         ))
 
     def test_legacy_match_and_cup_imports_share_the_implementations(self):

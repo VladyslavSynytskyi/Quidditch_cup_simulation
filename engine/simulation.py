@@ -3,8 +3,8 @@
 import copy
 import random
 
+from engine.results import MatchEvent, MatchResult, MatchStatistics
 from random_factors import apply_all_factors
-from results import MatchEvent, MatchResult, MatchStatistics
 
 def get_attack_value(team, boost = 0):
     chaser_skill = sum(min(10, p.skill + boost) for p in team.players if p.role == "Chaser") * 0.75

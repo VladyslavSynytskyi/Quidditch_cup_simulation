@@ -7,8 +7,8 @@ from typing import Dict, List, Optional, Tuple
 
 from engine.catalogue import COUNTRY_DATA, HOUSE_NAMES, country_rows
 from engine.models import create_random_team
+from engine.results import MatchResult
 from engine.simulation import simulate_match_detailed
-from results import MatchResult
 
 TEAM_NAMES = list(HOUSE_NAMES)
 

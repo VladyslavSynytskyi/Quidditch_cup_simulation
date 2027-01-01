@@ -5,8 +5,8 @@ import binascii
 from dataclasses import asdict, fields
 
 from engine.catalogue import HOUSE_NAMES
+from engine.results import MatchEvent, MatchResult, MatchStatistics
 from engine.tournaments import Tournament, init_results_table, ranked_names, update_standings
-from results import MatchEvent, MatchResult, MatchStatistics
 from web.python.bridge import checked_roster
 
 
