@@ -38,6 +38,7 @@ For connection errors, see [Startup help](manual.md#startup-help).
 - `engine/catalogue.py` – Built-in team identities and the shared country data reader.
 - `engine/models.py` – Players, teams, role limits and random roster creation.
 - `models.py` – Preserves the original player and team imports for existing callers.
+- `cli/teams.py` – Handles team creation, player entry and roster display for CLI options 1–5. Match selection also uses its team list.
 - `engine/simulation.py` – `simulate_match_detailed()` runs a match silently and returns a `MatchResult`.
 - `engine/match_clock.py` – Advances time and checks for a Snitch catch or weather break before each attack.
 - `engine/attacks.py` – Resolves possession, referee interference, temporary boosts and regular shots.

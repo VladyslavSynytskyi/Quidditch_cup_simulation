@@ -1,8 +1,13 @@
-import random
 import json
-from engine.models import Player, Team, create_random_team
+
 from cli.matches import simulate_match
+from cli.teams import add_player, create_team, list_teams, view_team
 from cli.tournaments import tournament_4_teams, run_tournament
+from engine.models import Team
+
+# Preserve the original player and roster imports for callers of main.
+from engine.models import Player as Player, create_random_team as create_random_team
+
 
 def save_teams(teams):
     filename = input("Enter filename to save teams (e.g., teams.json): ").strip()
@@ -52,81 +57,21 @@ def main():
     while True:
         print_menu()
         choice = input("Choose an option: ").strip()
-        
+
         if choice == "1":
-            team_name = input("Enter team name: ").strip()
-            if team_name in teams:
-                print("Team already exists!")
-            else:
-                teams[team_name] = Team(team_name)
-                print(f"Team '{team_name}' created.")
-                add_random = input("Do you want to auto-create random players for this team? (y/n): ").strip().lower()
-                if add_random == "y":
-                    teams[team_name] = create_random_team(team_name)
-                    print(f"Random team '{team_name}' created:")
-                    print(teams[team_name])
+            create_team(teams)
 
         elif choice == "2":
-            if not teams:
-                print("No teams created yet.")
-                continue
-            team_name = input("Enter team name to add player to: ").strip()
-            if team_name not in teams:
-                print("Team does not exist!")
-                continue
-            team = teams[team_name]
-            missing_roles = team.missing_roles()
-            if not missing_roles:
-                print("Team already has all roles filled.")
-                continue
-            print("Roles you can add (remaining slots):")
-            for role, count in missing_roles.items():
-                print(f"- {role}: {count} left")
-            role = input("Enter player role: ").strip().title()
-            if role not in missing_roles:
-                print(f"Cannot add more {role}s.")
-                continue
-            player_name = input("Enter player name: ").strip()
-            skill_choice = input("Random skill? (y/n): ").strip().lower()
-            if skill_choice == "y":
-                skill = random.randint(1, 10)
-            else:
-                try:
-                    input_skill = int(input("Enter skill level (1-10): ").strip())
-                    skill = input_skill if input_skill >= 1 and input_skill <= 10 else None
-                    if not skill:
-                        print("Skill should be between 1 and 10.")
-                        continue
-                except ValueError:
-                    print("Please enter a number.")
-                    continue
-            idx = team.count_role(role) + 1
-            player = Player(player_name or f"{role} {idx}", role, skill)
-            if team.add_player(player):
-                print(f"Added {player} to team '{team_name}'.")
+            add_player(teams)
 
         elif choice == "3":
-            team_name = input("Enter team name: ").strip()
-            if team_name in teams:
-                print(teams[team_name])
-            else:
-                print("Team not found.")
+            view_team(teams)
 
         elif choice == "4":
-            if teams:
-                for name in teams:
-                    print(f"- {name}")
-            else:
-                print("No teams created yet.")
+            list_teams(teams)
 
         elif choice == "5":
-            team_name = input("Enter new team name: ").strip()
-            if team_name in teams:
-                print("Team already exists!")
-            else:
-                teams[team_name] = create_random_team(team_name)
-                print(f"Random team '{team_name}' created:")
-                print(teams[team_name])
+            create_team(teams, random_roster=True)
 
         elif choice == "6":
             save_teams(teams)
@@ -139,8 +84,7 @@ def main():
                 print("You need at least two teams to simulate a match.")
                 continue
             print("Available teams:")
-            for name in teams:
-                print(f"- {name}")
+            list_teams(teams)
             team1_name = input("Enter name of Team 1: ").strip()
             team2_name = input("Enter name of Team 2: ").strip()
             if team1_name not in teams or team2_name not in teams:

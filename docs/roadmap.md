@@ -131,8 +131,10 @@ measure and how to verify each change.
      before changing `main()`. Seven new tests passed against `v2.1.1`
      and caught seven deliberate changes in memory. All 24 focused
      CLI checks and 188 Python tests passed on the branch.
-   - [ ] Extract team creation, player entry, team details and listing.
-     Preserve role limits, default names, skill validation and draw order.
+   - [x] Extract [team creation, player entry and display](../cli/teams.py).
+     Across 100 seeded sessions, terminal output, saved JSON bytes and
+     final random states matched `v2.1.1`. All 26 focused CLI checks
+     and 190 Python tests passed.
    - [ ] Isolate team file prompts and JSON handling. Keep the existing
      `main.save_teams` and `main.load_teams` imports and file format.
    - [ ] Separate match and tournament prompts from simulation. Check

@@ -70,6 +70,12 @@ exercise both random team creation paths and replacement of the active
 collection after a successful load. Random state checks protect the next
 draw after manual or rejected player entries.
 
+The [team commands](../cli/teams.py) use the active collection owned by
+`main()`. Options 1 and 5 share random roster creation. Both check for
+duplicates before drawing skills. Option 2 asks the engine for open
+roles before prompting for a name or skill. A rejected entry leaves
+the slot and its default player number available.
+
 The menu tests intercept match and tournament calls to check selection
 order and arguments. The [match tests](../tests/test_cli_matches.py)
 also play a real seeded fixture from the bundled team file. Run the

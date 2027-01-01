@@ -38,6 +38,39 @@ class MenuTests(unittest.TestCase):
         self.assertEqual(text.count("Unofficial, non-commercial fan project."), 1)
         self.assertIn(menu + "Invalid option.\n\n" + menu, text)
 
+    def test_empty_team_survives_duplicate_creation_from_either_option(self):
+        state = random.getstate()
+        text = self.run_menu(
+            "4", "3", "Owls", "1", "Owls", "n",
+            "1", "Owls", "5", " Owls ", "4", "3", "Owls",
+        )
+        self.assertIn("No teams created yet.", text)
+        self.assertIn("Team not found.", text)
+        self.assertEqual(text.count("Team already exists!"), 2)
+        self.assertEqual(text.count("Do you want to auto-create random players"), 1)
+        self.assertIn("Choose an option: - Owls\n", text)
+        self.assertIn("Team: Owls\n  \n", text)
+        self.assertEqual(random.getstate(), state)
+
+    def test_last_open_role_remains_available_after_an_unknown_role(self):
+        text = self.run_menu(
+            "1", "Owls", "n",
+            "2", "Owls", "Chaser", "", "n", "5",
+            "2", "Owls", "Beater", "", "n", "6",
+            "2", "Owls", "Chaser", "", "n", "7",
+            "2", "Owls", "Keeper", "", "n", "8",
+            "2", "Owls", "Beater", "", "n", "9",
+            "2", "Owls", "Seeker", "", "n", "10",
+            "2", "Owls", "Wizard",
+            "2", "Owls", "Chaser", "", "n", "1",
+            "2", "Owls",
+        )
+        last_slot = "Roles you can add (remaining slots):\n- Chaser: 1 left\nEnter player role: "
+        self.assertEqual(text.count(last_slot), 2)
+        self.assertIn("Cannot add more Wizards.", text)
+        self.assertIn("Added Chaser 3 (Chaser, Skill: 1) to team 'Owls'.", text)
+        self.assertIn("Team already has all roles filled.", text)
+
     def test_manual_players_keep_role_numbering_and_skill_limits(self):
         state = random.getstate()
         text = self.run_menu(
