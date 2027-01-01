@@ -299,6 +299,47 @@ reported values. The rows are grouped by the phase that addresses them.
 | 7 | `web/js/worker.js` | `onmessage` | 26 | 78 |
 | 7 | `web/js/world-cup.js` | `renderProgress` | 26 | 48 |
 
+### Phase 3 match review
+
+The [match loop](../engine/simulation.py) still takes the same three
+arguments. Its two decisions are whether the clock allows another play
+and whether the Snitch ends the match. The remaining rules run in the
+[order described above](#match-decision-order).
+
+| Local measure | `v2.1.1` | `d0981d0` |
+| --- | ---: | ---: |
+| Lines in `simulate_match_detailed` | 190 | 16 |
+| Complexity of `simulate_match_detailed` | 55 | 3 |
+| Highest complexity in the match modules | 55 | 7 |
+| Total lines across the match modules | 206 | 266 |
+
+These are local Python 3.11 measurements. The original loop counts agree
+with the January report. The [next Sigrid scan](#comparing-future-scans)
+will measure the refactored code independently.
+
+To repeat the comparison, inspect `engine/simulation.py` at both revisions.
+At `d0981d0` also include `match_state.py`, `match_clock.py`, `attacks.py`,
+`strategic_timeouts.py` and `penalties.py` under `engine/`. Count physical
+lines excluding blank lines, comment-only lines and docstrings. For each
+function, walk its Python syntax tree starting at complexity 1. Add one
+for each `if`, `elif`, conditional expression, `for`, `while`, `and` and
+`or`. Include each loop and filter in comprehensions and generators.
+
+The loop remains the longest function. Every helper fits in 11 lines
+or fewer. The two highest complexity counts belong to the weather break checks
+in [`_scheduled_break`](../engine/match_clock.py) and the three role
+filters in [`_role_skills`](../engine/attacks.py).
+Keeping the filters together lets attack and defense use the
+same skill cap.
+
+The extra 60 lines provide named rules and explicit state, spread over
+six files. Changes that cross rules still need a check of the match loop.
+For example, the attack and its penalty must share the same boosts, even
+when a timeout intervenes. The [seed 12 test](../tests/test_simulation.py)
+`test_timeout_boosts_do_not_affect_a_penalty_on_the_same_attack` catches
+an early boost. A change to referee bias on penalties can now be tested
+directly with `test_penalty_selection_with_and_without_referee_bias`.
+
 ### Dependency checks
 
 At `v2.1.1`, Sigrid reported **Root files → CLI → engine → Root files**.

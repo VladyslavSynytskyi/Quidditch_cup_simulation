@@ -48,7 +48,7 @@ measure and how to verify each change.
    - Phase 2 passed all 140 Python tests. Chrome, Firefox and Edge each
      passed 779 integration and 25 playback checks and loaded 242 badges
      from the same ZIP. Both references were verified against `v2.1.1`.
-3. [ ] **Matches.** Separate clock, attack, Snitch, penalty and timeout
+3. [x] **Matches.** Separate clock, attack, Snitch, penalty and timeout
    decisions while preserving their order and the recorded event stream.
    - [x] Pin [timing and boost rules](maintainability.md#match-decision-order)
      against `v2.1.1`. All 143 Python tests passed. Each new test caught
@@ -77,8 +77,15 @@ measure and how to verify each change.
      2,400 reports, input rosters and random states, including 1,513
      penalty goals and 2,150 penalty saves. Chrome passed 779 integration
      and 25 playback checks and loaded 242 badges.
-   - [ ] Review the match loop and its helpers for complexity, compare
-     release recordings and verify one ZIP in all three browsers.
+   - [x] [Review the match loop and its helpers](maintainability.md#phase-3-match-review).
+     Local complexity fell from 55 to 3 in the loop. The highest helper
+     complexity was 7. A new Sigrid scan is pending after Phase 4.
+   - Phase 3 passed all 161 Python tests. Both references were verified
+     against `v2.1.1`. The engine matched 12 exhibition recordings and
+     451 cup recordings across eight tournaments, including restores
+     at 40 checkpoints. Chrome, Firefox and Edge each passed 779
+     integration and 25 playback checks and loaded 242 badges from
+     the same ZIP.
 4. [ ] **Tournaments.** Isolate draws, standings and bracket calculations
    behind the existing tournament operations.
    - [ ] After verification, [compare the refactored engine in Sigrid](maintainability.md#comparing-future-scans)
