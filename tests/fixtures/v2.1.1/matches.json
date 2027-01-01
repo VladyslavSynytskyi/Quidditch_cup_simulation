@@ -1,0 +1,1063 @@
+{
+  "release": "v2.1.1",
+  "rosters": [
+    {
+      "name": "Denmark",
+      "players": [
+        {
+          "name": "chaser 1",
+          "role": "Chaser",
+          "skill": 2
+        },
+        {
+          "name": "chaser 2",
+          "role": "Chaser",
+          "skill": 10
+        },
+        {
+          "name": "chaser 3",
+          "role": "Chaser",
+          "skill": 4
+        },
+        {
+          "name": "beater 1",
+          "role": "Beater",
+          "skill": 6
+        },
+        {
+          "name": "beater 2",
+          "role": "Beater",
+          "skill": 4
+        },
+        {
+          "name": "keeper",
+          "role": "Keeper",
+          "skill": 10
+        },
+        {
+          "name": "seeker",
+          "role": "Seeker",
+          "skill": 8
+        }
+      ]
+    },
+    {
+      "name": "South Korea",
+      "players": [
+        {
+          "name": "chaser 1",
+          "role": "Chaser",
+          "skill": 3
+        },
+        {
+          "name": "chaser 2",
+          "role": "Chaser",
+          "skill": 4
+        },
+        {
+          "name": "chaser 3",
+          "role": "Chaser",
+          "skill": 2
+        },
+        {
+          "name": "beater 1",
+          "role": "Beater",
+          "skill": 4
+        },
+        {
+          "name": "beater 2",
+          "role": "Beater",
+          "skill": 4
+        },
+        {
+          "name": "keeper",
+          "role": "Keeper",
+          "skill": 9
+        },
+        {
+          "name": "seeker",
+          "role": "Seeker",
+          "skill": 7
+        }
+      ]
+    }
+  ],
+  "pairs": [
+    {
+      "seed": 1,
+      "time_limit": null,
+      "games": [
+        {
+          "result": {
+            "team1": "Denmark",
+            "team2": "South Korea",
+            "team1_score": 80,
+            "team2_score": 190,
+            "snitch_catcher": "South Korea",
+            "duration": 54,
+            "team1_stats": {
+              "attacks": 12,
+              "goals": 8,
+              "saves": 9,
+              "penalties_awarded": 0,
+              "penalties_scored": 0
+            },
+            "team2_stats": {
+              "attacks": 12,
+              "goals": 3,
+              "saves": 4,
+              "penalties_awarded": 1,
+              "penalties_scored": 1
+            },
+            "random_factors": [
+              "Weather: Cloudy (all players skill +1)",
+              "Fan interference timeout: 18 minutes every 18 attacks (Cloudy)",
+              "Denmark received massive crowd support (+1 to all players)",
+              "South Korea did not receive extra crowd support",
+              "No referee bias in this match.",
+              "3 player(s) received faulty brooms (skill -2): seeker (Denmark, Seeker), seeker (South Korea, Seeker), chaser 3 (South Korea, Chaser)",
+              "No injuries occurred this match.",
+              "Bludger Calmness: The bludgers are calmer than usual! Time steps reduced to 1-3 minutes.",
+              "Denmark coach's strategy: No special effect; South Korea coach's strategy: No special effect"
+            ],
+            "events": [
+              {"minute": 1, "type": "goal", "team": "Denmark", "points": 10, "score": [10, 0], "description": "Denmark scores a goal! (10-0)", "details": {}},
+              {"minute": 2, "type": "save", "team": "South Korea", "points": 0, "score": [10, 0], "description": "South Korea makes a big save!", "details": {}},
+              {"minute": 4, "type": "save", "team": "Denmark", "points": 0, "score": [10, 0], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 5, "type": "save", "team": "Denmark", "points": 0, "score": [10, 0], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 7, "type": "save", "team": "South Korea", "points": 0, "score": [10, 0], "description": "South Korea makes a big save!", "details": {}},
+              {"minute": 9, "type": "goal", "team": "Denmark", "points": 10, "score": [20, 0], "description": "Denmark scores a goal! (20-0)", "details": {}},
+              {"minute": 12, "type": "goal", "team": "Denmark", "points": 10, "score": [30, 0], "description": "Denmark scores a goal! (30-0)", "details": {}},
+              {"minute": 15, "type": "goal", "team": "South Korea", "points": 10, "score": [30, 10], "description": "South Korea scores a goal! (30-10)", "details": {}},
+              {"minute": 17, "type": "goal", "team": "Denmark", "points": 10, "score": [40, 10], "description": "Denmark scores a goal! (40-10)", "details": {}},
+              {"minute": 19, "type": "save", "team": "Denmark", "points": 0, "score": [40, 10], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 22, "type": "goal", "team": "Denmark", "points": 10, "score": [50, 10], "description": "Denmark scores a goal! (50-10)", "details": {}},
+              {"minute": 23, "type": "save", "team": "Denmark", "points": 0, "score": [50, 10], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 26, "type": "goal", "team": "South Korea", "points": 10, "score": [50, 20], "description": "South Korea scores a goal! (50-20)", "details": {}},
+              {"minute": 28, "type": "save", "team": "South Korea", "points": 0, "score": [50, 20], "description": "South Korea makes a big save!", "details": {}},
+              {"minute": 29, "type": "save", "team": "Denmark", "points": 0, "score": [50, 20], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 31, "type": "goal", "team": "South Korea", "points": 10, "score": [50, 30], "description": "South Korea scores a goal! (50-30)", "details": {}},
+              {"minute": 33, "type": "save", "team": "Denmark", "points": 0, "score": [50, 30], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 33, "type": "penalty_scored", "team": "South Korea", "points": 10, "score": [50, 40], "description": "Penalty for South Korea! chaser 2 vs keeper: GOAL! (50-40)", "details": {"chaser": "chaser 2", "keeper": "keeper"}},
+              {"minute": 36, "type": "goal", "team": "Denmark", "points": 10, "score": [60, 40], "description": "Denmark scores a goal! (60-40)", "details": {}},
+              {"minute": 39, "type": "save", "team": "Denmark", "points": 0, "score": [60, 40], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 42, "type": "goal", "team": "Denmark", "points": 10, "score": [70, 40], "description": "Denmark scores a goal! (70-40)", "details": {}},
+              {"minute": 45, "type": "goal", "team": "Denmark", "points": 10, "score": [80, 40], "description": "Denmark scores a goal! (80-40)", "details": {}},
+              {"minute": 47, "type": "save", "team": "Denmark", "points": 0, "score": [80, 40], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 49, "type": "save", "team": "South Korea", "points": 0, "score": [80, 40], "description": "South Korea makes a big save!", "details": {}},
+              {"minute": 52, "type": "save", "team": "Denmark", "points": 0, "score": [80, 40], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 54, "type": "snitch_caught", "team": "South Korea", "points": 150, "score": [80, 190], "description": "South Korea's Seeker catches the Snitch! (+150 points)", "details": {}}
+            ]
+          },
+          "random_state_sha256": "6fe3c211864939a1cc856099f4720a4dca85709bb336dd6081d0ee4971212f4e"
+        },
+        {
+          "result": {
+            "team1": "Denmark",
+            "team2": "South Korea",
+            "team1_score": 80,
+            "team2_score": 230,
+            "snitch_catcher": "South Korea",
+            "duration": 99,
+            "team1_stats": {
+              "attacks": 18,
+              "goals": 8,
+              "saves": 7,
+              "penalties_awarded": 0,
+              "penalties_scored": 0
+            },
+            "team2_stats": {
+              "attacks": 15,
+              "goals": 8,
+              "saves": 10,
+              "penalties_awarded": 0,
+              "penalties_scored": 0
+            },
+            "random_factors": [
+              "Weather: Sunny (all players skill +0)",
+              "Water break: 10 minutes after every 88 attacks (Sunny)",
+              "Denmark did not receive extra crowd support",
+              "South Korea received massive crowd support (+1 to all players)",
+              "No referee bias in this match.",
+              "1 player(s) received faulty brooms (skill -2): seeker (South Korea, Seeker)",
+              "2 player(s) injured: beater 2 (Denmark, Beater) injured: -1, chaser 2 (Denmark, Chaser) injured: -1",
+              "Bludger Calmness: The bludgers are calmer than usual! Time steps reduced to 1-3 minutes.",
+              "Denmark coach's defensive strategy: Opponent's non-Seeker players suffer -1; South Korea coach's offensive strategy: All non-Seeker players gain +1"
+            ],
+            "events": [
+              {"minute": 1, "type": "save", "team": "South Korea", "points": 0, "score": [0, 0], "description": "South Korea makes a big save!", "details": {}},
+              {"minute": 3, "type": "save", "team": "Denmark", "points": 0, "score": [0, 0], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 5, "type": "goal", "team": "South Korea", "points": 10, "score": [0, 10], "description": "South Korea scores a goal! (0-10)", "details": {}},
+              {"minute": 7, "type": "goal", "team": "Denmark", "points": 10, "score": [10, 10], "description": "Denmark scores a goal! (10-10)", "details": {}},
+              {"minute": 8, "type": "save", "team": "South Korea", "points": 0, "score": [10, 10], "description": "South Korea makes a big save!", "details": {}},
+              {"minute": 10, "type": "goal", "team": "Denmark", "points": 10, "score": [20, 10], "description": "Denmark scores a goal! (20-10)", "details": {}},
+              {"minute": 11, "type": "save", "team": "South Korea", "points": 0, "score": [20, 10], "description": "South Korea makes a big save!", "details": {}},
+              {"minute": 12, "type": "save", "team": "Denmark", "points": 0, "score": [20, 10], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 13, "type": "goal", "team": "South Korea", "points": 10, "score": [20, 20], "description": "South Korea scores a goal! (20-20)", "details": {}},
+              {"minute": 16, "type": "save", "team": "Denmark", "points": 0, "score": [20, 20], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 19, "type": "save", "team": "South Korea", "points": 0, "score": [20, 20], "description": "South Korea makes a big save!", "details": {}},
+              {"minute": 21, "type": "save", "team": "South Korea", "points": 0, "score": [20, 20], "description": "South Korea makes a big save!", "details": {}},
+              {"minute": 30, "type": "strategic_timeout", "team": "Denmark", "points": 0, "score": [20, 20], "description": "Strategic timeout! Denmark calls it. Boosts: Denmark (+2 for 5 attacks), South Korea (+1 for 7 attacks). Play resumed after 9 min.", "details": {"duration": 9, "calling_boost": 2, "calling_attacks": 5, "opponent_boost": 1, "opponent_attacks": 7}},
+              {"minute": 32, "type": "goal", "team": "Denmark", "points": 10, "score": [30, 20], "description": "Denmark scores a goal! (30-20)", "details": {}},
+              {"minute": 35, "type": "save", "team": "South Korea", "points": 0, "score": [30, 20], "description": "South Korea makes a big save!", "details": {}},
+              {"minute": 36, "type": "goal", "team": "South Korea", "points": 10, "score": [30, 30], "description": "South Korea scores a goal! (30-30)", "details": {}},
+              {"minute": 39, "type": "goal", "team": "Denmark", "points": 10, "score": [40, 30], "description": "Denmark scores a goal! (40-30)", "details": {}},
+              {"minute": 40, "type": "save", "team": "Denmark", "points": 0, "score": [40, 30], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 41, "type": "goal", "team": "South Korea", "points": 10, "score": [40, 40], "description": "South Korea scores a goal! (40-40)", "details": {}},
+              {"minute": 43, "type": "save", "team": "Denmark", "points": 0, "score": [40, 40], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 44, "type": "goal", "team": "Denmark", "points": 10, "score": [50, 40], "description": "Denmark scores a goal! (50-40)", "details": {}},
+              {"minute": 46, "type": "save", "team": "South Korea", "points": 0, "score": [50, 40], "description": "South Korea makes a big save!", "details": {}},
+              {"minute": 48, "type": "save", "team": "Denmark", "points": 0, "score": [50, 40], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 50, "type": "goal", "team": "Denmark", "points": 10, "score": [60, 40], "description": "Denmark scores a goal! (60-40)", "details": {}},
+              {"minute": 53, "type": "goal", "team": "Denmark", "points": 10, "score": [70, 40], "description": "Denmark scores a goal! (70-40)", "details": {}},
+              {"minute": 77, "type": "strategic_timeout", "team": "South Korea", "points": 0, "score": [70, 40], "description": "Strategic timeout! South Korea calls it. Boosts: South Korea (+2 for 7 attacks), Denmark (+1 for 7 attacks). Play resumed after 24 min.", "details": {"duration": 24, "calling_boost": 2, "calling_attacks": 7, "opponent_boost": 1, "opponent_attacks": 7}},
+              {"minute": 79, "type": "goal", "team": "South Korea", "points": 10, "score": [70, 50], "description": "South Korea scores a goal! (70-50)", "details": {}},
+              {"minute": 81, "type": "goal", "team": "South Korea", "points": 10, "score": [70, 60], "description": "South Korea scores a goal! (70-60)", "details": {}},
+              {"minute": 84, "type": "goal", "team": "Denmark", "points": 10, "score": [80, 60], "description": "Denmark scores a goal! (80-60)", "details": {}},
+              {"minute": 85, "type": "save", "team": "Denmark", "points": 0, "score": [80, 60], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 86, "type": "goal", "team": "South Korea", "points": 10, "score": [80, 70], "description": "South Korea scores a goal! (80-70)", "details": {}},
+              {"minute": 89, "type": "goal", "team": "South Korea", "points": 10, "score": [80, 80], "description": "South Korea scores a goal! (80-80)", "details": {}},
+              {"minute": 92, "type": "save", "team": "South Korea", "points": 0, "score": [80, 80], "description": "South Korea makes a big save!", "details": {}},
+              {"minute": 95, "type": "save", "team": "South Korea", "points": 0, "score": [80, 80], "description": "South Korea makes a big save!", "details": {}},
+              {"minute": 97, "type": "save", "team": "South Korea", "points": 0, "score": [80, 80], "description": "South Korea makes a big save!", "details": {}},
+              {"minute": 99, "type": "snitch_caught", "team": "South Korea", "points": 150, "score": [80, 230], "description": "South Korea's Seeker catches the Snitch! (+150 points)", "details": {}}
+            ]
+          },
+          "random_state_sha256": "3e9cd06e6857ac998bb0c7bc4bea0a0f20ffbd000d2bdc66c8753b22f26ae20a"
+        }
+      ]
+    },
+    {
+      "seed": 4,
+      "time_limit": null,
+      "games": [
+        {
+          "result": {
+            "team1": "Denmark",
+            "team2": "South Korea",
+            "team1_score": 460,
+            "team2_score": 330,
+            "snitch_catcher": "Denmark",
+            "duration": 401,
+            "team1_stats": {
+              "attacks": 52,
+              "goals": 30,
+              "saves": 43,
+              "penalties_awarded": 2,
+              "penalties_scored": 1
+            },
+            "team2_stats": {
+              "attacks": 74,
+              "goals": 31,
+              "saves": 22,
+              "penalties_awarded": 6,
+              "penalties_scored": 2
+            },
+            "random_factors": [
+              "Weather: Cloudy (all players skill +1)",
+              "Fan interference timeout: 22 minutes every 23 attacks (Cloudy)",
+              "Denmark did not receive extra crowd support",
+              "South Korea received massive crowd support (+1 to all players)",
+              "Referee bias: South Korea has a 20% chance to steal the attack each time step.",
+              "No players received faulty brooms.",
+              "No injuries occurred this match.",
+              "No Bludger Calmness: Normal match pace.",
+              "Denmark coach's strategy: No special effect; South Korea coach's strategy: No special effect"
+            ],
+            "events": [
+              {"minute": 3, "type": "save", "team": "South Korea", "points": 0, "score": [0, 0], "description": "South Korea makes a big save!", "details": {}},
+              {"minute": 6, "type": "referee_bias", "team": "South Korea", "points": 0, "score": [0, 0], "description": "Referee bias! South Korea steals the attack.", "details": {}},
+              {"minute": 6, "type": "goal", "team": "South Korea", "points": 10, "score": [0, 10], "description": "South Korea scores a goal! (0-10)", "details": {}},
+              {"minute": 9, "type": "save", "team": "Denmark", "points": 0, "score": [0, 10], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 11, "type": "goal", "team": "South Korea", "points": 10, "score": [0, 20], "description": "South Korea scores a goal! (0-20)", "details": {}},
+              {"minute": 16, "type": "save", "team": "South Korea", "points": 0, "score": [0, 20], "description": "South Korea makes a big save!", "details": {}},
+              {"minute": 19, "type": "save", "team": "South Korea", "points": 0, "score": [0, 20], "description": "South Korea makes a big save!", "details": {}},
+              {"minute": 22, "type": "goal", "team": "Denmark", "points": 10, "score": [10, 20], "description": "Denmark scores a goal! (10-20)", "details": {}},
+              {"minute": 23, "type": "save", "team": "Denmark", "points": 0, "score": [10, 20], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 26, "type": "referee_bias", "team": "South Korea", "points": 0, "score": [10, 20], "description": "Referee bias! South Korea steals the attack.", "details": {}},
+              {"minute": 26, "type": "save", "team": "Denmark", "points": 0, "score": [10, 20], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 28, "type": "goal", "team": "South Korea", "points": 10, "score": [10, 30], "description": "South Korea scores a goal! (10-30)", "details": {}},
+              {"minute": 30, "type": "save", "team": "Denmark", "points": 0, "score": [10, 30], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 31, "type": "save", "team": "South Korea", "points": 0, "score": [10, 30], "description": "South Korea makes a big save!", "details": {}},
+              {"minute": 36, "type": "goal", "team": "Denmark", "points": 10, "score": [20, 30], "description": "Denmark scores a goal! (20-30)", "details": {}},
+              {"minute": 39, "type": "goal", "team": "Denmark", "points": 10, "score": [30, 30], "description": "Denmark scores a goal! (30-30)", "details": {}},
+              {"minute": 42, "type": "goal", "team": "South Korea", "points": 10, "score": [30, 40], "description": "South Korea scores a goal! (30-40)", "details": {}},
+              {"minute": 45, "type": "goal", "team": "Denmark", "points": 10, "score": [40, 40], "description": "Denmark scores a goal! (40-40)", "details": {}},
+              {"minute": 46, "type": "goal", "team": "Denmark", "points": 10, "score": [50, 40], "description": "Denmark scores a goal! (50-40)", "details": {}},
+              {"minute": 48, "type": "goal", "team": "Denmark", "points": 10, "score": [60, 40], "description": "Denmark scores a goal! (60-40)", "details": {}},
+              {"minute": 51, "type": "save", "team": "South Korea", "points": 0, "score": [60, 40], "description": "South Korea makes a big save!", "details": {}},
+              {"minute": 54, "type": "goal", "team": "Denmark", "points": 10, "score": [70, 40], "description": "Denmark scores a goal! (70-40)", "details": {}},
+              {"minute": 58, "type": "referee_bias", "team": "South Korea", "points": 0, "score": [70, 40], "description": "Referee bias! South Korea steals the attack.", "details": {}},
+              {"minute": 58, "type": "goal", "team": "South Korea", "points": 10, "score": [70, 50], "description": "South Korea scores a goal! (70-50)", "details": {}},
+              {"minute": 60, "type": "save", "team": "South Korea", "points": 0, "score": [70, 50], "description": "South Korea makes a big save!", "details": {}},
+              {"minute": 64, "type": "goal", "team": "South Korea", "points": 10, "score": [70, 60], "description": "South Korea scores a goal! (70-60)", "details": {}},
+              {"minute": 65, "type": "save", "team": "Denmark", "points": 0, "score": [70, 60], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 67, "type": "save", "team": "South Korea", "points": 0, "score": [70, 60], "description": "South Korea makes a big save!", "details": {}},
+              {"minute": 68, "type": "goal", "team": "South Korea", "points": 10, "score": [70, 70], "description": "South Korea scores a goal! (70-70)", "details": {}},
+              {"minute": 70, "type": "goal", "team": "South Korea", "points": 10, "score": [70, 80], "description": "South Korea scores a goal! (70-80)", "details": {}},
+              {"minute": 72, "type": "goal", "team": "Denmark", "points": 10, "score": [80, 80], "description": "Denmark scores a goal! (80-80)", "details": {}},
+              {"minute": 74, "type": "save", "team": "Denmark", "points": 0, "score": [80, 80], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 75, "type": "save", "team": "Denmark", "points": 0, "score": [80, 80], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 76, "type": "save", "team": "South Korea", "points": 0, "score": [80, 80], "description": "South Korea makes a big save!", "details": {}},
+              {"minute": 81, "type": "save", "team": "South Korea", "points": 0, "score": [80, 80], "description": "South Korea makes a big save!", "details": {}},
+              {"minute": 85, "type": "save", "team": "Denmark", "points": 0, "score": [80, 80], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 89, "type": "goal", "team": "South Korea", "points": 10, "score": [80, 90], "description": "South Korea scores a goal! (80-90)", "details": {}},
+              {"minute": 90, "type": "save", "team": "Denmark", "points": 0, "score": [80, 90], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 92, "type": "goal", "team": "Denmark", "points": 10, "score": [90, 90], "description": "Denmark scores a goal! (90-90)", "details": {}},
+              {"minute": 93, "type": "save", "team": "Denmark", "points": 0, "score": [90, 90], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 97, "type": "goal", "team": "South Korea", "points": 10, "score": [90, 100], "description": "South Korea scores a goal! (90-100)", "details": {}},
+              {"minute": 98, "type": "referee_bias", "team": "South Korea", "points": 0, "score": [90, 100], "description": "Referee bias! South Korea steals the attack.", "details": {}},
+              {"minute": 98, "type": "save", "team": "Denmark", "points": 0, "score": [90, 100], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 101, "type": "save", "team": "Denmark", "points": 0, "score": [90, 100], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 103, "type": "referee_bias", "team": "South Korea", "points": 0, "score": [90, 100], "description": "Referee bias! South Korea steals the attack.", "details": {}},
+              {"minute": 103, "type": "save", "team": "Denmark", "points": 0, "score": [90, 100], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 106, "type": "save", "team": "Denmark", "points": 0, "score": [90, 100], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 106, "type": "penalty_scored", "team": "South Korea", "points": 10, "score": [90, 110], "description": "Penalty for South Korea! chaser 2 vs keeper: GOAL! (90-110)", "details": {"chaser": "chaser 2", "keeper": "keeper"}},
+              {"minute": 111, "type": "referee_bias", "team": "South Korea", "points": 0, "score": [90, 110], "description": "Referee bias! South Korea steals the attack.", "details": {}},
+              {"minute": 111, "type": "goal", "team": "South Korea", "points": 10, "score": [90, 120], "description": "South Korea scores a goal! (90-120)", "details": {}},
+              {"minute": 116, "type": "save", "team": "Denmark", "points": 0, "score": [90, 120], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 119, "type": "goal", "team": "Denmark", "points": 10, "score": [100, 120], "description": "Denmark scores a goal! (100-120)", "details": {}},
+              {"minute": 123, "type": "goal", "team": "South Korea", "points": 10, "score": [100, 130], "description": "South Korea scores a goal! (100-130)", "details": {}},
+              {"minute": 125, "type": "goal", "team": "South Korea", "points": 10, "score": [100, 140], "description": "South Korea scores a goal! (100-140)", "details": {}},
+              {"minute": 126, "type": "save", "team": "Denmark", "points": 0, "score": [100, 140], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 130, "type": "goal", "team": "South Korea", "points": 10, "score": [100, 150], "description": "South Korea scores a goal! (100-150)", "details": {}},
+              {"minute": 132, "type": "save", "team": "Denmark", "points": 0, "score": [100, 150], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 132, "type": "penalty_saved", "team": "South Korea", "points": 0, "score": [100, 150], "description": "Penalty for South Korea! chaser 2 vs keeper: SAVED by keeper!", "details": {"chaser": "chaser 2", "keeper": "keeper"}},
+              {"minute": 134, "type": "save", "team": "Denmark", "points": 0, "score": [100, 150], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 137, "type": "goal", "team": "Denmark", "points": 10, "score": [110, 150], "description": "Denmark scores a goal! (110-150)", "details": {}},
+              {"minute": 142, "type": "save", "team": "Denmark", "points": 0, "score": [110, 150], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 142, "type": "penalty_saved", "team": "South Korea", "points": 0, "score": [110, 150], "description": "Penalty for South Korea! chaser 2 vs keeper: SAVED by keeper!", "details": {"chaser": "chaser 2", "keeper": "keeper"}},
+              {"minute": 144, "type": "save", "team": "South Korea", "points": 0, "score": [110, 150], "description": "South Korea makes a big save!", "details": {}},
+              {"minute": 147, "type": "save", "team": "Denmark", "points": 0, "score": [110, 150], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 152, "type": "save", "team": "Denmark", "points": 0, "score": [110, 150], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 157, "type": "save", "team": "South Korea", "points": 0, "score": [110, 150], "description": "South Korea makes a big save!", "details": {}},
+              {"minute": 160, "type": "goal", "team": "South Korea", "points": 10, "score": [110, 160], "description": "South Korea scores a goal! (110-160)", "details": {}},
+              {"minute": 164, "type": "save", "team": "South Korea", "points": 0, "score": [110, 160], "description": "South Korea makes a big save!", "details": {}},
+              {"minute": 164, "type": "penalty_saved", "team": "Denmark", "points": 0, "score": [110, 160], "description": "Penalty for Denmark! chaser 2 vs keeper: SAVED by keeper!", "details": {"chaser": "chaser 2", "keeper": "keeper"}},
+              {"minute": 169, "type": "referee_bias", "team": "South Korea", "points": 0, "score": [110, 160], "description": "Referee bias! South Korea steals the attack.", "details": {}},
+              {"minute": 169, "type": "save", "team": "Denmark", "points": 0, "score": [110, 160], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 171, "type": "goal", "team": "South Korea", "points": 10, "score": [110, 170], "description": "South Korea scores a goal! (110-170)", "details": {}},
+              {"minute": 173, "type": "save", "team": "South Korea", "points": 0, "score": [110, 170], "description": "South Korea makes a big save!", "details": {}},
+              {"minute": 174, "type": "referee_bias", "team": "South Korea", "points": 0, "score": [110, 170], "description": "Referee bias! South Korea steals the attack.", "details": {}},
+              {"minute": 174, "type": "save", "team": "Denmark", "points": 0, "score": [110, 170], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 175, "type": "save", "team": "Denmark", "points": 0, "score": [110, 170], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 177, "type": "save", "team": "Denmark", "points": 0, "score": [110, 170], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 182, "type": "save", "team": "Denmark", "points": 0, "score": [110, 170], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 184, "type": "save", "team": "South Korea", "points": 0, "score": [110, 170], "description": "South Korea makes a big save!", "details": {}},
+              {"minute": 189, "type": "save", "team": "Denmark", "points": 0, "score": [110, 170], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 193, "type": "goal", "team": "South Korea", "points": 10, "score": [110, 180], "description": "South Korea scores a goal! (110-180)", "details": {}},
+              {"minute": 219, "type": "weather_timeout", "team": null, "points": 0, "score": [110, 180], "description": "Fan interference timeout for 22 min (Cloudy).", "details": {"weather": "Cloudy", "duration": 22}},
+              {"minute": 219, "type": "goal", "team": "Denmark", "points": 10, "score": [120, 180], "description": "Denmark scores a goal! (120-180)", "details": {}},
+              {"minute": 224, "type": "goal", "team": "South Korea", "points": 10, "score": [120, 190], "description": "South Korea scores a goal! (120-190)", "details": {}},
+              {"minute": 228, "type": "goal", "team": "Denmark", "points": 10, "score": [130, 190], "description": "Denmark scores a goal! (130-190)", "details": {}},
+              {"minute": 233, "type": "save", "team": "South Korea", "points": 0, "score": [130, 190], "description": "South Korea makes a big save!", "details": {}},
+              {"minute": 235, "type": "save", "team": "Denmark", "points": 0, "score": [130, 190], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 240, "type": "goal", "team": "Denmark", "points": 10, "score": [140, 190], "description": "Denmark scores a goal! (140-190)", "details": {}},
+              {"minute": 243, "type": "referee_bias", "team": "South Korea", "points": 0, "score": [140, 190], "description": "Referee bias! South Korea steals the attack.", "details": {}},
+              {"minute": 243, "type": "save", "team": "Denmark", "points": 0, "score": [140, 190], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 248, "type": "goal", "team": "South Korea", "points": 10, "score": [140, 200], "description": "South Korea scores a goal! (140-200)", "details": {}},
+              {"minute": 253, "type": "save", "team": "South Korea", "points": 0, "score": [140, 200], "description": "South Korea makes a big save!", "details": {}},
+              {"minute": 256, "type": "save", "team": "Denmark", "points": 0, "score": [140, 200], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 258, "type": "save", "team": "Denmark", "points": 0, "score": [140, 200], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 258, "type": "penalty_scored", "team": "South Korea", "points": 10, "score": [140, 210], "description": "Penalty for South Korea! chaser 2 vs keeper: GOAL! (140-210)", "details": {"chaser": "chaser 2", "keeper": "keeper"}},
+              {"minute": 261, "type": "goal", "team": "Denmark", "points": 10, "score": [150, 210], "description": "Denmark scores a goal! (150-210)", "details": {}},
+              {"minute": 263, "type": "save", "team": "Denmark", "points": 0, "score": [150, 210], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 264, "type": "goal", "team": "Denmark", "points": 10, "score": [160, 210], "description": "Denmark scores a goal! (160-210)", "details": {}},
+              {"minute": 267, "type": "goal", "team": "South Korea", "points": 10, "score": [160, 220], "description": "South Korea scores a goal! (160-220)", "details": {}},
+              {"minute": 271, "type": "save", "team": "South Korea", "points": 0, "score": [160, 220], "description": "South Korea makes a big save!", "details": {}},
+              {"minute": 272, "type": "referee_bias", "team": "South Korea", "points": 0, "score": [160, 220], "description": "Referee bias! South Korea steals the attack.", "details": {}},
+              {"minute": 272, "type": "goal", "team": "South Korea", "points": 10, "score": [160, 230], "description": "South Korea scores a goal! (160-230)", "details": {}},
+              {"minute": 277, "type": "goal", "team": "Denmark", "points": 10, "score": [170, 230], "description": "Denmark scores a goal! (170-230)", "details": {}},
+              {"minute": 281, "type": "goal", "team": "Denmark", "points": 10, "score": [180, 230], "description": "Denmark scores a goal! (180-230)", "details": {}},
+              {"minute": 285, "type": "save", "team": "South Korea", "points": 0, "score": [180, 230], "description": "South Korea makes a big save!", "details": {}},
+              {"minute": 285, "type": "penalty_saved", "team": "South Korea", "points": 0, "score": [180, 230], "description": "Penalty for South Korea! chaser 2 vs keeper: SAVED by keeper!", "details": {"chaser": "chaser 2", "keeper": "keeper"}},
+              {"minute": 289, "type": "goal", "team": "Denmark", "points": 10, "score": [190, 230], "description": "Denmark scores a goal! (190-230)", "details": {}},
+              {"minute": 292, "type": "save", "team": "Denmark", "points": 0, "score": [190, 230], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 296, "type": "save", "team": "Denmark", "points": 0, "score": [190, 230], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 297, "type": "save", "team": "South Korea", "points": 0, "score": [190, 230], "description": "South Korea makes a big save!", "details": {}},
+              {"minute": 298, "type": "goal", "team": "South Korea", "points": 10, "score": [190, 240], "description": "South Korea scores a goal! (190-240)", "details": {}},
+              {"minute": 299, "type": "referee_bias", "team": "South Korea", "points": 0, "score": [190, 240], "description": "Referee bias! South Korea steals the attack.", "details": {}},
+              {"minute": 299, "type": "save", "team": "Denmark", "points": 0, "score": [190, 240], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 300, "type": "goal", "team": "Denmark", "points": 10, "score": [200, 240], "description": "Denmark scores a goal! (200-240)", "details": {}},
+              {"minute": 305, "type": "referee_bias", "team": "South Korea", "points": 0, "score": [200, 240], "description": "Referee bias! South Korea steals the attack.", "details": {}},
+              {"minute": 305, "type": "goal", "team": "South Korea", "points": 10, "score": [200, 250], "description": "South Korea scores a goal! (200-250)", "details": {}},
+              {"minute": 306, "type": "referee_bias", "team": "South Korea", "points": 0, "score": [200, 250], "description": "Referee bias! South Korea steals the attack.", "details": {}},
+              {"minute": 306, "type": "save", "team": "Denmark", "points": 0, "score": [200, 250], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 308, "type": "save", "team": "South Korea", "points": 0, "score": [200, 250], "description": "South Korea makes a big save!", "details": {}},
+              {"minute": 311, "type": "save", "team": "Denmark", "points": 0, "score": [200, 250], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 315, "type": "goal", "team": "South Korea", "points": 10, "score": [200, 260], "description": "South Korea scores a goal! (200-260)", "details": {}},
+              {"minute": 328, "type": "strategic_timeout", "team": "Denmark", "points": 0, "score": [200, 260], "description": "Strategic timeout! Denmark calls it. Boosts: Denmark (+2 for 5 attacks), South Korea (+1 for 9 attacks). Play resumed after 13 min.", "details": {"duration": 13, "calling_boost": 2, "calling_attacks": 5, "opponent_boost": 1, "opponent_attacks": 9}},
+              {"minute": 333, "type": "goal", "team": "Denmark", "points": 10, "score": [210, 260], "description": "Denmark scores a goal! (210-260)", "details": {}},
+              {"minute": 336, "type": "goal", "team": "Denmark", "points": 10, "score": [220, 260], "description": "Denmark scores a goal! (220-260)", "details": {}},
+              {"minute": 339, "type": "save", "team": "Denmark", "points": 0, "score": [220, 260], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 343, "type": "goal", "team": "Denmark", "points": 10, "score": [230, 260], "description": "Denmark scores a goal! (230-260)", "details": {}},
+              {"minute": 344, "type": "save", "team": "Denmark", "points": 0, "score": [230, 260], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 347, "type": "goal", "team": "Denmark", "points": 10, "score": [240, 260], "description": "Denmark scores a goal! (240-260)", "details": {}},
+              {"minute": 347, "type": "penalty_scored", "team": "Denmark", "points": 10, "score": [250, 260], "description": "Penalty for Denmark! chaser 2 vs keeper: GOAL! (250-260)", "details": {"chaser": "chaser 2", "keeper": "keeper"}},
+              {"minute": 348, "type": "save", "team": "Denmark", "points": 0, "score": [250, 260], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 350, "type": "save", "team": "Denmark", "points": 0, "score": [250, 260], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 351, "type": "goal", "team": "Denmark", "points": 10, "score": [260, 260], "description": "Denmark scores a goal! (260-260)", "details": {}},
+              {"minute": 353, "type": "referee_bias", "team": "South Korea", "points": 0, "score": [260, 260], "description": "Referee bias! South Korea steals the attack.", "details": {}},
+              {"minute": 353, "type": "goal", "team": "South Korea", "points": 10, "score": [260, 270], "description": "South Korea scores a goal! (260-270)", "details": {}},
+              {"minute": 356, "type": "goal", "team": "Denmark", "points": 10, "score": [270, 270], "description": "Denmark scores a goal! (270-270)", "details": {}},
+              {"minute": 358, "type": "save", "team": "South Korea", "points": 0, "score": [270, 270], "description": "South Korea makes a big save!", "details": {}},
+              {"minute": 360, "type": "goal", "team": "South Korea", "points": 10, "score": [270, 280], "description": "South Korea scores a goal! (270-280)", "details": {}},
+              {"minute": 365, "type": "save", "team": "Denmark", "points": 0, "score": [270, 280], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 368, "type": "referee_bias", "team": "South Korea", "points": 0, "score": [270, 280], "description": "Referee bias! South Korea steals the attack.", "details": {}},
+              {"minute": 368, "type": "goal", "team": "South Korea", "points": 10, "score": [270, 290], "description": "South Korea scores a goal! (270-290)", "details": {}},
+              {"minute": 370, "type": "goal", "team": "Denmark", "points": 10, "score": [280, 290], "description": "Denmark scores a goal! (280-290)", "details": {}},
+              {"minute": 371, "type": "save", "team": "South Korea", "points": 0, "score": [280, 290], "description": "South Korea makes a big save!", "details": {}},
+              {"minute": 376, "type": "goal", "team": "South Korea", "points": 10, "score": [280, 300], "description": "South Korea scores a goal! (280-300)", "details": {}},
+              {"minute": 380, "type": "goal", "team": "Denmark", "points": 10, "score": [290, 300], "description": "Denmark scores a goal! (290-300)", "details": {}},
+              {"minute": 382, "type": "goal", "team": "Denmark", "points": 10, "score": [300, 300], "description": "Denmark scores a goal! (300-300)", "details": {}},
+              {"minute": 387, "type": "goal", "team": "South Korea", "points": 10, "score": [300, 310], "description": "South Korea scores a goal! (300-310)", "details": {}},
+              {"minute": 390, "type": "goal", "team": "Denmark", "points": 10, "score": [310, 310], "description": "Denmark scores a goal! (310-310)", "details": {}},
+              {"minute": 393, "type": "referee_bias", "team": "South Korea", "points": 0, "score": [310, 310], "description": "Referee bias! South Korea steals the attack.", "details": {}},
+              {"minute": 393, "type": "goal", "team": "South Korea", "points": 10, "score": [310, 320], "description": "South Korea scores a goal! (310-320)", "details": {}},
+              {"minute": 395, "type": "save", "team": "Denmark", "points": 0, "score": [310, 320], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 398, "type": "goal", "team": "South Korea", "points": 10, "score": [310, 330], "description": "South Korea scores a goal! (310-330)", "details": {}},
+              {"minute": 398, "type": "penalty_saved", "team": "South Korea", "points": 0, "score": [310, 330], "description": "Penalty for South Korea! chaser 2 vs keeper: SAVED by keeper!", "details": {"chaser": "chaser 2", "keeper": "keeper"}},
+              {"minute": 401, "type": "snitch_caught", "team": "Denmark", "points": 150, "score": [460, 330], "description": "Denmark's Seeker catches the Snitch! (+150 points)", "details": {}}
+            ]
+          },
+          "random_state_sha256": "912020740f2f763c239481c510252e87b316aea5fdec8b9aac9847d01453423a"
+        },
+        {
+          "result": {
+            "team1": "Denmark",
+            "team2": "South Korea",
+            "team1_score": 350,
+            "team2_score": 80,
+            "snitch_catcher": "Denmark",
+            "duration": 178,
+            "team1_stats": {
+              "attacks": 34,
+              "goals": 19,
+              "saves": 18,
+              "penalties_awarded": 2,
+              "penalties_scored": 1
+            },
+            "team2_stats": {
+              "attacks": 26,
+              "goals": 8,
+              "saves": 15,
+              "penalties_awarded": 1,
+              "penalties_scored": 0
+            },
+            "random_factors": [
+              "Weather: Sunny (all players skill +0)",
+              "Water break: 8 minutes after every 63 attacks (Sunny)",
+              "Denmark received massive crowd support (+1 to all players)",
+              "South Korea did not receive extra crowd support",
+              "No referee bias in this match.",
+              "No players received faulty brooms.",
+              "1 player(s) injured: beater 1 (South Korea, Beater) injured: -1",
+              "No Bludger Calmness: Normal match pace.",
+              "Denmark coach's defensive strategy: Opponent's non-Seeker players suffer -1; South Korea coach's strategy: No special effect"
+            ],
+            "events": [
+              {"minute": 4, "type": "save", "team": "South Korea", "points": 0, "score": [0, 0], "description": "South Korea makes a big save!", "details": {}},
+              {"minute": 4, "type": "penalty_scored", "team": "Denmark", "points": 10, "score": [10, 0], "description": "Penalty for Denmark! chaser 2 vs keeper: GOAL! (10-0)", "details": {"chaser": "chaser 2", "keeper": "keeper"}},
+              {"minute": 8, "type": "goal", "team": "South Korea", "points": 10, "score": [10, 10], "description": "South Korea scores a goal! (10-10)", "details": {}},
+              {"minute": 11, "type": "save", "team": "Denmark", "points": 0, "score": [10, 10], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 16, "type": "goal", "team": "Denmark", "points": 10, "score": [20, 10], "description": "Denmark scores a goal! (20-10)", "details": {}},
+              {"minute": 18, "type": "goal", "team": "Denmark", "points": 10, "score": [30, 10], "description": "Denmark scores a goal! (30-10)", "details": {}},
+              {"minute": 19, "type": "goal", "team": "Denmark", "points": 10, "score": [40, 10], "description": "Denmark scores a goal! (40-10)", "details": {}},
+              {"minute": 21, "type": "save", "team": "South Korea", "points": 0, "score": [40, 10], "description": "South Korea makes a big save!", "details": {}},
+              {"minute": 24, "type": "save", "team": "South Korea", "points": 0, "score": [40, 10], "description": "South Korea makes a big save!", "details": {}},
+              {"minute": 25, "type": "goal", "team": "Denmark", "points": 10, "score": [50, 10], "description": "Denmark scores a goal! (50-10)", "details": {}},
+              {"minute": 27, "type": "goal", "team": "Denmark", "points": 10, "score": [60, 10], "description": "Denmark scores a goal! (60-10)", "details": {}},
+              {"minute": 31, "type": "goal", "team": "South Korea", "points": 10, "score": [60, 20], "description": "South Korea scores a goal! (60-20)", "details": {}},
+              {"minute": 35, "type": "save", "team": "South Korea", "points": 0, "score": [60, 20], "description": "South Korea makes a big save!", "details": {}},
+              {"minute": 37, "type": "goal", "team": "South Korea", "points": 10, "score": [60, 30], "description": "South Korea scores a goal! (60-30)", "details": {}},
+              {"minute": 38, "type": "goal", "team": "South Korea", "points": 10, "score": [60, 40], "description": "South Korea scores a goal! (60-40)", "details": {}},
+              {"minute": 40, "type": "save", "team": "South Korea", "points": 0, "score": [60, 40], "description": "South Korea makes a big save!", "details": {}},
+              {"minute": 44, "type": "goal", "team": "Denmark", "points": 10, "score": [70, 40], "description": "Denmark scores a goal! (70-40)", "details": {}},
+              {"minute": 52, "type": "strategic_timeout", "team": "South Korea", "points": 0, "score": [70, 40], "description": "Strategic timeout! South Korea calls it. Boosts: South Korea (+2 for 6 attacks), Denmark (+1 for 6 attacks). Play resumed after 8 min.", "details": {"duration": 8, "calling_boost": 2, "calling_attacks": 6, "opponent_boost": 1, "opponent_attacks": 6}},
+              {"minute": 53, "type": "goal", "team": "South Korea", "points": 10, "score": [70, 50], "description": "South Korea scores a goal! (70-50)", "details": {}},
+              {"minute": 53, "type": "penalty_saved", "team": "South Korea", "points": 0, "score": [70, 50], "description": "Penalty for South Korea! chaser 2 vs keeper: SAVED by keeper!", "details": {"chaser": "chaser 2", "keeper": "keeper"}},
+              {"minute": 55, "type": "save", "team": "South Korea", "points": 0, "score": [70, 50], "description": "South Korea makes a big save!", "details": {}},
+              {"minute": 56, "type": "goal", "team": "South Korea", "points": 10, "score": [70, 60], "description": "South Korea scores a goal! (70-60)", "details": {}},
+              {"minute": 57, "type": "save", "team": "Denmark", "points": 0, "score": [70, 60], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 59, "type": "save", "team": "South Korea", "points": 0, "score": [70, 60], "description": "South Korea makes a big save!", "details": {}},
+              {"minute": 64, "type": "goal", "team": "Denmark", "points": 10, "score": [80, 60], "description": "Denmark scores a goal! (80-60)", "details": {}},
+              {"minute": 65, "type": "save", "team": "Denmark", "points": 0, "score": [80, 60], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 68, "type": "goal", "team": "Denmark", "points": 10, "score": [90, 60], "description": "Denmark scores a goal! (90-60)", "details": {}},
+              {"minute": 71, "type": "save", "team": "South Korea", "points": 0, "score": [90, 60], "description": "South Korea makes a big save!", "details": {}},
+              {"minute": 76, "type": "goal", "team": "Denmark", "points": 10, "score": [100, 60], "description": "Denmark scores a goal! (100-60)", "details": {}},
+              {"minute": 81, "type": "save", "team": "Denmark", "points": 0, "score": [100, 60], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 83, "type": "save", "team": "Denmark", "points": 0, "score": [100, 60], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 86, "type": "save", "team": "Denmark", "points": 0, "score": [100, 60], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 89, "type": "goal", "team": "Denmark", "points": 10, "score": [110, 60], "description": "Denmark scores a goal! (110-60)", "details": {}},
+              {"minute": 90, "type": "save", "team": "Denmark", "points": 0, "score": [110, 60], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 92, "type": "goal", "team": "Denmark", "points": 10, "score": [120, 60], "description": "Denmark scores a goal! (120-60)", "details": {}},
+              {"minute": 93, "type": "save", "team": "South Korea", "points": 0, "score": [120, 60], "description": "South Korea makes a big save!", "details": {}},
+              {"minute": 95, "type": "goal", "team": "Denmark", "points": 10, "score": [130, 60], "description": "Denmark scores a goal! (130-60)", "details": {}},
+              {"minute": 99, "type": "save", "team": "Denmark", "points": 0, "score": [130, 60], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 103, "type": "goal", "team": "Denmark", "points": 10, "score": [140, 60], "description": "Denmark scores a goal! (140-60)", "details": {}},
+              {"minute": 104, "type": "goal", "team": "Denmark", "points": 10, "score": [150, 60], "description": "Denmark scores a goal! (150-60)", "details": {}},
+              {"minute": 105, "type": "goal", "team": "Denmark", "points": 10, "score": [160, 60], "description": "Denmark scores a goal! (160-60)", "details": {}},
+              {"minute": 106, "type": "save", "team": "Denmark", "points": 0, "score": [160, 60], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 111, "type": "goal", "team": "Denmark", "points": 10, "score": [170, 60], "description": "Denmark scores a goal! (170-60)", "details": {}},
+              {"minute": 114, "type": "save", "team": "Denmark", "points": 0, "score": [170, 60], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 119, "type": "goal", "team": "Denmark", "points": 10, "score": [180, 60], "description": "Denmark scores a goal! (180-60)", "details": {}},
+              {"minute": 119, "type": "penalty_saved", "team": "Denmark", "points": 0, "score": [180, 60], "description": "Penalty for Denmark! chaser 2 vs keeper: SAVED by keeper!", "details": {"chaser": "chaser 2", "keeper": "keeper"}},
+              {"minute": 120, "type": "goal", "team": "Denmark", "points": 10, "score": [190, 60], "description": "Denmark scores a goal! (190-60)", "details": {}},
+              {"minute": 122, "type": "save", "team": "Denmark", "points": 0, "score": [190, 60], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 126, "type": "save", "team": "Denmark", "points": 0, "score": [190, 60], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 130, "type": "save", "team": "South Korea", "points": 0, "score": [190, 60], "description": "South Korea makes a big save!", "details": {}},
+              {"minute": 135, "type": "save", "team": "Denmark", "points": 0, "score": [190, 60], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 138, "type": "save", "team": "South Korea", "points": 0, "score": [190, 60], "description": "South Korea makes a big save!", "details": {}},
+              {"minute": 142, "type": "save", "team": "Denmark", "points": 0, "score": [190, 60], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 143, "type": "save", "team": "South Korea", "points": 0, "score": [190, 60], "description": "South Korea makes a big save!", "details": {}},
+              {"minute": 145, "type": "save", "team": "South Korea", "points": 0, "score": [190, 60], "description": "South Korea makes a big save!", "details": {}},
+              {"minute": 150, "type": "save", "team": "Denmark", "points": 0, "score": [190, 60], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 154, "type": "goal", "team": "Denmark", "points": 10, "score": [200, 60], "description": "Denmark scores a goal! (200-60)", "details": {}},
+              {"minute": 158, "type": "save", "team": "Denmark", "points": 0, "score": [200, 60], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 160, "type": "goal", "team": "South Korea", "points": 10, "score": [200, 70], "description": "South Korea scores a goal! (200-70)", "details": {}},
+              {"minute": 163, "type": "save", "team": "Denmark", "points": 0, "score": [200, 70], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 167, "type": "save", "team": "Denmark", "points": 0, "score": [200, 70], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 172, "type": "save", "team": "South Korea", "points": 0, "score": [200, 70], "description": "South Korea makes a big save!", "details": {}},
+              {"minute": 176, "type": "save", "team": "South Korea", "points": 0, "score": [200, 70], "description": "South Korea makes a big save!", "details": {}},
+              {"minute": 177, "type": "goal", "team": "South Korea", "points": 10, "score": [200, 80], "description": "South Korea scores a goal! (200-80)", "details": {}},
+              {"minute": 178, "type": "snitch_caught", "team": "Denmark", "points": 150, "score": [350, 80], "description": "Denmark's Seeker catches the Snitch! (+150 points)", "details": {}}
+            ]
+          },
+          "random_state_sha256": "16857cad0543845a3e6c3aa4e31258c8452ee60d17d3b8efd18a559b1c2bec6b"
+        }
+      ]
+    },
+    {
+      "seed": 7,
+      "time_limit": null,
+      "games": [
+        {
+          "result": {
+            "team1": "Denmark",
+            "team2": "South Korea",
+            "team1_score": 190,
+            "team2_score": 80,
+            "snitch_catcher": "Denmark",
+            "duration": 53,
+            "team1_stats": {
+              "attacks": 8,
+              "goals": 4,
+              "saves": 7,
+              "penalties_awarded": 2,
+              "penalties_scored": 0
+            },
+            "team2_stats": {
+              "attacks": 15,
+              "goals": 8,
+              "saves": 4,
+              "penalties_awarded": 0,
+              "penalties_scored": 0
+            },
+            "random_factors": [
+              "Weather: Cloudy (all players skill +1)",
+              "Fan interference timeout: 22 minutes every 29 attacks (Cloudy)",
+              "Denmark did not receive extra crowd support",
+              "South Korea received massive crowd support (+1 to all players)",
+              "No referee bias in this match.",
+              "2 player(s) received faulty brooms (skill -2): chaser 1 (Denmark, Chaser), chaser 2 (Denmark, Chaser)",
+              "4 player(s) injured: chaser 2 (Denmark, Chaser) injured: -3, seeker (South Korea, Seeker) injured: -3, keeper (South Korea, Keeper) injured: -2, chaser 1 (Denmark, Chaser) injured: -3",
+              "Bludger Calmness: The bludgers are calmer than usual! Time steps reduced to 1-3 minutes.",
+              "Denmark coach's strategy: No special effect; South Korea coach's strategy: No special effect"
+            ],
+            "events": [
+              {"minute": 1, "type": "goal", "team": "Denmark", "points": 10, "score": [10, 0], "description": "Denmark scores a goal! (10-0)", "details": {}},
+              {"minute": 4, "type": "goal", "team": "Denmark", "points": 10, "score": [20, 0], "description": "Denmark scores a goal! (20-0)", "details": {}},
+              {"minute": 5, "type": "save", "team": "South Korea", "points": 0, "score": [20, 0], "description": "South Korea makes a big save!", "details": {}},
+              {"minute": 5, "type": "penalty_saved", "team": "Denmark", "points": 0, "score": [20, 0], "description": "Penalty for Denmark! chaser 2 vs keeper: SAVED by keeper!", "details": {"chaser": "chaser 2", "keeper": "keeper"}},
+              {"minute": 7, "type": "save", "team": "Denmark", "points": 0, "score": [20, 0], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 9, "type": "save", "team": "South Korea", "points": 0, "score": [20, 0], "description": "South Korea makes a big save!", "details": {}},
+              {"minute": 10, "type": "goal", "team": "Denmark", "points": 10, "score": [30, 0], "description": "Denmark scores a goal! (30-0)", "details": {}},
+              {"minute": 13, "type": "save", "team": "Denmark", "points": 0, "score": [30, 0], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 15, "type": "save", "team": "Denmark", "points": 0, "score": [30, 0], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 16, "type": "goal", "team": "South Korea", "points": 10, "score": [30, 10], "description": "South Korea scores a goal! (30-10)", "details": {}},
+              {"minute": 18, "type": "goal", "team": "South Korea", "points": 10, "score": [30, 20], "description": "South Korea scores a goal! (30-20)", "details": {}},
+              {"minute": 19, "type": "save", "team": "South Korea", "points": 0, "score": [30, 20], "description": "South Korea makes a big save!", "details": {}},
+              {"minute": 22, "type": "goal", "team": "South Korea", "points": 10, "score": [30, 30], "description": "South Korea scores a goal! (30-30)", "details": {}},
+              {"minute": 24, "type": "goal", "team": "South Korea", "points": 10, "score": [30, 40], "description": "South Korea scores a goal! (30-40)", "details": {}},
+              {"minute": 25, "type": "save", "team": "Denmark", "points": 0, "score": [30, 40], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 28, "type": "save", "team": "Denmark", "points": 0, "score": [30, 40], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 31, "type": "goal", "team": "South Korea", "points": 10, "score": [30, 50], "description": "South Korea scores a goal! (30-50)", "details": {}},
+              {"minute": 34, "type": "goal", "team": "South Korea", "points": 10, "score": [30, 60], "description": "South Korea scores a goal! (30-60)", "details": {}},
+              {"minute": 36, "type": "save", "team": "South Korea", "points": 0, "score": [30, 60], "description": "South Korea makes a big save!", "details": {}},
+              {"minute": 44, "type": "strategic_timeout", "team": "South Korea", "points": 0, "score": [30, 60], "description": "Strategic timeout! South Korea calls it. Boosts: South Korea (+2 for 6 attacks), Denmark (+1 for 10 attacks). Play resumed after 8 min.", "details": {"duration": 8, "calling_boost": 2, "calling_attacks": 6, "opponent_boost": 1, "opponent_attacks": 10}},
+              {"minute": 46, "type": "goal", "team": "South Korea", "points": 10, "score": [30, 70], "description": "South Korea scores a goal! (30-70)", "details": {}},
+              {"minute": 47, "type": "save", "team": "Denmark", "points": 0, "score": [30, 70], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 48, "type": "save", "team": "Denmark", "points": 0, "score": [30, 70], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 50, "type": "goal", "team": "South Korea", "points": 10, "score": [30, 80], "description": "South Korea scores a goal! (30-80)", "details": {}},
+              {"minute": 50, "type": "penalty_saved", "team": "Denmark", "points": 0, "score": [30, 80], "description": "Penalty for Denmark! chaser 2 vs keeper: SAVED by keeper!", "details": {"chaser": "chaser 2", "keeper": "keeper"}},
+              {"minute": 51, "type": "goal", "team": "Denmark", "points": 10, "score": [40, 80], "description": "Denmark scores a goal! (40-80)", "details": {}},
+              {"minute": 53, "type": "snitch_caught", "team": "Denmark", "points": 150, "score": [190, 80], "description": "Denmark's Seeker catches the Snitch! (+150 points)", "details": {}}
+            ]
+          },
+          "random_state_sha256": "d54dcbf576caf762fe1c121a49ecf2facf8a43e34d7a7460ded6632f90d78660"
+        },
+        {
+          "result": {
+            "team1": "Denmark",
+            "team2": "South Korea",
+            "team1_score": 260,
+            "team2_score": 260,
+            "snitch_catcher": "South Korea",
+            "duration": 171,
+            "team1_stats": {
+              "attacks": 43,
+              "goals": 26,
+              "saves": 25,
+              "penalties_awarded": 0,
+              "penalties_scored": 0
+            },
+            "team2_stats": {
+              "attacks": 36,
+              "goals": 11,
+              "saves": 17,
+              "penalties_awarded": 0,
+              "penalties_scored": 0
+            },
+            "random_factors": [
+              "Weather: Sunny (all players skill +0)",
+              "Water break: 14 minutes after every 88 attacks (Sunny)",
+              "Denmark did not receive extra crowd support",
+              "South Korea received massive crowd support (+1 to all players)",
+              "No referee bias in this match.",
+              "No players received faulty brooms.",
+              "3 player(s) injured: beater 1 (South Korea, Beater) injured: -1, chaser 2 (South Korea, Chaser) injured: -1, beater 2 (South Korea, Beater) injured: -2",
+              "Bludger Calmness: The bludgers are calmer than usual! Time steps reduced to 1-3 minutes.",
+              "Denmark coach's offensive strategy: All non-Seeker players gain +1; South Korea coach's offensive strategy: All non-Seeker players gain +1"
+            ],
+            "events": [
+              {"minute": 3, "type": "save", "team": "Denmark", "points": 0, "score": [0, 0], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 4, "type": "save", "team": "South Korea", "points": 0, "score": [0, 0], "description": "South Korea makes a big save!", "details": {}},
+              {"minute": 6, "type": "goal", "team": "South Korea", "points": 10, "score": [0, 10], "description": "South Korea scores a goal! (0-10)", "details": {}},
+              {"minute": 9, "type": "goal", "team": "Denmark", "points": 10, "score": [10, 10], "description": "Denmark scores a goal! (10-10)", "details": {}},
+              {"minute": 11, "type": "save", "team": "Denmark", "points": 0, "score": [10, 10], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 13, "type": "goal", "team": "Denmark", "points": 10, "score": [20, 10], "description": "Denmark scores a goal! (20-10)", "details": {}},
+              {"minute": 16, "type": "save", "team": "Denmark", "points": 0, "score": [20, 10], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 19, "type": "goal", "team": "Denmark", "points": 10, "score": [30, 10], "description": "Denmark scores a goal! (30-10)", "details": {}},
+              {"minute": 22, "type": "save", "team": "South Korea", "points": 0, "score": [30, 10], "description": "South Korea makes a big save!", "details": {}},
+              {"minute": 25, "type": "save", "team": "South Korea", "points": 0, "score": [30, 10], "description": "South Korea makes a big save!", "details": {}},
+              {"minute": 27, "type": "save", "team": "Denmark", "points": 0, "score": [30, 10], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 28, "type": "save", "team": "Denmark", "points": 0, "score": [30, 10], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 29, "type": "goal", "team": "Denmark", "points": 10, "score": [40, 10], "description": "Denmark scores a goal! (40-10)", "details": {}},
+              {"minute": 32, "type": "goal", "team": "Denmark", "points": 10, "score": [50, 10], "description": "Denmark scores a goal! (50-10)", "details": {}},
+              {"minute": 34, "type": "save", "team": "South Korea", "points": 0, "score": [50, 10], "description": "South Korea makes a big save!", "details": {}},
+              {"minute": 37, "type": "save", "team": "Denmark", "points": 0, "score": [50, 10], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 40, "type": "goal", "team": "South Korea", "points": 10, "score": [50, 20], "description": "South Korea scores a goal! (50-20)", "details": {}},
+              {"minute": 41, "type": "goal", "team": "South Korea", "points": 10, "score": [50, 30], "description": "South Korea scores a goal! (50-30)", "details": {}},
+              {"minute": 43, "type": "goal", "team": "Denmark", "points": 10, "score": [60, 30], "description": "Denmark scores a goal! (60-30)", "details": {}},
+              {"minute": 46, "type": "save", "team": "South Korea", "points": 0, "score": [60, 30], "description": "South Korea makes a big save!", "details": {}},
+              {"minute": 48, "type": "goal", "team": "Denmark", "points": 10, "score": [70, 30], "description": "Denmark scores a goal! (70-30)", "details": {}},
+              {"minute": 49, "type": "goal", "team": "South Korea", "points": 10, "score": [70, 40], "description": "South Korea scores a goal! (70-40)", "details": {}},
+              {"minute": 52, "type": "save", "team": "Denmark", "points": 0, "score": [70, 40], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 53, "type": "goal", "team": "Denmark", "points": 10, "score": [80, 40], "description": "Denmark scores a goal! (80-40)", "details": {}},
+              {"minute": 54, "type": "save", "team": "Denmark", "points": 0, "score": [80, 40], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 57, "type": "save", "team": "South Korea", "points": 0, "score": [80, 40], "description": "South Korea makes a big save!", "details": {}},
+              {"minute": 60, "type": "save", "team": "South Korea", "points": 0, "score": [80, 40], "description": "South Korea makes a big save!", "details": {}},
+              {"minute": 63, "type": "goal", "team": "Denmark", "points": 10, "score": [90, 40], "description": "Denmark scores a goal! (90-40)", "details": {}},
+              {"minute": 64, "type": "goal", "team": "Denmark", "points": 10, "score": [100, 40], "description": "Denmark scores a goal! (100-40)", "details": {}},
+              {"minute": 66, "type": "save", "team": "South Korea", "points": 0, "score": [100, 40], "description": "South Korea makes a big save!", "details": {}},
+              {"minute": 69, "type": "save", "team": "Denmark", "points": 0, "score": [100, 40], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 70, "type": "save", "team": "Denmark", "points": 0, "score": [100, 40], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 72, "type": "save", "team": "Denmark", "points": 0, "score": [100, 40], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 73, "type": "save", "team": "South Korea", "points": 0, "score": [100, 40], "description": "South Korea makes a big save!", "details": {}},
+              {"minute": 75, "type": "save", "team": "South Korea", "points": 0, "score": [100, 40], "description": "South Korea makes a big save!", "details": {}},
+              {"minute": 76, "type": "save", "team": "Denmark", "points": 0, "score": [100, 40], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 79, "type": "goal", "team": "Denmark", "points": 10, "score": [110, 40], "description": "Denmark scores a goal! (110-40)", "details": {}},
+              {"minute": 82, "type": "save", "team": "Denmark", "points": 0, "score": [110, 40], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 83, "type": "goal", "team": "Denmark", "points": 10, "score": [120, 40], "description": "Denmark scores a goal! (120-40)", "details": {}},
+              {"minute": 84, "type": "save", "team": "South Korea", "points": 0, "score": [120, 40], "description": "South Korea makes a big save!", "details": {}},
+              {"minute": 86, "type": "goal", "team": "Denmark", "points": 10, "score": [130, 40], "description": "Denmark scores a goal! (130-40)", "details": {}},
+              {"minute": 88, "type": "save", "team": "South Korea", "points": 0, "score": [130, 40], "description": "South Korea makes a big save!", "details": {}},
+              {"minute": 91, "type": "save", "team": "South Korea", "points": 0, "score": [130, 40], "description": "South Korea makes a big save!", "details": {}},
+              {"minute": 94, "type": "save", "team": "Denmark", "points": 0, "score": [130, 40], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 96, "type": "goal", "team": "Denmark", "points": 10, "score": [140, 40], "description": "Denmark scores a goal! (140-40)", "details": {}},
+              {"minute": 98, "type": "goal", "team": "Denmark", "points": 10, "score": [150, 40], "description": "Denmark scores a goal! (150-40)", "details": {}},
+              {"minute": 99, "type": "save", "team": "Denmark", "points": 0, "score": [150, 40], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 100, "type": "save", "team": "South Korea", "points": 0, "score": [150, 40], "description": "South Korea makes a big save!", "details": {}},
+              {"minute": 103, "type": "goal", "team": "South Korea", "points": 10, "score": [150, 50], "description": "South Korea scores a goal! (150-50)", "details": {}},
+              {"minute": 105, "type": "goal", "team": "South Korea", "points": 10, "score": [150, 60], "description": "South Korea scores a goal! (150-60)", "details": {}},
+              {"minute": 108, "type": "save", "team": "Denmark", "points": 0, "score": [150, 60], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 109, "type": "goal", "team": "South Korea", "points": 10, "score": [150, 70], "description": "South Korea scores a goal! (150-70)", "details": {}},
+              {"minute": 111, "type": "goal", "team": "South Korea", "points": 10, "score": [150, 80], "description": "South Korea scores a goal! (150-80)", "details": {}},
+              {"minute": 114, "type": "save", "team": "Denmark", "points": 0, "score": [150, 80], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 116, "type": "goal", "team": "Denmark", "points": 10, "score": [160, 80], "description": "Denmark scores a goal! (160-80)", "details": {}},
+              {"minute": 118, "type": "goal", "team": "Denmark", "points": 10, "score": [170, 80], "description": "Denmark scores a goal! (170-80)", "details": {}},
+              {"minute": 119, "type": "goal", "team": "Denmark", "points": 10, "score": [180, 80], "description": "Denmark scores a goal! (180-80)", "details": {}},
+              {"minute": 120, "type": "save", "team": "South Korea", "points": 0, "score": [180, 80], "description": "South Korea makes a big save!", "details": {}},
+              {"minute": 122, "type": "save", "team": "Denmark", "points": 0, "score": [180, 80], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 123, "type": "save", "team": "Denmark", "points": 0, "score": [180, 80], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 125, "type": "save", "team": "South Korea", "points": 0, "score": [180, 80], "description": "South Korea makes a big save!", "details": {}},
+              {"minute": 128, "type": "goal", "team": "Denmark", "points": 10, "score": [190, 80], "description": "Denmark scores a goal! (190-80)", "details": {}},
+              {"minute": 129, "type": "goal", "team": "South Korea", "points": 10, "score": [190, 90], "description": "South Korea scores a goal! (190-90)", "details": {}},
+              {"minute": 132, "type": "goal", "team": "Denmark", "points": 10, "score": [200, 90], "description": "Denmark scores a goal! (200-90)", "details": {}},
+              {"minute": 133, "type": "save", "team": "Denmark", "points": 0, "score": [200, 90], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 136, "type": "save", "team": "South Korea", "points": 0, "score": [200, 90], "description": "South Korea makes a big save!", "details": {}},
+              {"minute": 137, "type": "goal", "team": "South Korea", "points": 10, "score": [200, 100], "description": "South Korea scores a goal! (200-100)", "details": {}},
+              {"minute": 150, "type": "strategic_timeout", "team": "Denmark", "points": 0, "score": [200, 100], "description": "Strategic timeout! Denmark calls it. Boosts: Denmark (+2 for 10 attacks), South Korea (+1 for 7 attacks). Play resumed after 13 min.", "details": {"duration": 13, "calling_boost": 2, "calling_attacks": 10, "opponent_boost": 1, "opponent_attacks": 7}},
+              {"minute": 152, "type": "goal", "team": "Denmark", "points": 10, "score": [210, 100], "description": "Denmark scores a goal! (210-100)", "details": {}},
+              {"minute": 154, "type": "goal", "team": "South Korea", "points": 10, "score": [210, 110], "description": "South Korea scores a goal! (210-110)", "details": {}},
+              {"minute": 155, "type": "goal", "team": "Denmark", "points": 10, "score": [220, 110], "description": "Denmark scores a goal! (220-110)", "details": {}},
+              {"minute": 156, "type": "save", "team": "Denmark", "points": 0, "score": [220, 110], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 158, "type": "save", "team": "Denmark", "points": 0, "score": [220, 110], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 160, "type": "goal", "team": "Denmark", "points": 10, "score": [230, 110], "description": "Denmark scores a goal! (230-110)", "details": {}},
+              {"minute": 161, "type": "goal", "team": "Denmark", "points": 10, "score": [240, 110], "description": "Denmark scores a goal! (240-110)", "details": {}},
+              {"minute": 163, "type": "goal", "team": "Denmark", "points": 10, "score": [250, 110], "description": "Denmark scores a goal! (250-110)", "details": {}},
+              {"minute": 164, "type": "save", "team": "Denmark", "points": 0, "score": [250, 110], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 165, "type": "save", "team": "Denmark", "points": 0, "score": [250, 110], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 168, "type": "save", "team": "Denmark", "points": 0, "score": [250, 110], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 169, "type": "goal", "team": "Denmark", "points": 10, "score": [260, 110], "description": "Denmark scores a goal! (260-110)", "details": {}},
+              {"minute": 171, "type": "snitch_caught", "team": "South Korea", "points": 150, "score": [260, 260], "description": "South Korea's Seeker catches the Snitch! (+150 points)", "details": {}}
+            ]
+          },
+          "random_state_sha256": "e25455f50a4e1c8184fffb6a95795481eb5b42ec5f940a6642595e8a76c77966"
+        }
+      ]
+    },
+    {
+      "seed": 42,
+      "time_limit": null,
+      "games": [
+        {
+          "result": {
+            "team1": "Denmark",
+            "team2": "South Korea",
+            "team1_score": 30,
+            "team2_score": 210,
+            "snitch_catcher": "South Korea",
+            "duration": 46,
+            "team1_stats": {
+              "attacks": 5,
+              "goals": 3,
+              "saves": 5,
+              "penalties_awarded": 0,
+              "penalties_scored": 0
+            },
+            "team2_stats": {
+              "attacks": 11,
+              "goals": 6,
+              "saves": 2,
+              "penalties_awarded": 0,
+              "penalties_scored": 0
+            },
+            "random_factors": [
+              "Weather: Sunny (all players skill +0)",
+              "Water break: 9 minutes after every 13 attacks (Sunny)",
+              "Denmark received massive crowd support (+1 to all players)",
+              "South Korea received massive crowd support (+1 to all players)",
+              "No referee bias in this match.",
+              "No players received faulty brooms.",
+              "12 player(s) injured: chaser 3 (Denmark, Chaser) injured: -2, chaser 2 (South Korea, Chaser) injured: -1, beater 2 (Denmark, Beater) injured: -3, beater 1 (Denmark, Beater) injured: -1, chaser 1 (South Korea, Chaser) injured: -1, chaser 3 (South Korea, Chaser) injured: -2, chaser 1 (Denmark, Chaser) injured: -2, chaser 2 (Denmark, Chaser) injured: -3, beater 2 (South Korea, Beater) injured: -1, beater 1 (South Korea, Beater) injured: -3, keeper (South Korea, Keeper) injured: -3, seeker (Denmark, Seeker) injured: -2",
+              "No Bludger Calmness: Normal match pace.",
+              "Denmark coach's offensive strategy: All non-Seeker players gain +2; South Korea coach's strategy: No special effect"
+            ],
+            "events": [
+              {"minute": 4, "type": "goal", "team": "South Korea", "points": 10, "score": [0, 10], "description": "South Korea scores a goal! (0-10)", "details": {}},
+              {"minute": 7, "type": "save", "team": "Denmark", "points": 0, "score": [0, 10], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 8, "type": "goal", "team": "Denmark", "points": 10, "score": [10, 10], "description": "Denmark scores a goal! (10-10)", "details": {}},
+              {"minute": 10, "type": "goal", "team": "South Korea", "points": 10, "score": [10, 20], "description": "South Korea scores a goal! (10-20)", "details": {}},
+              {"minute": 12, "type": "goal", "team": "Denmark", "points": 10, "score": [20, 20], "description": "Denmark scores a goal! (20-20)", "details": {}},
+              {"minute": 13, "type": "goal", "team": "South Korea", "points": 10, "score": [20, 30], "description": "South Korea scores a goal! (20-30)", "details": {}},
+              {"minute": 14, "type": "goal", "team": "South Korea", "points": 10, "score": [20, 40], "description": "South Korea scores a goal! (20-40)", "details": {}},
+              {"minute": 18, "type": "goal", "team": "South Korea", "points": 10, "score": [20, 50], "description": "South Korea scores a goal! (20-50)", "details": {}},
+              {"minute": 21, "type": "save", "team": "Denmark", "points": 0, "score": [20, 50], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 26, "type": "save", "team": "Denmark", "points": 0, "score": [20, 50], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 28, "type": "goal", "team": "Denmark", "points": 10, "score": [30, 50], "description": "Denmark scores a goal! (30-50)", "details": {}},
+              {"minute": 29, "type": "save", "team": "South Korea", "points": 0, "score": [30, 50], "description": "South Korea makes a big save!", "details": {}},
+              {"minute": 33, "type": "save", "team": "Denmark", "points": 0, "score": [30, 50], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 38, "type": "save", "team": "South Korea", "points": 0, "score": [30, 50], "description": "South Korea makes a big save!", "details": {}},
+              {"minute": 39, "type": "save", "team": "Denmark", "points": 0, "score": [30, 50], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 42, "type": "goal", "team": "South Korea", "points": 10, "score": [30, 60], "description": "South Korea scores a goal! (30-60)", "details": {}},
+              {"minute": 46, "type": "snitch_caught", "team": "South Korea", "points": 150, "score": [30, 210], "description": "South Korea's Seeker catches the Snitch! (+150 points)", "details": {}}
+            ]
+          },
+          "random_state_sha256": "42624680dcf76d2f18156f4fbfeff0ebfd564366dae10ee959acb6e8f277d48f"
+        },
+        {
+          "result": {
+            "team1": "Denmark",
+            "team2": "South Korea",
+            "team1_score": 160,
+            "team2_score": 240,
+            "snitch_catcher": "South Korea",
+            "duration": 130,
+            "team1_stats": {
+              "attacks": 20,
+              "goals": 15,
+              "saves": 9,
+              "penalties_awarded": 2,
+              "penalties_scored": 1
+            },
+            "team2_stats": {
+              "attacks": 18,
+              "goals": 9,
+              "saves": 5,
+              "penalties_awarded": 0,
+              "penalties_scored": 0
+            },
+            "random_factors": [
+              "Weather: Rainy (all players skill -2)",
+              "Lightning risk timeout: 37 minutes every 43 attacks (Rainy)",
+              "Denmark did not receive extra crowd support",
+              "South Korea did not receive extra crowd support",
+              "No referee bias in this match.",
+              "No players received faulty brooms.",
+              "No injuries occurred this match.",
+              "No Bludger Calmness: Normal match pace.",
+              "Denmark coach's defensive strategy: Opponent's non-Seeker players suffer -2; South Korea coach's strategy: No special effect"
+            ],
+            "events": [
+              {"minute": 5, "type": "goal", "team": "Denmark", "points": 10, "score": [10, 0], "description": "Denmark scores a goal! (10-0)", "details": {}},
+              {"minute": 8, "type": "goal", "team": "South Korea", "points": 10, "score": [10, 10], "description": "South Korea scores a goal! (10-10)", "details": {}},
+              {"minute": 9, "type": "goal", "team": "Denmark", "points": 10, "score": [20, 10], "description": "Denmark scores a goal! (20-10)", "details": {}},
+              {"minute": 13, "type": "goal", "team": "Denmark", "points": 10, "score": [30, 10], "description": "Denmark scores a goal! (30-10)", "details": {}},
+              {"minute": 17, "type": "goal", "team": "Denmark", "points": 10, "score": [40, 10], "description": "Denmark scores a goal! (40-10)", "details": {}},
+              {"minute": 22, "type": "goal", "team": "South Korea", "points": 10, "score": [40, 20], "description": "South Korea scores a goal! (40-20)", "details": {}},
+              {"minute": 27, "type": "save", "team": "South Korea", "points": 0, "score": [40, 20], "description": "South Korea makes a big save!", "details": {}},
+              {"minute": 30, "type": "save", "team": "Denmark", "points": 0, "score": [40, 20], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 35, "type": "goal", "team": "Denmark", "points": 10, "score": [50, 20], "description": "Denmark scores a goal! (50-20)", "details": {}},
+              {"minute": 35, "type": "penalty_saved", "team": "Denmark", "points": 0, "score": [50, 20], "description": "Penalty for Denmark! chaser 2 vs keeper: SAVED by keeper!", "details": {"chaser": "chaser 2", "keeper": "keeper"}},
+              {"minute": 40, "type": "save", "team": "South Korea", "points": 0, "score": [50, 20], "description": "South Korea makes a big save!", "details": {}},
+              {"minute": 41, "type": "goal", "team": "South Korea", "points": 10, "score": [50, 30], "description": "South Korea scores a goal! (50-30)", "details": {}},
+              {"minute": 46, "type": "goal", "team": "South Korea", "points": 10, "score": [50, 40], "description": "South Korea scores a goal! (50-40)", "details": {}},
+              {"minute": 51, "type": "goal", "team": "South Korea", "points": 10, "score": [50, 50], "description": "South Korea scores a goal! (50-50)", "details": {}},
+              {"minute": 53, "type": "save", "team": "Denmark", "points": 0, "score": [50, 50], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 57, "type": "save", "team": "South Korea", "points": 0, "score": [50, 50], "description": "South Korea makes a big save!", "details": {}},
+              {"minute": 58, "type": "save", "team": "Denmark", "points": 0, "score": [50, 50], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 59, "type": "save", "team": "South Korea", "points": 0, "score": [50, 50], "description": "South Korea makes a big save!", "details": {}},
+              {"minute": 63, "type": "goal", "team": "Denmark", "points": 10, "score": [60, 50], "description": "Denmark scores a goal! (60-50)", "details": {}},
+              {"minute": 67, "type": "goal", "team": "Denmark", "points": 10, "score": [70, 50], "description": "Denmark scores a goal! (70-50)", "details": {}},
+              {"minute": 72, "type": "goal", "team": "Denmark", "points": 10, "score": [80, 50], "description": "Denmark scores a goal! (80-50)", "details": {}},
+              {"minute": 74, "type": "goal", "team": "South Korea", "points": 10, "score": [80, 60], "description": "South Korea scores a goal! (80-60)", "details": {}},
+              {"minute": 78, "type": "goal", "team": "Denmark", "points": 10, "score": [90, 60], "description": "Denmark scores a goal! (90-60)", "details": {}},
+              {"minute": 79, "type": "save", "team": "Denmark", "points": 0, "score": [90, 60], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 82, "type": "goal", "team": "South Korea", "points": 10, "score": [90, 70], "description": "South Korea scores a goal! (90-70)", "details": {}},
+              {"minute": 82, "type": "penalty_scored", "team": "Denmark", "points": 10, "score": [100, 70], "description": "Penalty for Denmark! chaser 2 vs keeper: GOAL! (100-70)", "details": {"chaser": "chaser 2", "keeper": "keeper"}},
+              {"minute": 87, "type": "goal", "team": "South Korea", "points": 10, "score": [100, 80], "description": "South Korea scores a goal! (100-80)", "details": {}},
+              {"minute": 88, "type": "goal", "team": "Denmark", "points": 10, "score": [110, 80], "description": "Denmark scores a goal! (110-80)", "details": {}},
+              {"minute": 93, "type": "goal", "team": "Denmark", "points": 10, "score": [120, 80], "description": "Denmark scores a goal! (120-80)", "details": {}},
+              {"minute": 98, "type": "goal", "team": "Denmark", "points": 10, "score": [130, 80], "description": "Denmark scores a goal! (130-80)", "details": {}},
+              {"minute": 99, "type": "save", "team": "South Korea", "points": 0, "score": [130, 80], "description": "South Korea makes a big save!", "details": {}},
+              {"minute": 104, "type": "goal", "team": "Denmark", "points": 10, "score": [140, 80], "description": "Denmark scores a goal! (140-80)", "details": {}},
+              {"minute": 109, "type": "save", "team": "Denmark", "points": 0, "score": [140, 80], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 112, "type": "goal", "team": "South Korea", "points": 10, "score": [140, 90], "description": "South Korea scores a goal! (140-90)", "details": {}},
+              {"minute": 115, "type": "save", "team": "Denmark", "points": 0, "score": [140, 90], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 118, "type": "goal", "team": "Denmark", "points": 10, "score": [150, 90], "description": "Denmark scores a goal! (150-90)", "details": {}},
+              {"minute": 119, "type": "goal", "team": "Denmark", "points": 10, "score": [160, 90], "description": "Denmark scores a goal! (160-90)", "details": {}},
+              {"minute": 122, "type": "save", "team": "Denmark", "points": 0, "score": [160, 90], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 123, "type": "save", "team": "Denmark", "points": 0, "score": [160, 90], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 125, "type": "save", "team": "Denmark", "points": 0, "score": [160, 90], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 130, "type": "snitch_caught", "team": "South Korea", "points": 150, "score": [160, 240], "description": "South Korea's Seeker catches the Snitch! (+150 points)", "details": {}}
+            ]
+          },
+          "random_state_sha256": "bc5514c39dba011c4fe13e392331817a4b315fe79ed76f2d9178ffa4a132000d"
+        }
+      ]
+    },
+    {
+      "seed": 42,
+      "time_limit": 30,
+      "games": [
+        {
+          "result": {
+            "team1": "Denmark",
+            "team2": "South Korea",
+            "team1_score": 30,
+            "team2_score": 50,
+            "snitch_catcher": null,
+            "duration": 30,
+            "team1_stats": {
+              "attacks": 3,
+              "goals": 3,
+              "saves": 3,
+              "penalties_awarded": 0,
+              "penalties_scored": 0
+            },
+            "team2_stats": {
+              "attacks": 8,
+              "goals": 5,
+              "saves": 0,
+              "penalties_awarded": 0,
+              "penalties_scored": 0
+            },
+            "random_factors": [
+              "Weather: Sunny (all players skill +0)",
+              "Water break: 9 minutes after every 13 attacks (Sunny)",
+              "Denmark received massive crowd support (+1 to all players)",
+              "South Korea received massive crowd support (+1 to all players)",
+              "No referee bias in this match.",
+              "No players received faulty brooms.",
+              "12 player(s) injured: chaser 3 (Denmark, Chaser) injured: -2, chaser 2 (South Korea, Chaser) injured: -1, beater 2 (Denmark, Beater) injured: -3, beater 1 (Denmark, Beater) injured: -1, chaser 1 (South Korea, Chaser) injured: -1, chaser 3 (South Korea, Chaser) injured: -2, chaser 1 (Denmark, Chaser) injured: -2, chaser 2 (Denmark, Chaser) injured: -3, beater 2 (South Korea, Beater) injured: -1, beater 1 (South Korea, Beater) injured: -3, keeper (South Korea, Keeper) injured: -3, seeker (Denmark, Seeker) injured: -2",
+              "No Bludger Calmness: Normal match pace.",
+              "Denmark coach's offensive strategy: All non-Seeker players gain +2; South Korea coach's strategy: No special effect"
+            ],
+            "events": [
+              {"minute": 4, "type": "goal", "team": "South Korea", "points": 10, "score": [0, 10], "description": "South Korea scores a goal! (0-10)", "details": {}},
+              {"minute": 7, "type": "save", "team": "Denmark", "points": 0, "score": [0, 10], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 8, "type": "goal", "team": "Denmark", "points": 10, "score": [10, 10], "description": "Denmark scores a goal! (10-10)", "details": {}},
+              {"minute": 10, "type": "goal", "team": "South Korea", "points": 10, "score": [10, 20], "description": "South Korea scores a goal! (10-20)", "details": {}},
+              {"minute": 12, "type": "goal", "team": "Denmark", "points": 10, "score": [20, 20], "description": "Denmark scores a goal! (20-20)", "details": {}},
+              {"minute": 13, "type": "goal", "team": "South Korea", "points": 10, "score": [20, 30], "description": "South Korea scores a goal! (20-30)", "details": {}},
+              {"minute": 14, "type": "goal", "team": "South Korea", "points": 10, "score": [20, 40], "description": "South Korea scores a goal! (20-40)", "details": {}},
+              {"minute": 18, "type": "goal", "team": "South Korea", "points": 10, "score": [20, 50], "description": "South Korea scores a goal! (20-50)", "details": {}},
+              {"minute": 21, "type": "save", "team": "Denmark", "points": 0, "score": [20, 50], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 26, "type": "save", "team": "Denmark", "points": 0, "score": [20, 50], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 28, "type": "goal", "team": "Denmark", "points": 10, "score": [30, 50], "description": "Denmark scores a goal! (30-50)", "details": {}},
+              {"minute": 30, "type": "time_limit", "team": null, "points": 0, "score": [30, 50], "description": "Snitch was not caught (time ran out).", "details": {}}
+            ]
+          },
+          "random_state_sha256": "f0af7e97767cde3c773fa2f326c356069df6821a42a114bc8c814e01d075bc2d"
+        },
+        {
+          "result": {
+            "team1": "Denmark",
+            "team2": "South Korea",
+            "team1_score": 40,
+            "team2_score": 20,
+            "snitch_catcher": null,
+            "duration": 30,
+            "team1_stats": {
+              "attacks": 7,
+              "goals": 4,
+              "saves": 2,
+              "penalties_awarded": 0,
+              "penalties_scored": 0
+            },
+            "team2_stats": {
+              "attacks": 3,
+              "goals": 1,
+              "saves": 3,
+              "penalties_awarded": 1,
+              "penalties_scored": 1
+            },
+            "random_factors": [
+              "Weather: Cloudy (all players skill +1)",
+              "Fan interference timeout: 13 minutes every 16 attacks (Cloudy)",
+              "Denmark received massive crowd support (+1 to all players)",
+              "South Korea received massive crowd support (+1 to all players)",
+              "No referee bias in this match.",
+              "No players received faulty brooms.",
+              "5 player(s) injured: chaser 2 (Denmark, Chaser) injured: -2, beater 2 (South Korea, Beater) injured: -2, chaser 2 (South Korea, Chaser) injured: -1, beater 2 (Denmark, Beater) injured: -1, chaser 1 (Denmark, Chaser) injured: -3",
+              "No Bludger Calmness: Normal match pace.",
+              "Denmark coach's strategy: No special effect; South Korea coach's strategy: No special effect"
+            ],
+            "events": [
+              {"minute": 1, "type": "save", "team": "Denmark", "points": 0, "score": [0, 0], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 6, "type": "goal", "team": "Denmark", "points": 10, "score": [10, 0], "description": "Denmark scores a goal! (10-0)", "details": {}},
+              {"minute": 8, "type": "save", "team": "South Korea", "points": 0, "score": [10, 0], "description": "South Korea makes a big save!", "details": {}},
+              {"minute": 9, "type": "goal", "team": "South Korea", "points": 10, "score": [10, 10], "description": "South Korea scores a goal! (10-10)", "details": {}},
+              {"minute": 9, "type": "penalty_scored", "team": "South Korea", "points": 10, "score": [10, 20], "description": "Penalty for South Korea! chaser 1 vs keeper: GOAL! (10-20)", "details": {"chaser": "chaser 1", "keeper": "keeper"}},
+              {"minute": 13, "type": "goal", "team": "Denmark", "points": 10, "score": [20, 20], "description": "Denmark scores a goal! (20-20)", "details": {}},
+              {"minute": 17, "type": "goal", "team": "Denmark", "points": 10, "score": [30, 20], "description": "Denmark scores a goal! (30-20)", "details": {}},
+              {"minute": 21, "type": "save", "team": "South Korea", "points": 0, "score": [30, 20], "description": "South Korea makes a big save!", "details": {}},
+              {"minute": 24, "type": "save", "team": "Denmark", "points": 0, "score": [30, 20], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 29, "type": "goal", "team": "Denmark", "points": 10, "score": [40, 20], "description": "Denmark scores a goal! (40-20)", "details": {}},
+              {"minute": 30, "type": "save", "team": "South Korea", "points": 0, "score": [40, 20], "description": "South Korea makes a big save!", "details": {}},
+              {"minute": 30, "type": "time_limit", "team": null, "points": 0, "score": [40, 20], "description": "Snitch was not caught (time ran out).", "details": {}}
+            ]
+          },
+          "random_state_sha256": "8fee8e4a59b63539c0e5722fbcecf706fea4c9cf7228f8575ff58eecfcc415aa"
+        }
+      ]
+    },
+    {
+      "seed": 84,
+      "time_limit": 30,
+      "games": [
+        {
+          "result": {
+            "team1": "Denmark",
+            "team2": "South Korea",
+            "team1_score": 160,
+            "team2_score": 0,
+            "snitch_catcher": "Denmark",
+            "duration": 9,
+            "team1_stats": {
+              "attacks": 2,
+              "goals": 1,
+              "saves": 1,
+              "penalties_awarded": 0,
+              "penalties_scored": 0
+            },
+            "team2_stats": {
+              "attacks": 1,
+              "goals": 0,
+              "saves": 1,
+              "penalties_awarded": 0,
+              "penalties_scored": 0
+            },
+            "random_factors": [
+              "Weather: Windy (all players skill -1)",
+              "All Beaters suffer -1 skill for the whole match (Windy)",
+              "Denmark did not receive extra crowd support",
+              "South Korea did not receive extra crowd support",
+              "No referee bias in this match.",
+              "No players received faulty brooms.",
+              "1 player(s) injured: chaser 1 (South Korea, Chaser) injured: -2",
+              "No Bludger Calmness: Normal match pace.",
+              "Denmark coach's strategy: No special effect; South Korea coach's strategy: No special effect"
+            ],
+            "events": [
+              {"minute": 3, "type": "save", "team": "South Korea", "points": 0, "score": [0, 0], "description": "South Korea makes a big save!", "details": {}},
+              {"minute": 7, "type": "goal", "team": "Denmark", "points": 10, "score": [10, 0], "description": "Denmark scores a goal! (10-0)", "details": {}},
+              {"minute": 8, "type": "save", "team": "Denmark", "points": 0, "score": [10, 0], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 9, "type": "snitch_caught", "team": "Denmark", "points": 150, "score": [160, 0], "description": "Denmark's Seeker catches the Snitch! (+150 points)", "details": {}}
+            ]
+          },
+          "random_state_sha256": "535a455ffc0b019661628dd6cf8142f6c9d53a9f7225d2f7691cc2a7dfab01ab"
+        },
+        {
+          "result": {
+            "team1": "Denmark",
+            "team2": "South Korea",
+            "team1_score": 160,
+            "team2_score": 10,
+            "snitch_catcher": "Denmark",
+            "duration": 30,
+            "team1_stats": {
+              "attacks": 5,
+              "goals": 1,
+              "saves": 3,
+              "penalties_awarded": 0,
+              "penalties_scored": 0
+            },
+            "team2_stats": {
+              "attacks": 4,
+              "goals": 1,
+              "saves": 4,
+              "penalties_awarded": 0,
+              "penalties_scored": 0
+            },
+            "random_factors": [
+              "Weather: Foggy (all players skill -1)",
+              "Both Seekers suffer -2 skill for the whole match (Foggy)",
+              "Denmark did not receive extra crowd support",
+              "South Korea received massive crowd support (+1 to all players)",
+              "No referee bias in this match.",
+              "No players received faulty brooms.",
+              "3 player(s) injured: chaser 3 (South Korea, Chaser) injured: -1, chaser 3 (Denmark, Chaser) injured: -3, beater 2 (Denmark, Beater) injured: -1",
+              "No Bludger Calmness: Normal match pace.",
+              "Denmark coach's strategy: No special effect; South Korea coach's strategy: No special effect"
+            ],
+            "events": [
+              {"minute": 4, "type": "save", "team": "South Korea", "points": 0, "score": [0, 0], "description": "South Korea makes a big save!", "details": {}},
+              {"minute": 5, "type": "save", "team": "South Korea", "points": 0, "score": [0, 0], "description": "South Korea makes a big save!", "details": {}},
+              {"minute": 8, "type": "save", "team": "South Korea", "points": 0, "score": [0, 0], "description": "South Korea makes a big save!", "details": {}},
+              {"minute": 12, "type": "goal", "team": "South Korea", "points": 10, "score": [0, 10], "description": "South Korea scores a goal! (0-10)", "details": {}},
+              {"minute": 15, "type": "goal", "team": "Denmark", "points": 10, "score": [10, 10], "description": "Denmark scores a goal! (10-10)", "details": {}},
+              {"minute": 18, "type": "save", "team": "Denmark", "points": 0, "score": [10, 10], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 19, "type": "save", "team": "South Korea", "points": 0, "score": [10, 10], "description": "South Korea makes a big save!", "details": {}},
+              {"minute": 23, "type": "save", "team": "Denmark", "points": 0, "score": [10, 10], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 26, "type": "save", "team": "Denmark", "points": 0, "score": [10, 10], "description": "Denmark makes a big save!", "details": {}},
+              {"minute": 30, "type": "snitch_caught", "team": "Denmark", "points": 150, "score": [160, 10], "description": "Denmark's Seeker catches the Snitch! (+150 points)", "details": {}}
+            ]
+          },
+          "random_state_sha256": "2a38f38035ef290ea729d2a3b1f7b07f4265788f562bf7aeb9c6634419d20ce7"
+        }
+      ]
+    }
+  ]
+}

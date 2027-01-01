@@ -61,22 +61,48 @@ python tools/check_web.py edge
 | Interfaces | Keep CLI imports, commands and output compatible. Check browser playback, filters, keyboard focus, narrow layouts, announcements, reduced motion and confirmation preferences, including when storage is blocked. |
 | Packaging | Start the extracted ZIP without the checkout, under a project subdirectory. Verify the worker loads the [engine manifest](../web/engine-files.json), data and badges. Keep the existing setup requirements. |
 
-### Phase 1 comparisons
+### Match reference
 
 The existing [match tests](../tests/test_simulation.py) verify selected
 events and scores. The [package tests](../tests/test_web_package.py)
 compare packaged and native Python. Both copies could inherit the same
-regression, so the next two commits add an independent release reference.
+regression. The [release reference](../tests/fixtures/v2.1.1/matches.json)
+keeps the original inputs and complete match reports from `v2.1.1`.
 
-- **Match comparison.** Start with [DenSKo.json](../DenSKo.json) and
-  seeds 1, 4, 7 and 42, including seed 42 with a 30-minute limit.
-  Capture the complete result and random state after each run. Include a
-  subsequent match to expose shifts in the sequence of random draws.
-- **Cup comparison.** Use the [European clubs](../European-Clubs-16.json)
-  and [kickoff file](../European-Clubs-Cup.json) alongside automatic draws.
-  Compare the next fixture, standings, recordings and final results at
-  kickoff, during play and after completion. Include a replay and a
-  save and restore between games.
+Run `python -m unittest -v tests.test_match_baseline` to compare the
+current engine with the committed reference. This works without Git
+history, including in a shallow CI checkout.
+
+Each case uses [DenSKo.json](../DenSKo.json) and plays twice without
+reseeding between games. The six pairs cover 484 events across all five
+weather conditions. Each game checks the input rosters and a SHA-256
+fingerprint of the full random generator state as well as the report.
+
+| Seed | Time limit | What to look for |
+| --- | --- | --- |
+| 1 | None | Scored penalty and subsequent strategic timeouts |
+| 4 | None | Referee bias, a weather break and both penalty outcomes |
+| 7 | None | Saved penalties and temporary skill boosts |
+| 42 | None and 30 minutes | The same start can lead to a catch or a timed finish |
+| 84 | 30 minutes | Windy and Foggy games, with catches before and at the limit |
+
+For a mismatch, use the seed, time limit and field path in the failure
+message. For example, `game 2.events[2].description` is the third event
+of the rematch. A state mismatch with an identical report can indicate an
+extra random draw that affects a future match.
+
+To verify the reference itself, run `python -I -B tests/match_reference.py`
+with Python 3.11 and the `v2.1.1` tag available locally. This loads an
+isolated Git archive. If reports differ, the script writes a fresh capture
+to `dist/matches-v2.1.1.json` for inspection and leaves the reference intact.
+
+### Cup comparison plan
+
+Use the [European clubs](../European-Clubs-16.json) and
+[kickoff file](../European-Clubs-Cup.json) alongside automatic draws.
+Compare the next fixture, standings, recordings and final results at
+kickoff, during play and after completion. Include a replay and a
+save and restore between games.
 
 Run both versions with the same Python version, input files and initial
 random state. Generate expected results from the release tag. Keep the

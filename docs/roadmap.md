@@ -13,8 +13,10 @@ measure and how to verify each change.
 
 1. [ ] **Behavioural baseline** before changing production code.
    - [x] Record the Sigrid findings, compatibility requirements and test results.
-   - [ ] Capture complete match reports and random generator state across
-     representative matches, including timed play, penalties and timeouts.
+   - [x] [Compare 12 matches with v2.1.1](maintainability.md#match-reference),
+     including 484 events, input rosters and the random state after each match.
+     All 129 Python tests passed. In separate runs, the new checks caught
+     altered commentary, an extra random draw and a changed player skill.
    - [ ] Compare cup progression, saved files and replays against the released
      version, including a custom draw and all six World Cup formats.
 2. [ ] **Engine boundaries.** Move shared models, results and random factors
