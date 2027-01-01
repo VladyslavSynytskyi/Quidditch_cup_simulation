@@ -3,14 +3,16 @@ import json
 import random
 import unittest
 from contextlib import redirect_stdout
+from dataclasses import replace
 from pathlib import Path
 from unittest.mock import patch
 
 from engine.attacks import boosts_for_attack, play_attack
 from engine.match_clock import maybe_take_weather_break, try_snitch_catch
 from engine.match_state import MatchState
+from engine.penalties import PenaltySchedule
 from engine.strategic_timeouts import StrategicTimeouts
-from models import Team
+from models import Team, create_random_team
 from random_factors import apply_crowd_support, apply_weather, apply_weather_timeouts
 from results import MatchEvent, MatchResult, MatchStatistics
 from simulation import (
@@ -155,6 +157,57 @@ class MatchTests(unittest.TestCase):
             ("strategic_timeout", "South Korea", (340, 310)),
             ("penalty_saved", "Denmark", (340, 310)),
         ])
+
+    def test_penalty_checks_reschedule_even_when_no_shot_is_awarded(self):
+        state = MatchState(self.home, self.away)
+        boosts = boosts_for_attack(state, [])
+        # Check on attack 2, then 5. A roll of exactly 0.20 awards no shot.
+        with patch("random.randint", side_effect=[2, 3, 1, 1]) as draws, \
+                patch("random.random", side_effect=[0.20, 0.19, 0.0]) as chance:
+            penalties = PenaltySchedule()
+            for attack in range(1, 5):
+                state.attack_number = attack
+                penalties.after_attack(state, boosts)
+            self.assertEqual(state.events, [])
+            chance.assert_called_once_with()
+            self.assertEqual(draws.call_count, 2)
+
+            state.attack_number = 5
+            penalties.after_attack(state, boosts)
+            self.assertEqual([e.type for e in state.events], ["penalty_scored"])
+            draws.assert_called_with(1, 10)
+
+    def test_penalty_selection_with_and_without_referee_bias(self):
+        for bias, roll, expected in (
+            (None, 0.49, "Denmark"),
+            (None, 0.50, "South Korea"),
+            ("South Korea", 0.74, "South Korea"),
+            ("South Korea", 0.75, "Denmark"),
+            ("Denmark", 0.74, "Denmark"),
+            ("Denmark", 0.75, "South Korea"),
+        ):
+            with self.subTest(bias=bias, roll=roll):
+                state = MatchState(self.home, self.away)
+                state.conditions = replace(state.conditions, referee_bias=bias)
+                state.attack_number = 1
+                with patch("random.randint", return_value=1), \
+                        patch("random.random", side_effect=[0.0, roll]):
+                    PenaltySchedule().after_attack(state, boosts_for_attack(state, []))
+                self.assertEqual(state.events[0].team, expected)
+
+    def test_penalty_roll_equal_to_chaser_skill_scores(self):
+        result = self.play_detailed(seed=6)
+        penalty = next(e for e in result.events if e.minute == 285 and e.type.startswith("penalty_"))
+        self.assertEqual((penalty.type, penalty.team, penalty.score),
+                         ("penalty_scored", "South Korea", (170, 160)))
+
+    def test_penalty_shooter_is_chosen_before_capping_boosted_skills(self):
+        # Both Chasers reach 10 after capping. Chaser 3 has the higher uncapped skill.
+        random.seed(30)
+        result = simulate_match_detailed(create_random_team("Home"), create_random_team("Away"))
+        penalty = next(e for e in result.events if e.minute == 590 and e.type.startswith("penalty_"))
+        self.assertEqual((penalty.type, penalty.team), ("penalty_saved", "Home"))
+        self.assertEqual(penalty.details, {"chaser": "Chaser 3", "keeper": "Keeper 1"})
 
     def test_strategic_timeout_caller_when_trailing_leading_or_tied(self):
         for seed, score, caller in (

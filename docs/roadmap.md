@@ -72,7 +72,11 @@ measure and how to verify each change.
      including 725 strategic timeouts, and the input rosters and random
      states. Chrome passed 779 integration and 25 playback checks and
      loaded 242 badges.
-   - [ ] Extract penalty scheduling, team selection and shot resolution.
+   - [x] Extract penalty scheduling, team selection and shot resolution.
+     All 161 Python tests passed. A comparison with `v2.1.1` matched
+     2,400 reports, input rosters and random states, including 1,513
+     penalty goals and 2,150 penalty saves. Chrome passed 779 integration
+     and 25 playback checks and loaded 242 badges.
    - [ ] Review the match loop and its helpers for complexity, compare
      release recordings and verify one ZIP in all three browsers.
 4. [ ] **Tournaments.** Isolate draws, standings and bracket calculations

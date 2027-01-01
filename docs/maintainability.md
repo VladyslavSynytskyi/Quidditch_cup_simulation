@@ -133,8 +133,21 @@ opponent gains one for 5–10 attacks each, with separate duration draws.
 The next check comes after both boosts have been used for the last
 eligible attack, so only the most recent pair needs to be stored.
 
+The [penalty schedule](../engine/penalties.py) draws its first check
+before the timeout schedule is created. During play the timeout check
+comes first. Each penalty check has a 20% chance of awarding a shot
+and schedules the next check 1–10 attacks later, even if no shot occurs.
+A neutral referee gives both teams equal chances. A biased referee
+awards 75% of penalties to the favored team.
+
+The strongest Chaser takes the shot. Rank the Chasers before capping
+boosted skills at 10 so the cap cannot change the recorded shooter.
+Draw from 1 through the sum of the capped Chaser and Keeper skills.
+A roll equal to or below the Chaser's skill scores.
+
 The [match tests](../tests/test_simulation.py) use these examples from
-`v2.1.1` with the bundled Denmark and South Korea rosters.
+`v2.1.1` with the bundled Denmark and South Korea rosters, except for
+seed 30, which generates Home and Away in that order after seeding.
 
 | Seed | Decision | Expected behaviour |
 | --- | --- | --- |
@@ -144,6 +157,8 @@ The [match tests](../tests/test_simulation.py) use these examples from
 | 105 | A 42-minute rain delay interrupts play | The delay and the next save are recorded in that order at minute 205. |
 | 16 | Attack minus defense equals the scoring threshold | South Korea saves at minute 13. |
 | 7 | A penalty follows a regular goal during a boost | South Korea saves Denmark's penalty at minute 50. |
+| 6 | The penalty roll equals the Chaser's skill | South Korea scores at minute 285, bringing the score to 170–160. |
+| 30 | A boost brings two Home Chasers to the skill cap | Chaser 3 takes the penalty at minute 590. Away's Keeper 1 saves it. |
 | 12 | South Korea calls a timeout at minute 447 | Its boost still applies on the sixth attack, a save at minute 461. |
 | 12 | South Korea calls a timeout before Denmark takes a penalty at minute 497 | The penalty is saved. The new boosts start on the next attack. |
 | 8 | The teams are tied 50–50 when the first timeout starts | Denmark calls it. Play resumes at minute 76. |

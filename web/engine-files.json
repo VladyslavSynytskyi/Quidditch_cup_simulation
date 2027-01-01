@@ -5,6 +5,7 @@
   "engine/match_clock.py",
   "engine/match_state.py",
   "engine/models.py",
+  "engine/penalties.py",
   "engine/random_factors.py",
   "engine/results.py",
   "engine/simulation.py",
