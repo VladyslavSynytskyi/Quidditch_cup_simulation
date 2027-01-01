@@ -196,6 +196,38 @@ Each run uses seed 49 once, before cup setup. The tests keep the same
 Python random generator running across restores. A save preserves past
 results and the next fixture. It does not fix the outcome of future games.
 
+### Tournament rules
+
+Phase 4 keeps `Tournament` responsible for playing and recording fixtures
+in order. Preserve existing imports from `engine.tournaments` and the
+root `tournaments` module while separating draws, standings and brackets.
+The CLI, live browser sessions and file readers must agree on rankings
+and winners. Reuse the same rule functions when rebuilding saved cups.
+
+Run the [rule tests](../tests/test_tournament_rules.py) alongside the
+release comparisons. They cover cases that can be hard to spot in a
+completed cup.
+
+| Case | Expected behaviour in `v2.1.1` |
+| --- | --- |
+| Replace Group 1 immediately after a 16-team draw with seed 49 | Brazil, Iran, Argentina and the United States enter in that order. Exclude all original teams. The test also checks the random state before any lineups are generated. |
+| Request 17 replacements for 16 places | Reject the draw without consuming randomness. |
+| Lose 160–150 after catching the Snitch in minute 73 under Canon rules | The losing side receives no standings points but records one catch and 73 minutes. |
+| Tie on Standard points and score difference | The team that scored more ranks higher. Equal totals preserve draw order. |
+| Tie every group match and finish level on all criteria | Standard crosses adjacent groups. Canon seeds the group winners in draw order. The first knockout round starts empty. |
+| Submit the second fixture before the first | Reject the result without changing the table, schedule or random state. The first fixture can still be recorded. |
+
+```bash
+python -m unittest tests.test_tournament_rules tests.test_tournament_engine tests.test_tournaments
+python -m unittest tests.test_match_baseline tests.test_tournament_baseline
+```
+
+For the coupling review, compare the five callers in the original Sigrid
+finding. The CLI used eight calls, `web/python/cup_lineups.py` one,
+`tournament_file.py` five, `world_cup_file.py` four and `world_cup.py` two.
+Check where those calls now go and whether any rule is duplicated.
+The [next scan](#comparing-future-scans) will measure the new fan-in.
+
 ### Verifying the references
 
 With Python 3.11 and the local `v2.1.1` tag, run

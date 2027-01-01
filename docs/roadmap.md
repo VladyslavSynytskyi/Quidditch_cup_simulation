@@ -88,6 +88,21 @@ measure and how to verify each change.
      the same ZIP.
 4. [ ] **Tournaments.** Isolate draws, standings and bracket calculations
    behind the existing tournament operations.
+   - [x] [Protect tournament rules](maintainability.md#tournament-rules)
+     before moving code. Six new tests passed against both `v2.1.1` and
+     the branch and caught seven deliberate changes in memory. All 27
+     focused checks and 167 Python tests passed. No shipped files changed.
+   - [ ] Separate World Cup draws and replacements. Preserve regional
+     allocations, population weights, exclusions and random draw order.
+   - [ ] Share standings updates and ranking rules across the engine,
+     CLI and saved cup readers. Preserve Canon bonuses and tie-breaking.
+   - [ ] Separate qualification, bracket seeding and knockout winners.
+     Check both formats and every World Cup size.
+   - [ ] Separate group scheduling and round progression. Keep watched
+     results pending until recorded and advance each fixture only once.
+   - [ ] Review the five original tournament callers and module coupling.
+     Compare release recordings and restores, run the full suite and
+     verify one ZIP in Chrome, Firefox and Edge.
    - [ ] After verification, [compare the refactored engine in Sigrid](maintainability.md#comparing-future-scans)
      before starting the interface changes.
 5. [ ] **CLI.** Separate menu dispatch from input handling and reporting.
