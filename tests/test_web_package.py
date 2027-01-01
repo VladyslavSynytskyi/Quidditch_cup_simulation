@@ -41,7 +41,7 @@ class WebPackageTests(unittest.TestCase):
         original = build_web.read_source
 
         def changed_source(name):
-            return original(name) + (b"\n# test change" if name == "models.py" else b"")
+            return original(name) + (b"\n# test change" if name == "engine/models.py" else b"")
 
         with patch.object(build_web, "read_source", changed_source):
             changed = build_web.release_files()
@@ -107,6 +107,8 @@ class WebPackageTests(unittest.TestCase):
                 self.assertTrue(set(json.loads(archive.read("web/engine-files.json"))) <= names)
                 self.assertFalse(any(name.startswith(("tests/", "cli/", "tools/", ".git/")) for name in names))
                 self.assertNotIn("main.py", names)
+                self.assertIn("engine/models.py", names)
+                self.assertNotIn("models.py", names)
 
     def test_packaged_engine_can_run_with_only_the_worker_manifest(self):
         with tempfile.TemporaryDirectory() as folder:

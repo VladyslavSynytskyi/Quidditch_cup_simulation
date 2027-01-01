@@ -140,16 +140,21 @@ python -m unittest -v tests.test_engine_boundaries tests.test_web_package
 
 The [import tests](../tests/test_engine_boundaries.py) load the engine in
 a clean interpreter and play a House Cup fixture. Loading the CLI, browser
-or interactive entry points fails the check. They also verify the legacy
-exports from `simulation` and `tournaments` refer to the same objects as
-their implementations. A separate check compares the actual types returned
-by the engine with the player, team and report types used by existing callers.
+or compatibility modules fails the check. The tests verify that legacy
+imports from `models`, `simulation` and `tournaments` refer to the same
+objects as their implementations. A separate check compares the actual
+types returned by the engine with the player, team and report types used
+by existing callers.
 
-The engine still imports `models`, `results` and `random_factors` from the
-repository root. As each module moves, extend the identity checks to its
-new path, keep the old imports available to callers and update the
-[worker manifest](../web/engine-files.json). The [package tests](../tests/test_web_package.py)
-start both cup sessions and play an exhibition using only files listed
+The CLI, browser and tournament engine import `engine.models` directly.
+The browser ZIP omits the root [compatibility wrapper](../models.py).
+The engine still imports `results` and `random_factors` from the repository
+root. As each module moves, extend the identity checks to its new path,
+keep the old imports available to callers and update the
+[worker manifest](../web/engine-files.json).
+
+The [package tests](../tests/test_web_package.py) start both cup sessions
+and play an exhibition using only files listed
 in that manifest, extracted from a fresh ZIP. This runs under native Python.
 The [browser checks](development.md#automated-release-checks) exercise Pyodide.
 

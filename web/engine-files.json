@@ -1,9 +1,9 @@
 [
   "engine/__init__.py",
   "engine/catalogue.py",
+  "engine/models.py",
   "engine/simulation.py",
   "engine/tournaments.py",
-  "models.py",
   "random_factors.py",
   "results.py",
   "world_population.csv",

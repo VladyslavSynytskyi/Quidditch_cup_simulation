@@ -1,6 +1,6 @@
 import random
 import json
-from models import Player, Team, create_random_team
+from engine.models import Player, Team, create_random_team
 from cli.matches import simulate_match
 from cli.tournaments import tournament_4_teams, run_tournament
 

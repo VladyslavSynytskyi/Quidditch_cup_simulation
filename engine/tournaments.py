@@ -6,8 +6,8 @@ from dataclasses import asdict, dataclass, field
 from typing import Dict, List, Optional, Tuple
 
 from engine.catalogue import COUNTRY_DATA, HOUSE_NAMES, country_rows
+from engine.models import create_random_team
 from engine.simulation import simulate_match_detailed
-from models import create_random_team
 from results import MatchResult
 
 TEAM_NAMES = list(HOUSE_NAMES)

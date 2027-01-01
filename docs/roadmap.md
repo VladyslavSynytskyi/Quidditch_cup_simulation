@@ -30,7 +30,10 @@ measure and how to verify each change.
    - [x] [Protect existing imports and worker startup](maintainability.md#engine-boundary-tests).
      All 10 focused checks and 135 Python tests passed. The new checks
      caught four deliberately introduced faults in separate local runs.
-   - [ ] Move team and player definitions to `engine.models`.
+   - [x] Move team and player definitions to `engine.models`. Both import
+     paths share the same classes, factories and role limits. All 136
+     Python tests passed. Chrome passed 779 integration and 25 playback
+     checks and loaded 242 badges from the rebuilt ZIP.
    - [ ] Move match reports, events and statistics to `engine.results`.
    - [ ] Move match conditions to `engine.random_factors`.
    - [ ] Verify the engine can run without root Python modules, review

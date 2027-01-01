@@ -9,8 +9,8 @@ from itertools import count
 from weakref import WeakSet
 
 from engine.catalogue import TeamIdentity, load_catalogue
+from engine.models import ROLE_LIMITS, Player, Team, create_random_team
 from engine.simulation import simulate_match_detailed
-from models import ROLE_LIMITS, Player, Team, create_random_team
 
 
 def random_roster(name):

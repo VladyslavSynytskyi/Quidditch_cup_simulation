@@ -2,8 +2,8 @@
 
 import json
 
+from engine.models import Team
 from engine.tournaments import Tournament
-from models import Team
 from web.python.bridge import checked_roster, random_roster
 
 

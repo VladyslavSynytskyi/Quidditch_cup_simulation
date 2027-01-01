@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class EngineBoundaryTests(unittest.TestCase):
-    def test_engine_loads_and_plays_without_importing_user_interfaces(self):
+    def test_engine_loads_and_plays_without_interfaces_or_compatibility_modules(self):
         # Test discovery already imports both interfaces. Use a clean interpreter
         # so those cached modules cannot hide a new dependency.
         code = """
@@ -26,13 +26,13 @@ for module in pkgutil.walk_packages(engine.__path__, "engine."):
 
 from engine.tournaments import Tournament
 Tournament.house_cup().simulate_next()
-interfaces = {"cli", "main", "web", "simulation", "tournaments"}
-print(json.dumps(sorted(interfaces.intersection(sys.modules))))
+forbidden = {"cli", "main", "web", "models", "simulation", "tournaments"}
+print(json.dumps(sorted(forbidden.intersection(sys.modules))))
 """
         output = subprocess.check_output(
             [sys.executable, "-I", "-S", "-B", "-c", code], cwd=ROOT, timeout=30
         )
-        self.assertEqual(json.loads(output), [], "Engine loaded interface modules")
+        self.assertEqual(json.loads(output), [], "Engine loaded interface or compatibility modules")
 
     def test_shared_imports_remain_available(self):
         # These are the public definitions to preserve as each module moves.
@@ -74,6 +74,11 @@ print(json.dumps(sorted(interfaces.intersection(sys.modules))))
         for name in names:
             with self.subTest(legacy=legacy, source=source, name=name):
                 self.assertIs(getattr(original, name), getattr(implementation, name))
+
+    def test_legacy_models_share_the_engine_definitions(self):
+        self.assert_reexports("models", "engine.models", (
+            "ROLE_LIMITS", "Player", "Team", "create_random_player", "create_random_team",
+        ))
 
     def test_legacy_match_and_cup_imports_share_the_implementations(self):
         self.assert_reexports("simulation", "engine.simulation", (
