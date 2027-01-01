@@ -213,6 +213,8 @@ completed cup.
 | Replace Group 1 immediately after a 16-team draw with seed 49 | Brazil, Iran, Argentina and the United States enter in that order. Exclude all original teams. The test also checks the random state before any lineups are generated. |
 | Request 17 replacements for 16 places | Reject the draw without consuming randomness. |
 | Lose 160–150 after catching the Snitch in minute 73 under Canon rules | The losing side receives no standings points but records one catch and 73 minutes. |
+| Win away by 50, 60, 100, 110, 150 or 160 | Canon awards 2, 3, 3, 5, 5 or 7 points respectively. Standard awards 1 each time. |
+| Three teams tie on 4 Canon points | Two catches in 140 minutes beat two in 180. Both rank above a single catch in 40 minutes despite smaller score differences. |
 | Tie on Standard points and score difference | The team that scored more ranks higher. Equal totals preserve draw order. |
 | Tie every group match and finish level on all criteria | Standard crosses adjacent groups. Canon seeds the group winners in draw order. The first knockout round starts empty. |
 | Submit the second fixture before the first | Reject the result without changing the table, schedule or random state. The first fixture can still be recorded. |
@@ -226,6 +228,12 @@ The draw tests also check allocation order at all three sizes. A small
 custom CSV exercises missing regions, invalid weights and repeated picks.
 With seed 0, West comes up three times before East. Removing West after
 the first pick would change the later draws and the random state.
+
+The CLI, tournament engine and browser all use [the same standings
+rules](engine.md#group-standings). The browser reconstructs each group's
+previous ranks by applying all but its latest result to a fresh table.
+This keeps the live standings intact after a restore. The original
+`engine.tournaments` imports still resolve to the same functions.
 
 ```bash
 python -m unittest tests.test_tournament_rules tests.test_tournament_engine tests.test_tournaments

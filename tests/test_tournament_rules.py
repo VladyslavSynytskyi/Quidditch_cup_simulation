@@ -71,6 +71,36 @@ class TournamentRuleTests(unittest.TestCase):
             "snitches caught": 1, "total snitch catching time": 73,
         })
 
+    def test_canon_ties_use_catch_count_then_total_time_before_score_difference(self):
+        table = init_results_table(["D", "C", "A", "B"], fifa_style=False)
+        # A, B and C draw against each other and beat D without a margin bonus.
+        games = [
+            ("A", "B", 150, 150, "A", 100),
+            ("C", "D", 200, 150, "C", 40),
+            ("D", "B", 150, 160, "B", 90),
+            ("A", "C", 150, 150, "A", 80),
+            ("C", "B", 150, 150, "B", 50),
+            ("A", "D", 170, 150, "D", 30),
+        ]
+        for game in games:
+            result = MatchResult(*game, MatchStatistics(), MatchStatistics(), [], [])
+            update_standings(table, result, fifa_style=False)
+        self.assertEqual([table[name]["points"] for name in "ABCD"], [4, 4, 4, 0])
+        self.assertEqual(table["A"]["total snitch catching time"], 180)
+        self.assertEqual(table["B"]["total snitch catching time"], 140)
+        self.assertEqual(ranked_names(table), ["B", "A", "C", "D"])
+
+    def test_away_win_applies_only_the_highest_eligible_margin_bonus(self):
+        for margin, canon_points in ((50, 2), (60, 3), (100, 3), (110, 5), (150, 5), (160, 7)):
+            result = MatchResult("A", "B", 150, 150 + margin, "B", 70,
+                                 MatchStatistics(), MatchStatistics(), [], [])
+            for standard, expected in ((True, 1), (False, canon_points)):
+                with self.subTest(margin=margin, standard=standard):
+                    table = init_results_table(["A", "B"], fifa_style=standard)
+                    update_standings(table, result, fifa_style=standard)
+                    self.assertEqual((table["A"]["points"], table["B"]["points"]), (0, expected))
+                    self.assertEqual((table["A"]["diff"], table["B"]["diff"]), (-margin, margin))
+
     def test_scored_points_break_a_tie_before_draw_order(self):
         table = init_results_table(["C", "B", "A"])
         for fixture, score in [(("C", "B"), 150), (("B", "A"), 160), (("A", "C"), 150)]:

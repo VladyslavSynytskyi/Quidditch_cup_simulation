@@ -3,7 +3,7 @@
 from dataclasses import asdict, dataclass, field
 from typing import Dict, List, Optional, Tuple
 
-from engine.catalogue import COUNTRY_DATA, HOUSE_NAMES, country_rows
+from engine.catalogue import COUNTRY_DATA, HOUSE_NAMES, TEAM_NAMES, country_rows
 from engine.draws import (
     draw_replacements, draw_world_cup, get_team_allocation, load_countries_by_continent,
     pick_random_teams_by_continent,
@@ -11,8 +11,8 @@ from engine.draws import (
 from engine.models import create_random_team
 from engine.results import MatchResult
 from engine.simulation import simulate_match_detailed
+from engine.standings import init_results_table, ranked_names, update_standings
 
-TEAM_NAMES = list(HOUSE_NAMES)
 
 # Predefined round-robin schedule for 4 teams (indices)
 SCHEDULE_INDICES = [
@@ -30,55 +30,6 @@ def create_default_teams():
     for name in TEAM_NAMES:
         teams[name] = create_random_team(name)
     return teams
-
-
-def init_results_table(names=TEAM_NAMES, fifa_style=True):
-    table = {}
-    for name in names:
-        stats = {"points": 0, "scored": 0, "conceded": 0, "diff": 0}
-        if not fifa_style:
-            stats.update({"snitches caught": 0, "total snitch catching time": 0})
-        table[name] = stats
-    return table
-
-
-def ranked_names(table):
-    """Keep draw order for teams tied on every ranking criterion."""
-    def key(name):
-        stats = table[name]
-        return (-stats["points"], -stats.get("snitches caught", 0),
-                stats.get("total snitch catching time", 0), -stats["diff"], -stats["scored"])
-
-    return sorted(table, key=key)
-
-
-def update_standings(table, result, fifa_style):
-    if not fifa_style and result.snitch_catcher:
-        catcher = table[result.snitch_catcher]
-        catcher["snitches caught"] += 1
-        catcher["total snitch catching time"] += result.duration
-
-    for name, scored, conceded in (
-        (result.team1, result.team1_score, result.team2_score),
-        (result.team2, result.team2_score, result.team1_score),
-    ):
-        stats = table[name]
-        stats["scored"] += scored
-        stats["conceded"] += conceded
-        margin = scored - conceded
-        stats["diff"] += margin
-        if margin == 0:
-            stats["points"] += 0.5 if fifa_style else 1
-        elif margin > 0:
-            if fifa_style:
-                stats["points"] += 1
-            else:
-                # Canon bonuses apply only when the margin exceeds each threshold.
-                stats["points"] += 2
-                for threshold, bonus in ((150, 5), (100, 3), (50, 1)):
-                    if margin > threshold:
-                        stats["points"] += bonus
-                        break
 
 
 def build_split_bracket_pairs(group_winners, group_runners_up):

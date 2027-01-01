@@ -143,6 +143,14 @@ print(json.dumps(sorted(forbidden.intersection(sys.modules))))
             "load_countries_by_continent", "pick_random_teams_by_continent",
         ))
 
+    def test_tournament_standings_imports_share_the_implementation(self):
+        self.assert_reexports("engine.tournaments", "engine.standings", (
+            "init_results_table", "ranked_names", "update_standings",
+        ))
+        from tournaments import TEAM_NAMES, init_results_table
+
+        self.assertEqual(list(init_results_table()), TEAM_NAMES)
+
     def test_legacy_match_and_cup_imports_share_the_implementations(self):
         self.assert_reexports("simulation", "engine.simulation", (
             "get_attack_value", "get_defense_value", "get_seeker_skill", "simulate_match_detailed",

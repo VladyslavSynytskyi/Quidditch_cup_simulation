@@ -119,6 +119,25 @@ raises `RuntimeError`. Each round retains its completed matches in `results`.
 Reading them or exporting a JSON-ready snapshot with `cup.to_dict()` does
 not rerun any matches.
 
+### Group standings
+
+Each group stores its table in draw order. Use `ranked_names(group.standings)`
+from [`engine.standings`](../engine/standings.py) to read the current order.
+The same module provides `init_results_table(names, fifa_style)` and
+`update_standings(table, result, fifa_style)` to reconstruct a table from
+completed results. A live tournament updates its own table when it records
+each result.
+
+| Rules | Win | Draw | Tie-breaks after standings points, in order |
+| --- | --- | --- | --- |
+| Standard (`fifa_style=True`) | 1 | 0.5 | Score difference, points scored |
+| Canon (`fifa_style=False`) | 2 plus margin bonus | 1 | Most catches, least total catching time, score difference, points scored |
+
+A loss earns zero points. Canon counts a catch even in a loss. Only the
+highest eligible bonus applies. Winning by more than 50, 100 or 150 adds
+1, 3 or 5 points respectively. At exactly 150 the winner earns 5 points
+in total. Teams level on every criterion keep their draw order.
+
 ### World Cup commands in the browser worker
 
 The World Cup screen requests a draft with `type: "world-cup"`,

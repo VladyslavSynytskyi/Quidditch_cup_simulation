@@ -4,7 +4,8 @@ import re
 from collections import Counter
 
 from engine.draws import get_team_allocation
-from engine.tournaments import SCHEDULE_INDICES, Tournament, knockout_winner, ranked_names
+from engine.standings import ranked_names
+from engine.tournaments import SCHEDULE_INDICES, Tournament, knockout_winner
 from web.python.bridge import checked_team_name
 from web.python.tournament_file import checked_teams, restore_progress
 

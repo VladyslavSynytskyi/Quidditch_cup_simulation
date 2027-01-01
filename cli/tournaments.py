@@ -1,7 +1,8 @@
 """Interactive tournament controls and terminal reports."""
 
 from cli.matches import print_match_result
-from engine.tournaments import Tournament, knockout_winner, ranked_names
+from engine.standings import ranked_names
+from engine.tournaments import Tournament, knockout_winner
 
 
 def print_schedule(schedule, teams):

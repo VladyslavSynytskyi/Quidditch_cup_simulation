@@ -9,6 +9,8 @@ from typing import Optional
 
 COUNTRY_DATA = Path(__file__).resolve().parents[1] / "world_population.csv"
 HOUSE_NAMES = ("Gryffindor", "Slytherin", "Hufflepuff", "Ravenclaw")
+# The legacy tournament API shares this list with the default standings table.
+TEAM_NAMES = list(HOUSE_NAMES)
 
 
 @dataclass(frozen=True)

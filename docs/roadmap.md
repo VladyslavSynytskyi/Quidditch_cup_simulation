@@ -97,8 +97,11 @@ measure and how to verify each change.
      redraws and partial fills matched `v2.1.1` in order and random state.
      All 170 Python tests passed. Chrome passed 779 integration and 25
      playback checks and loaded 242 badges from the rebuilt ZIP.
-   - [ ] Share standings updates and ranking rules across the engine,
-     CLI and saved cup readers. Preserve Canon bonuses and tie-breaking.
+   - [x] Share [standings and ranking rules](engine.md#group-standings)
+     across the engine, CLI and saved cup readers. Tables and rankings
+     matched `v2.1.1` after each of 12,000 scripted fixtures across 2,000
+     Standard and Canon groups. All 173 Python tests passed. Chrome
+     passed 779 integration and 25 playback checks and loaded 242 badges.
    - [ ] Separate qualification, bracket seeding and knockout winners.
      Check both formats and every World Cup size.
    - [ ] Separate group scheduling and round progression. Keep watched

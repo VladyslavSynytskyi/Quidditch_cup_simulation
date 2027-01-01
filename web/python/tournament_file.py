@@ -6,7 +6,8 @@ from dataclasses import asdict, fields
 
 from engine.catalogue import HOUSE_NAMES
 from engine.results import MatchEvent, MatchResult, MatchStatistics
-from engine.tournaments import Tournament, init_results_table, ranked_names, update_standings
+from engine.standings import init_results_table, ranked_names, update_standings
+from engine.tournaments import Tournament
 from web.python.bridge import checked_roster
 
 
