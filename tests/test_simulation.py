@@ -77,6 +77,39 @@ class MatchTests(unittest.TestCase):
         self.assertEqual(end.points, 0)
         self.assertEqual(result.duration, 30)
 
+    def test_snitch_can_be_caught_on_the_last_minute_but_not_after_it(self):
+        # With this draw the clock steps from minute 1 to minute 3.
+        for limit, ending, catcher, score in (
+            (2, "time_limit", None, (10, 0)),
+            (3, "snitch_caught", "Denmark", (160, 0)),
+        ):
+            with self.subTest(limit=limit):
+                result = self.play_detailed(seed=9, time_limit=limit)
+                last = result.events[-1]
+                self.assertEqual((last.minute, last.type, last.score), (limit, ending, score))
+                self.assertEqual(result.snitch_catcher, catcher)
+
+    def test_weather_break_must_finish_strictly_before_the_limit(self):
+        # The same 14-minute water break would end at minute 55 in both games.
+        exact = self.play_detailed(seed=37, time_limit=55)
+        self.assertNotIn("weather_timeout", [event.type for event in exact.events])
+        self.assertEqual([(e.minute, e.type) for e in exact.events[-2:]],
+                         [(55, "goal"), (55, "time_limit")])
+
+        spare = self.play_detailed(seed=37, time_limit=56)
+        self.assertEqual([(e.minute, e.type) for e in spare.events[-3:]],
+                         [(55, "weather_timeout"), (55, "save"), (56, "time_limit")])
+        self.assertEqual(spare.events[-3].details, {"weather": "Sunny", "duration": 14})
+
+    def test_timeout_boosts_do_not_affect_a_penalty_on_the_same_attack(self):
+        # Applying the new boosts immediately turns this saved penalty into a goal.
+        result = self.play_detailed(seed=12)
+        plays = [(e.type, e.team, e.score) for e in result.events if e.minute == 497]
+        self.assertEqual(plays, [
+            ("strategic_timeout", "South Korea", (340, 310)),
+            ("penalty_saved", "Denmark", (340, 310)),
+        ])
+
     def test_referee_and_weather_events_have_playback_data(self):
         events = self.play_detailed(seed=4).events
         bias = next(e for e in events if e.type == "referee_bias")

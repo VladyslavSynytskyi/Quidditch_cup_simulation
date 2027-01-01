@@ -91,6 +91,31 @@ message. For example, `game 2.events[2].description` is the third event
 of the rematch. A state mismatch with an identical report can indicate an
 extra random draw that affects a future match.
 
+### Match decision order
+
+Phase 3 keeps `simulate_match_detailed(team1, team2, time_limit=None)`
+as the entry point. Keep the sequence visible in its match loop. Advance
+the clock, check the limit, try the Snitch, consider a weather break,
+resolve the attack, check for a strategic timeout and then check for a
+penalty. An early finish skips the remaining decisions and random draws.
+
+The [match tests](../tests/test_simulation.py) use three examples from
+`v2.1.1` with the bundled Denmark and South Korea rosters.
+
+| Seed | Decision | Expected behaviour |
+| --- | --- | --- |
+| 9 | Clock advances from minute 1 to 3 | Denmark catches the Snitch with a three-minute limit. A two-minute limit ends play before the catch. |
+| 37 | A 14-minute water break would end at minute 55 | A 55-minute limit excludes the break. With a 56-minute limit, the break and a save occur at minute 55. |
+| 12 | South Korea calls a timeout before Denmark takes a penalty at minute 497 | The penalty is saved. The new boosts start on the next attack. |
+
+Run these checks together with the complete match and tournament comparisons
+after each extraction. A change to draw order can affect a later game even
+when the immediate score agrees.
+
+```bash
+python -m unittest tests.test_simulation tests.test_match_baseline tests.test_tournament_baseline
+```
+
 ### Cup reference
 
 Run `python -m unittest -v tests.test_tournament_baseline` to compare
@@ -247,6 +272,12 @@ accounted for 275 lines and 20 incoming calls from five modules,
 leave the tournament callers and match decision logic in place.
 
 ### Comparing future scans
+
+Plan the first follow-up scan after Phase 4, once both match and tournament
+changes pass the phase checks. Use the tested branch commit and compare
+the engine dependency cycle, match complexity, unit size and tournament
+coupling with the January baseline. Review any new findings before starting
+the interface refactors. Repeat the comparison in Phase 8.
 
 Use the same analysis scope, component mapping and model where possible.
 Record the scan date, commit, model, changed ratings, remaining high findings

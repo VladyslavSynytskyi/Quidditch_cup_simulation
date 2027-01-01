@@ -50,8 +50,21 @@ measure and how to verify each change.
      from the same ZIP. Both references were verified against `v2.1.1`.
 3. [ ] **Matches.** Separate clock, attack, Snitch, penalty and timeout
    decisions while preserving their order and the recorded event stream.
+   - [x] Pin [timing and boost rules](maintainability.md#match-decision-order)
+     against `v2.1.1`. All 143 Python tests passed. Each new test caught
+     its corresponding rule change in a separate in-memory run.
+   - [ ] Separate roster preparation, match state and event recording.
+   - [ ] Extract the clock, time limit, Snitch and weather break decisions.
+   - [ ] Isolate attacks, referee bias and the boost calculation shared
+     by regular play and penalties.
+   - [ ] Extract strategic timeouts and boost scheduling.
+   - [ ] Extract penalty scheduling, team selection and shot resolution.
+   - [ ] Review the match loop and its helpers for complexity, compare
+     release recordings and verify one ZIP in all three browsers.
 4. [ ] **Tournaments.** Isolate draws, standings and bracket calculations
    behind the existing tournament operations.
+   - [ ] After verification, [compare the refactored engine in Sigrid](maintainability.md#comparing-future-scans)
+     before starting the interface changes.
 5. [ ] **CLI.** Separate menu dispatch from input handling and reporting.
 6. [ ] **Browser Python.** Separate cup setup, live play, replay and file
    validation while preserving shared lineup and lock rules.
