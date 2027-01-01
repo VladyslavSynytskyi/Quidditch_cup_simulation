@@ -127,6 +127,20 @@ measure and how to verify each change.
      units. The 14 remaining high findings are in `main()` and the browser.
      Proceed with Phase 5 and review engine dependencies as callers change.
 5. [ ] **CLI.** Separate menu dispatch from input handling and reporting.
+   - [x] [Protect menu sessions](maintainability.md#cli-menu-reference)
+     before changing `main()`. Seven new tests passed against `v2.1.1`
+     and caught seven deliberate changes in memory. All 24 focused
+     CLI checks and 188 Python tests passed on the branch.
+   - [ ] Extract team creation, player entry, team details and listing.
+     Preserve role limits, default names, skill validation and draw order.
+   - [ ] Isolate team file prompts and JSON handling. Keep the existing
+     `main.save_teams` and `main.load_teams` imports and file format.
+   - [ ] Separate match and tournament prompts from simulation. Check
+     team selection order, all cup sizes and the legacy `fifa` spelling.
+   - [ ] Simplify menu dispatch and keep `python main.py` as the entry
+     point. Preserve menu text, retries and the active team collection.
+   - [ ] Compare CLI sessions and complexity with the release, run the
+     full suite and verify one ZIP in Chrome, Firefox and Edge.
 6. [ ] **Browser Python.** Separate cup setup, live play, replay and file
    validation while preserving shared lineup and lock rules.
 7. [ ] **JavaScript.** Simplify worker messages, lineup editing, file

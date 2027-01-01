@@ -61,6 +61,32 @@ python tools/check_web.py edge
 | Interfaces | Keep CLI imports, commands and output compatible. Check browser playback, filters, keyboard focus, narrow layouts, announcements, reduced motion and confirmation preferences, including when storage is blocked. |
 | Packaging | Start the extracted ZIP without the checkout, under a project subdirectory. Verify the worker loads the [engine manifest](../web/engine-files.json), data and badges. Keep the existing setup requirements. |
 
+### CLI menu reference
+
+The [menu tests](../tests/test_cli_menu.py) feed complete sessions to
+`main.main()` through standard input. They check the prompts and output
+through exit, including recovery from invalid choices. Temporary files
+exercise both random team creation paths and replacement of the active
+collection after a successful load. Random state checks protect the next
+draw after manual or rejected player entries.
+
+The menu tests intercept match and tournament calls to check selection
+order and arguments. The [match tests](../tests/test_cli_matches.py)
+also play a real seeded fixture from the bundled team file. Run the
+focused suite from the repository root.
+
+```bash
+python -m unittest tests.test_cli_menu tests.test_cli_matches tests.test_teams tests.test_tournaments
+```
+
+**Known CLI issue in v2.1.1.** Option 7 assigns the return value of
+`load_teams()` to the active collection. A blank or missing filename
+returns an empty dictionary, so unsaved teams disappear. You can
+reproduce this in a fresh session by creating a team, choosing 7,
+pressing Enter at the filename prompt and then choosing 4. Handle this
+separately from the refactor. A fix should distinguish a failed load
+from successfully loading an empty JSON array.
+
 ### Match reference
 
 The existing [match tests](../tests/test_simulation.py) verify selected
