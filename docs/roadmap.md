@@ -149,8 +149,11 @@ measure and how to verify each change.
      and every World Cup size with `standard`, `canon` and `fifa`.
      All 33 focused CLI checks and 197 Python tests passed. A separate
      test setup fix for saved links in custom draws passed 500 seeds.
-   - [ ] Simplify menu dispatch and keep `python main.py` as the entry
-     point. Preserve menu text, retries and the active team collection.
+   - [x] [Share menu labels and commands](maintainability.md#cli-menu-reference).
+     The `python main.py` session with invalid choices, failed loads and
+     a restored roster matched the previous commit byte for byte. All 35
+     focused CLI checks and 199 Python tests passed. The 100 save and
+     reload sessions and 11 gameplay sessions still matched `v2.1.1`.
    - [ ] Compare CLI sessions and complexity with the release, run the
      full suite and verify one ZIP in Chrome, Firefox and Edge.
 6. [ ] **Browser Python.** Separate cup setup, live play, replay and file

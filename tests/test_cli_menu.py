@@ -38,6 +38,14 @@ class MenuTests(unittest.TestCase):
         self.assertEqual(text.count("Unofficial, non-commercial fan project."), 1)
         self.assertIn(menu + "Invalid option.\n\n" + menu, text)
 
+    def test_retries_preserve_teams_but_a_new_session_starts_empty(self):
+        state = random.getstate()
+        text = self.run_menu("1", "Owls", "n", "", "01", "10", " 4 ")
+        self.assertEqual(text.count("Invalid option."), 3)
+        self.assertIn("Choose an option: - Owls\n", text)
+        self.assertIn("No teams created yet.", self.run_menu("4"))
+        self.assertEqual(random.getstate(), state)
+
     def test_empty_team_survives_duplicate_creation_from_either_option(self):
         state = random.getstate()
         text = self.run_menu(
@@ -130,6 +138,19 @@ class MenuTests(unittest.TestCase):
         self.assertIn(f"Loaded 1 teams from {path}", text)
         self.assertIn("Team not found.", text)
         self.assertIn("Team: A\n  Alex (Seeker, Skill: 8)", text)
+
+    def test_edits_and_saves_use_the_most_recently_loaded_collection(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "teams.json"
+            self.run_menu(
+                "1", "Owls", "n", "6", str(path), "1", "Extra", "n",
+                "7", str(path), "2", "Owls", "Keeper", "Sky", "n", "9",
+                "5", "Bats", "6", str(path),
+            )
+            teams = json.loads(path.read_text(encoding="utf-8"))
+        self.assertEqual([team["name"] for team in teams], ["Owls", "Bats"])
+        self.assertEqual(teams[0]["players"], [{"name": "Sky", "role": "Keeper", "skill": 9}])
+        self.assertEqual(len(teams[1]["players"]), 7)
 
     def test_failed_loads_keep_unsaved_players_and_allow_a_retry(self):
         with tempfile.TemporaryDirectory() as folder:

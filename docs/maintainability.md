@@ -63,6 +63,11 @@ python tools/check_web.py edge
 
 ### CLI menu reference
 
+[`main.py`](../main.py) uses the same ordered `_MENU` mapping to print
+options 1–9 and dispatch them. Each command receives the current teams.
+Returning `None` keeps the collection in place. A returned dictionary
+becomes the active collection, even when empty. Option 0 exits the loop.
+
 The [menu tests](../tests/test_cli_menu.py) feed complete sessions to
 `main.main()` through standard input. They check the prompts and output
 through exit, including recovery from invalid choices. Temporary files
