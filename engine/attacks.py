@@ -1,8 +1,21 @@
 """Possession, temporary skill boosts and regular attack resolution."""
 
 import random
+from dataclasses import dataclass
 
 from engine.match_state import MatchState
+from engine.models import Team
+
+
+@dataclass(frozen=True)
+class AttackBoost:
+    team: Team
+    amount: int
+    after_attack: int
+    duration: int
+
+    def applies_to(self, attack_number: int) -> bool:
+        return self.after_attack < attack_number <= self.after_attack + self.duration
 
 
 def _role_skills(team, boost):
@@ -26,9 +39,9 @@ def get_defense_value(team, boost=0):
 def boosts_for_attack(state: MatchState, active_boosts):
     """Use one set of boosts for the attack and any penalty that follows."""
     boosts = {team: 0 for team in state.teams}
-    for window in active_boosts:
-        if window["start_attack"] <= state.attack_number <= window["end_attack"]:
-            boosts[window["team"]] += window["boost"]
+    for boost in active_boosts:
+        if boost.applies_to(state.attack_number):
+            boosts[boost.team] += boost.amount
     return boosts
 
 

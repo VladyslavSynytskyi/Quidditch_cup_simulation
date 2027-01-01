@@ -120,6 +120,19 @@ intervenes. Referee bias gets a chance to change possession only when
 the favored team is defending. The original attack and defense helpers
 remain available through `engine.simulation` and `simulation`.
 
+The [strategic timeout schedule](../engine/strategic_timeouts.py) draws
+its first check after the initial penalty check is scheduled, even in
+timed matches. Timed matches skip all subsequent strategic timeout logic.
+In an untimed match, each check has a 20% chance of a timeout and
+schedules the next check 10–20 attacks later. Only a successful timeout
+doubles the maximum break length, starting at 15 minutes and capped at 600.
+
+The trailing team calls 75% of the time when scores differ. A tie gives
+each team an equal chance. The caller gains two skill points and its
+opponent gains one for 5–10 attacks each, with separate duration draws.
+The next check comes after both boosts have been used for the last
+eligible attack, so only the most recent pair needs to be stored.
+
 The [match tests](../tests/test_simulation.py) use these examples from
 `v2.1.1` with the bundled Denmark and South Korea rosters.
 
@@ -133,6 +146,8 @@ The [match tests](../tests/test_simulation.py) use these examples from
 | 7 | A penalty follows a regular goal during a boost | South Korea saves Denmark's penalty at minute 50. |
 | 12 | South Korea calls a timeout at minute 447 | Its boost still applies on the sixth attack, a save at minute 461. |
 | 12 | South Korea calls a timeout before Denmark takes a penalty at minute 497 | The penalty is saved. The new boosts start on the next attack. |
+| 8 | The teams are tied 50–50 when the first timeout starts | Denmark calls it. Play resumes at minute 76. |
+| 70 | The maximum break length has reached 600 minutes | The eighth timeout lasts 21 minutes. Removing the cap changes it to 1,327 minutes. |
 
 Run these checks together with the complete match and tournament comparisons
 after each extraction. A change to draw order can affect a later game even

@@ -41,6 +41,7 @@ For connection errors, see [Startup help](manual.md#startup-help).
 - `engine/simulation.py` – `simulate_match_detailed()` runs a match silently and returns a `MatchResult`.
 - `engine/match_clock.py` – Advances time and checks for a Snitch catch or weather break before each attack.
 - `engine/attacks.py` – Resolves possession, referee interference, temporary boosts and regular shots.
+- `engine/strategic_timeouts.py` – Schedules timeout checks, selects the caller and sets the break and boost durations.
 - `engine/match_state.py` – Prepares private rosters, tracks the clock, scores and statistics, and records each play.
 - `engine/results.py` – Match results, statistics and ordered events for playback.
 - `results.py` – Preserves the original imports for match results, events and statistics.

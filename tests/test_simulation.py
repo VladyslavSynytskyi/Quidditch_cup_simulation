@@ -9,6 +9,7 @@ from unittest.mock import patch
 from engine.attacks import boosts_for_attack, play_attack
 from engine.match_clock import maybe_take_weather_break, try_snitch_catch
 from engine.match_state import MatchState
+from engine.strategic_timeouts import StrategicTimeouts
 from models import Team
 from random_factors import apply_crowd_support, apply_weather, apply_weather_timeouts
 from results import MatchEvent, MatchResult, MatchStatistics
@@ -154,6 +155,63 @@ class MatchTests(unittest.TestCase):
             ("strategic_timeout", "South Korea", (340, 310)),
             ("penalty_saved", "Denmark", (340, 310)),
         ])
+
+    def test_strategic_timeout_caller_when_trailing_leading_or_tied(self):
+        for seed, score, caller in (
+            (0, (60, 50), "South Korea"),
+            (7, (30, 60), "South Korea"),
+            (8, (50, 50), "Denmark"),
+        ):
+            with self.subTest(seed=seed):
+                result = self.play_detailed(seed)
+                timeout = next(e for e in result.events if e.type == "strategic_timeout")
+                self.assertEqual((timeout.score, timeout.team), (score, caller))
+
+    def test_long_match_keeps_the_timeout_cap_after_repeated_breaks(self):
+        result = self.play_detailed(seed=70)
+        durations = [e.details["duration"] for e in result.events if e.type == "strategic_timeout"]
+        # Without the cap the eighth break lasts 1,327 minutes on this draw.
+        self.assertEqual(durations[:8], [11, 18, 42, 116, 17, 432, 197, 21])
+        self.assertLessEqual(max(durations), 600)
+
+    def test_timed_match_only_draws_the_initial_timeout_check(self):
+        state = MatchState(self.home, self.away)
+        with patch("random.randint", return_value=10) as schedule:
+            timeouts = StrategicTimeouts(time_limit=240)
+            before = random.getstate()
+            state.attack_number = 10
+            timeouts.after_attack(state)
+        schedule.assert_called_once_with(10, 20)
+        self.assertEqual(random.getstate(), before)
+        self.assertEqual(state.events, [])
+
+    def test_missed_timeout_check_reschedules_without_extending_the_break_limit(self):
+        state = MatchState(self.home, self.away)
+        with patch("random.randint", side_effect=[10, 12]) as schedule, patch("random.random", return_value=0.20):
+            timeouts = StrategicTimeouts(time_limit=None)
+            state.attack_number = 10
+            timeouts.after_attack(state)
+            self.assertEqual(schedule.call_count, 2)
+        self.assertEqual(state.events, [])
+        state.attack_number = 22
+        with patch("random.random", return_value=0.19), patch("random.randint", side_effect=lambda a, b: b):
+            timeouts.after_attack(state)
+        self.assertEqual(state.events[-1].details["duration"], 15)
+
+    def test_timeout_boosts_start_next_attack_and_expire_independently(self):
+        state = MatchState(self.home, self.away)
+        home, away = state.teams
+        state.record_attack(home, away, scored=True)
+        state.attack_number = 10
+        # The trailing team calls. Its boost lasts five attacks and its opponent's lasts ten.
+        with patch("random.randint", side_effect=[10, 5, 10, 8, 10]), patch("random.random", return_value=0.1):
+            timeouts = StrategicTimeouts(time_limit=None)
+            timeouts.after_attack(state)
+        for attack, caller, opponent in ((10, 0, 0), (11, 2, 1), (15, 2, 1),
+                                         (16, 0, 1), (20, 0, 1), (21, 0, 0)):
+            with self.subTest(attack=attack):
+                state.attack_number = attack
+                self.assertEqual(boosts_for_attack(state, timeouts.boosts), {away: caller, home: opponent})
 
     def test_attack_matching_the_scoring_threshold_is_saved(self):
         result = self.play_detailed(seed=16)

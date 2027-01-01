@@ -8,6 +8,7 @@
   "engine/random_factors.py",
   "engine/results.py",
   "engine/simulation.py",
+  "engine/strategic_timeouts.py",
   "engine/tournaments.py",
   "world_population.csv",
   "web/python/bridge.py",

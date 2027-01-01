@@ -6,6 +6,7 @@ from engine.attacks import boosts_for_attack, get_attack_value, get_defense_valu
 from engine.match_clock import advance_clock, maybe_take_weather_break, try_snitch_catch
 from engine.match_state import MatchState
 from engine.results import MatchResult
+from engine.strategic_timeouts import StrategicTimeouts
 
 
 def get_seeker_skill(team):
@@ -20,9 +21,7 @@ def simulate_match_detailed(team1, team2, time_limit=None) -> MatchResult:
 
     # Schedule the first penalty check before the first strategic timeout check.
     next_penalty_attack = random.randint(1, 10)
-    next_strategic_timeout_attack = random.randint(10, 20)
-    timeout_count = 0
-    active_boosts = []
+    timeouts = StrategicTimeouts(time_limit)
 
     seeker_skills = (get_seeker_skill(team1_sim), get_seeker_skill(team2_sim))
     while advance_clock(state, time_limit):
@@ -31,59 +30,9 @@ def simulate_match_detailed(team1, team2, time_limit=None) -> MatchResult:
         maybe_take_weather_break(state, time_limit)
 
         state.attack_number += 1
-        boost_map = boosts_for_attack(state, active_boosts)
+        boost_map = boosts_for_attack(state, timeouts.boosts)
         play_attack(state, boost_map)
-
-        # Check for strategic timeout
-        if not time_limit and state.attack_number == next_strategic_timeout_attack:
-            if random.random() < 0.20:  # 20% chance
-                timeout_count += 1
-                # Who calls it?
-                team1_score, team2_score = state.score
-                if team1_score == team2_score:  # tie
-                    calling_team, other_team = random.choice([(team1_sim, team2_sim), (team2_sim, team1_sim)])
-                else:
-                    trailing, leading = (team1_sim, team2_sim) if team1_score < team2_score else (team2_sim, team1_sim)
-                    if random.random() < 0.75:
-                        calling_team, other_team = trailing, leading
-                    else:
-                        calling_team, other_team = leading, trailing
-
-                # How long for each team's boost (random independently)
-                call_team_duration = random.randint(5, 10)
-                opp_team_duration = random.randint(5, 10)
-
-                # Apply boost for the next N attacks (track window)
-                active_boosts.append({
-                    'team': calling_team,
-                    'boost': 2,
-                    'start_attack': state.attack_number + 1,
-                    'end_attack': state.attack_number + call_team_duration
-                })
-                active_boosts.append({
-                    'team': other_team,
-                    'boost': 1,
-                    'start_attack': state.attack_number + 1,
-                    'end_attack': state.attack_number + opp_team_duration
-                })
-
-                # Time skipped (5 to max), max doubles each timeout
-                max_skip = 15 * (2 ** (timeout_count - 1))
-                if max_skip > 600:
-                    max_skip = 600
-                skip_minutes = random.randint(5, max_skip)
-                state.minute += skip_minutes
-                state.record(
-                    "strategic_timeout", calling_team,
-                    f"Strategic timeout! {calling_team.name} calls it. "
-                    f"Boosts: {calling_team.name} (+2 for {call_team_duration} attacks), "
-                    f"{other_team.name} (+1 for {opp_team_duration} attacks). "
-                    f"Play resumed after {skip_minutes} min.",
-                    duration=skip_minutes, calling_boost=2, calling_attacks=call_team_duration,
-                    opponent_boost=1, opponent_attacks=opp_team_duration,
-                )
-            # Set next strategic timeout
-            next_strategic_timeout_attack += random.randint(10, 20)
+        timeouts.after_attack(state)
 
         # --- Penalty kick logic ---
         if state.attack_number == next_penalty_attack:
