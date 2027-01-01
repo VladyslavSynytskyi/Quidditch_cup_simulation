@@ -107,7 +107,7 @@ class WebPackageTests(unittest.TestCase):
                 self.assertTrue(set(json.loads(archive.read("web/engine-files.json"))) <= names)
                 self.assertFalse(any(name.startswith(("tests/", "cli/", "tools/", ".git/")) for name in names))
                 self.assertNotIn("main.py", names)
-                for module in ("models.py", "results.py"):
+                for module in ("models.py", "random_factors.py", "results.py"):
                     self.assertIn("engine/" + module, names)
                     self.assertNotIn(module, names)
 

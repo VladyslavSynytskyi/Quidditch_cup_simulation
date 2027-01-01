@@ -10,6 +10,11 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
+FACTOR_FUNCTIONS = (
+    "apply_weather", "apply_crowd_support", "apply_faulty_brooms",
+    "apply_referee_bias", "apply_injuries", "apply_bludger_calmness",
+    "apply_coach_strategy", "apply_weather_timeouts", "apply_all_factors",
+)
 
 
 class EngineBoundaryTests(unittest.TestCase):
@@ -26,7 +31,7 @@ for module in pkgutil.walk_packages(engine.__path__, "engine."):
 
 from engine.tournaments import Tournament
 Tournament.house_cup().simulate_next()
-forbidden = {"cli", "main", "web", "models", "results", "simulation", "tournaments"}
+forbidden = {"cli", "main", "web", "models", "random_factors", "results", "simulation", "tournaments"}
 print(json.dumps(sorted(forbidden.intersection(sys.modules))))
 """
         output = subprocess.check_output(
@@ -35,15 +40,10 @@ print(json.dumps(sorted(forbidden.intersection(sys.modules))))
         self.assertEqual(json.loads(output), [], "Engine loaded interface or compatibility modules")
 
     def test_shared_imports_remain_available(self):
-        # These are the public definitions to preserve as each module moves.
         exports = {
             "models": ("Player", "Team", "create_random_player", "create_random_team"),
             "results": ("MatchEvent", "MatchResult", "MatchStatistics"),
-            "random_factors": (
-                "apply_weather", "apply_crowd_support", "apply_faulty_brooms",
-                "apply_referee_bias", "apply_injuries", "apply_bludger_calmness",
-                "apply_coach_strategy", "apply_weather_timeouts", "apply_all_factors",
-            ),
+            "random_factors": FACTOR_FUNCTIONS,
         }
         for module, names in exports.items():
             legacy = import_module(module)
@@ -84,6 +84,10 @@ print(json.dumps(sorted(forbidden.intersection(sys.modules))))
         self.assert_reexports("results", "engine.results", (
             "MatchEvent", "MatchResult", "MatchStatistics",
         ))
+
+    def test_legacy_random_factors_share_the_engine_definitions(self):
+        self.assert_reexports("random_factors", "engine.random_factors",
+                              ("WEATHER_OPTIONS", *FACTOR_FUNCTIONS))
 
     def test_legacy_match_and_cup_imports_share_the_implementations(self):
         self.assert_reexports("simulation", "engine.simulation", (

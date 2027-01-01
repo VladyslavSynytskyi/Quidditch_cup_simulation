@@ -43,7 +43,8 @@ For connection errors, see [Startup help](manual.md#startup-help).
 - `results.py` – Preserves the original imports for match results, events and statistics.
 - `cli/matches.py` – `simulate_match()` plays and reports a fresh match. `print_match_result(result)` displays an existing result without rerunning it.
 - `simulation.py` – Preserves the original imports for existing callers.
-- `random_factors.py` – Implements the random factors that modify player skills and match flow.
+- `engine/random_factors.py` – Match conditions that modify player skills and match flow.
+- `random_factors.py` – Preserves the original imports for weather options and match conditions.
 - `engine/tournaments.py` – Tournament schedules, standings, qualification and knockout rounds.
 - `cli/tournaments.py` – Interactive tournament prompts and reports.
 - `tournaments.py` – Preserves the original tournament imports.

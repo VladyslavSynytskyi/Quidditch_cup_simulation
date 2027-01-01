@@ -141,16 +141,17 @@ python -m unittest -v tests.test_engine_boundaries tests.test_web_package
 The [import tests](../tests/test_engine_boundaries.py) load the engine in
 a clean interpreter and play a House Cup fixture. Loading the CLI, browser
 or compatibility modules fails the check. The tests verify that legacy
-imports from `models`, `results`, `simulation` and `tournaments` refer to the same
-objects as their implementations. A separate check compares the actual
+imports from `models`, `random_factors`, `results`, `simulation` and
+`tournaments` refer to the same objects as their implementations.
+A separate check compares the actual
 types returned by the engine with the player, team and report types used
 by existing callers.
 
-The CLI, browser and engine import `engine.models` and `engine.results`
-directly. The browser ZIP omits the compatibility wrappers for
-[models](../models.py) and [results](../results.py). The only remaining
-import from a root Python module is `apply_all_factors` in
-[`engine/simulation.py`](../engine/simulation.py).
+The engine now imports only its own modules and the Python standard
+library. The browser ZIP omits the root compatibility wrappers for
+[models](../models.py), [match conditions](../random_factors.py) and
+[results](../results.py). The engine still reads the country catalogue
+from [world_population.csv](../world_population.csv).
 
 The [package tests](../tests/test_web_package.py) start both cup sessions
 and play an exhibition using only the files in the
@@ -221,8 +222,10 @@ reported values. The rows are grouped by the phase that addresses them.
 - At `v2.1.1`, Sigrid reported **Root files → CLI → engine → Root files**.
   For example, `main.py` used `cli/matches.py`, which used
   `engine/simulation.py`, which imported the root `results.py`.
-  The [engine boundary tests](#engine-boundary-tests) track progress
-  toward removing these dependencies while preserving legacy imports.
+  Moving `apply_all_factors` to `engine.random_factors` removed the last
+  import from the engine back to a root Python module. A local review
+  of Python imports found no remaining cycle between the five production
+  components. A new Sigrid measurement is pending.
 - All 511 measured engine lines are in externally referenced modules.
   `tournaments.py` accounts for 275 lines and 20 incoming calls from five
   modules. `simulation.py` accounts for 206 lines and `catalogue.py` for 30.

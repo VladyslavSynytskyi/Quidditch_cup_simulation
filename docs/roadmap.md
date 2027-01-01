@@ -38,7 +38,10 @@ measure and how to verify each change.
      Both import orders returned the same classes. All 137 Python tests
      passed, including the `v2.1.1` match and cup comparisons. Chrome passed
      779 integration and 25 playback checks and loaded all 242 badges.
-   - [ ] Move match conditions to `engine.random_factors`.
+   - [x] Move match conditions to `engine.random_factors`. The match
+     and cup reports and random states still match `v2.1.1`. All 138
+     Python tests passed. Chrome passed 779 integration and 25 playback
+     checks and loaded all 242 badges.
    - [ ] Verify the engine can run without root Python modules, review
      the dependency cycle and check the same ZIP in all three browsers.
 3. [ ] **Matches.** Separate clock, attack, Snitch, penalty and timeout
