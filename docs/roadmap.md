@@ -27,6 +27,14 @@ measure and how to verify each change.
      is pending.
 2. [ ] **Engine boundaries.** Move shared models, results and random factors
    into the engine. Preserve legacy imports and verify the packaged worker.
+   - [x] [Protect existing imports and worker startup](maintainability.md#engine-boundary-tests).
+     All 10 focused checks and 135 Python tests passed. The new checks
+     caught four deliberately introduced faults in separate local runs.
+   - [ ] Move team and player definitions to `engine.models`.
+   - [ ] Move match reports, events and statistics to `engine.results`.
+   - [ ] Move match conditions to `engine.random_factors`.
+   - [ ] Verify the engine can run without root Python modules, review
+     the dependency cycle and check the same ZIP in all three browsers.
 3. [ ] **Matches.** Separate clock, attack, Snitch, penalty and timeout
    decisions while preserving their order and the recorded event stream.
 4. [ ] **Tournaments.** Isolate draws, standings and bracket calculations

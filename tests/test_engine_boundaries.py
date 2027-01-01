@@ -1,0 +1,94 @@
+"""Compatibility and dependency checks for the shared Python engine."""
+
+import json
+import random
+import subprocess
+import sys
+import unittest
+from importlib import import_module
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class EngineBoundaryTests(unittest.TestCase):
+    def test_engine_loads_and_plays_without_importing_user_interfaces(self):
+        # Test discovery already imports both interfaces. Use a clean interpreter
+        # so those cached modules cannot hide a new dependency.
+        code = """
+import importlib, json, pkgutil, sys
+sys.path.insert(0, ".")
+import engine
+
+for module in pkgutil.walk_packages(engine.__path__, "engine."):
+    importlib.import_module(module.name)
+
+from engine.tournaments import Tournament
+Tournament.house_cup().simulate_next()
+interfaces = {"cli", "main", "web", "simulation", "tournaments"}
+print(json.dumps(sorted(interfaces.intersection(sys.modules))))
+"""
+        output = subprocess.check_output(
+            [sys.executable, "-I", "-S", "-B", "-c", code], cwd=ROOT, timeout=30
+        )
+        self.assertEqual(json.loads(output), [], "Engine loaded interface modules")
+
+    def test_shared_imports_remain_available(self):
+        # These are the public definitions to preserve as each module moves.
+        exports = {
+            "models": ("Player", "Team", "create_random_player", "create_random_team"),
+            "results": ("MatchEvent", "MatchResult", "MatchStatistics"),
+            "random_factors": (
+                "apply_weather", "apply_crowd_support", "apply_faulty_brooms",
+                "apply_referee_bias", "apply_injuries", "apply_bludger_calmness",
+                "apply_coach_strategy", "apply_weather_timeouts", "apply_all_factors",
+            ),
+        }
+        for module, names in exports.items():
+            legacy = import_module(module)
+            for name in names:
+                with self.subTest(module=module, name=name):
+                    self.assertTrue(callable(getattr(legacy, name)))
+        self.assertIsInstance(import_module("models").ROLE_LIMITS, dict)
+        self.assertIsInstance(import_module("random_factors").WEATHER_OPTIONS, list)
+
+    def test_engine_returns_the_exact_types_imported_by_legacy_callers(self):
+        from engine.tournaments import Tournament
+        from models import Player, Team
+        from results import MatchEvent, MatchResult, MatchStatistics
+
+        self.addCleanup(random.setstate, random.getstate())
+        random.seed(49)
+        cup = Tournament.house_cup()
+        team = next(iter(cup.teams.values()))
+        self.assertIs(type(team), Team)
+        self.assertIs(type(team.players[0]), Player)
+        result = cup.simulate_next()
+        self.assertIs(type(result), MatchResult)
+        self.assertIs(type(result.team1_stats), MatchStatistics)
+        self.assertIs(type(result.events[0]), MatchEvent)
+
+    def assert_reexports(self, legacy, source, names):
+        original, implementation = import_module(legacy), import_module(source)
+        for name in names:
+            with self.subTest(legacy=legacy, source=source, name=name):
+                self.assertIs(getattr(original, name), getattr(implementation, name))
+
+    def test_legacy_match_and_cup_imports_share_the_implementations(self):
+        self.assert_reexports("simulation", "engine.simulation", (
+            "get_attack_value", "get_defense_value", "get_seeker_skill", "simulate_match_detailed",
+        ))
+        self.assert_reexports("tournaments", "engine.tournaments", (
+            "SCHEDULE_INDICES", "TEAM_NAMES", "Tournament", "build_ranked_pairs",
+            "build_split_bracket_pairs", "create_default_teams", "get_bracket_order",
+            "get_team_allocation", "init_results_table", "load_countries_by_continent",
+            "pick_random_teams_by_continent",
+        ))
+        for module in ("simulation", "tournaments"):
+            self.assert_reexports(module, "cli.matches", ("simulate_match",))
+        self.assert_reexports("tournaments", "cli.tournaments", (
+            "canon_group", "display_bracket", "display_groups", "display_teams",
+            "print_results_table", "print_schedule", "round_robin_group",
+            "run_tournament", "tournament_4_teams",
+        ))

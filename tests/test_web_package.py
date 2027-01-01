@@ -108,20 +108,31 @@ class WebPackageTests(unittest.TestCase):
                 self.assertFalse(any(name.startswith(("tests/", "cli/", "tools/", ".git/")) for name in names))
                 self.assertNotIn("main.py", names)
 
-    def test_packaged_engine_can_run_without_checkout(self):
+    def test_packaged_engine_can_run_with_only_the_worker_manifest(self):
         with tempfile.TemporaryDirectory() as folder:
             path = build(Path(folder) / "preview.zip")
             site = Path(folder) / "project"
             with ZipFile(path) as archive:
-                archive.extractall(site)
-            code = (
-                "import sys; sys.path.insert(0, '.'); "
-                "from web.python.bridge import MatchSetup, simulate_match_json; "
-                "fixture = MatchSetup(); fixture.setup_json(); "
-                "fixture.select_json('[\"country:JPN\", \"house:ravenclaw\"]'); "
-                "print(simulate_match_json(fixture.teams))"
+                # Pyodide receives only these files, even if the ZIP contains more.
+                archive.extractall(site, members=json.loads(archive.read("web/engine-files.json")))
+            code = """
+import sys
+sys.path.insert(0, ".")
+from web.python.bridge import MatchSetup, simulate_match_json
+from web.python.house_cup import HouseCupSession
+from web.python.world_cup import WorldCupSession
+
+fixture = MatchSetup()
+house_cup = HouseCupSession(fixture)
+world_cup = WorldCupSession(fixture)
+fixture.setup_json()
+fixture.select_json('["country:JPN", "house:ravenclaw"]')
+print(simulate_match_json(fixture.teams))
+"""
+            output = subprocess.check_output(
+                [sys.executable, "-I", "-S", "-B", "-c", code], cwd=site, timeout=30
             )
-            result = json.loads(subprocess.check_output([sys.executable, "-I", "-B", "-c", code], cwd=site))
+            result = json.loads(output)
             self.assertEqual((result["team1"], result["team2"]), ("Japan", "Ravenclaw"))
             self.assertEqual(result["events"][-1]["score"], [result["team1_score"], result["team2_score"]])
 
