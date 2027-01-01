@@ -23,8 +23,7 @@ measure and how to verify each change.
      to the next fixture, replay commentary and random state.
    - Phase 1 passed all 131 Python tests. Chrome, Firefox and Edge each
      passed 779 integration and 25 playback checks and loaded 242 badges
-     from the same ZIP. Production code is unchanged. A new Sigrid scan
-     is pending.
+     from the same ZIP. Production code is unchanged.
 2. [x] **Engine boundaries.** Move shared models, results and random factors
    into the engine. Preserve legacy imports and verify the packaged worker.
    - [x] [Protect existing imports and worker startup](maintainability.md#engine-boundary-tests).
@@ -44,7 +43,7 @@ measure and how to verify each change.
      checks and loaded all 242 badges.
    - [x] Finish a House Cup and a 16-team World Cup using only the engine
      sources and country data. The [Python import review](maintainability.md#dependency-checks)
-     found no remaining cycle between components. A new Sigrid scan is pending.
+     found no remaining cycle between components.
    - Phase 2 passed all 140 Python tests. Chrome, Firefox and Edge each
      passed 779 integration and 25 playback checks and loaded 242 badges
      from the same ZIP. Both references were verified against `v2.1.1`.
@@ -79,7 +78,7 @@ measure and how to verify each change.
      and 25 playback checks and loaded 242 badges.
    - [x] [Review the match loop and its helpers](maintainability.md#phase-3-match-review).
      Local complexity fell from 55 to 3 in the loop. The highest helper
-     complexity was 7. A new Sigrid scan is pending after Phase 4.
+     complexity was 7.
    - Phase 3 passed all 161 Python tests. Both references were verified
      against `v2.1.1`. The engine matched 12 exhibition recordings and
      451 cup recordings across eight tournaments, including restores
@@ -120,8 +119,13 @@ measure and how to verify each change.
      restore checkpoints. Chrome, Firefox and Edge each passed 779
      integration and 25 playback checks and loaded 242 badges from
      the same ZIP.
-   - [ ] **Before Phase 5**, [compare the refactored engine in Sigrid](maintainability.md#comparing-future-scans)
-     with the January baseline and review new findings.
+   - [x] [Compare Phase 4 Sigrid ratings](maintainability.md#phase-4-sigrid-comparison)
+     with the January baseline. System maintainability rose from 3.2 to
+     3.6 and engine maintainability from 1.2 to 3.1.
+   - [x] [Review the detailed findings](maintainability.md#findings-from-the-2-january-exports).
+     Sigrid reports no component cycle and no high-complexity engine
+     units. The 14 remaining high findings are in `main()` and the browser.
+     Proceed with Phase 5 and review engine dependencies as callers change.
 5. [ ] **CLI.** Separate menu dispatch from input handling and reporting.
 6. [ ] **Browser Python.** Separate cup setup, live play, replay and file
    validation while preserving shared lineup and lock rules.
@@ -129,6 +133,8 @@ measure and how to verify each change.
    selection and World Cup rendering without changing the controls.
 8. [ ] **Reassessment and release.** Compare Sigrid scans, review remaining
    risks, rerun cross-browser checks and follow the [release process](development.md#publish-a-github-release).
+   - [ ] Compare the system-wide test code ratio with 70% at baseline
+     and 78% after Phase 4. Record any changes to test classification.
 
 ## [Version 2.1.1 · Confirmation prompts](releases/v2.1.1.md)
 

@@ -376,8 +376,8 @@ and whether the Snitch ends the match. The remaining rules run in the
 | Total lines across the match modules | 206 | 266 |
 
 These are local Python 3.11 measurements. The original loop counts agree
-with the January report. The [next Sigrid scan](#comparing-future-scans)
-will measure the refactored code independently.
+with the January report. The [follow-up ratings](#phase-4-sigrid-comparison)
+cover the engine as a whole.
 
 To repeat the comparison, inspect `engine/simulation.py` at both revisions.
 At `d0981d0` also include `match_state.py`, `match_clock.py`, `attacks.py`,
@@ -436,13 +436,14 @@ after the split. No interface calls `engine.schedule` directly.
 Count one site per direct call to an imported function, constructor or
 `Tournament` class method in the Python syntax tree. Exclude imports
 alone, properties and calls through instances such as `cup.record_result()`.
-This reproduces the original counts for all five callers. Sigrid will
-independently measure fan-in on the [follow-up scan](#comparing-future-scans).
+This reproduces the original counts for all five callers. The follow-up
+coupling export omits `tournaments.py`, so its current count of seven
+is a local estimate.
 
 The five callers now have 22 sites. The two additions let the CLI and
 browser share `qualifiers_per_group`. The split also introduced 15 calls
 between the five engine modules. Including those calls, `standings.py`
-has the highest local count at 14. Check that module in the next scan.
+has the highest local count at 14. The coupling export confirms that count.
 The production Python component graph remains acyclic.
 
 The extra 52 lines across these modules keep the rules separate from
@@ -473,20 +474,88 @@ Previously they also needed three Python files from the repository root.
 The standalone cup test protects this use case. The three compatibility
 wrappers still need maintenance when exposing new names to legacy callers.
 
-The Sigrid scores remain pending. The engine now contains more code,
-so compare the scope of the next scan with the baseline. All 511 original
-engine lines were in externally referenced modules. `tournaments.py`
+All 511 original engine lines were in externally referenced modules. `tournaments.py`
 accounted for 275 lines and 20 incoming calls from five modules,
 `simulation.py` for 206 lines and `catalogue.py` for 30. The Phase 2 moves
 left the tournament callers and match decision logic in place.
 
+### Phase 4 Sigrid comparison
+
+The supplied dashboards show 1 January 2027 and model 2026 for both
+scans. The Phase 4 source archive came from `0ccaf84`. Its 906 engine
+lines match the new component view. The screenshots do not display a
+commit ID or the full analysis configuration.
+
+| Rating | System baseline | Phase 4 system | Engine baseline | Phase 4 engine |
+| --- | ---: | ---: | ---: | ---: |
+| Maintainability | 3.2 | 3.6 | 1.2 | 3.1 |
+| Unit complexity | 1.9 | 2.1 | 1.1 | 3.2 |
+| Unit size | 2.9 | 3.2 | 1.9 | 4.6 |
+| Unit interfacing | 3.0 | 3.5 | 1.1 | 3.3 |
+| Module coupling | 3.9 | 4.4 | 0.6 | 3.1 |
+| Component independence | 3.6 | 3.8 | 0.5 | 1.2 |
+| Component entanglement | 2.4 | 4.1 | — | — |
+| Duplication | 5.3 | 5.3 | 5.5 | 5.5 |
+
+System entanglement cleared both goals. The rating reached 4.1 and
+Sigrid no longer reports the cycle through root files, CLI and engine.
+The one remaining finding is low-severity communication density. The
+graph shows four incoming connections from root files, tools, CLI and
+web to the engine. Engine maintainability and coupling both reached 3.1
+against goals of 3.5. Engine volume rose from 511 to 906 lines while
+root files fell from 492 to 238 as shared code moved into the engine.
+
+#### Findings from the 2 January exports
+
+The complexity CSV covers all 121 findings. The coupling and independence
+CSVs contain engine rows only. The system view lists three coupling and
+ten independence findings, so one coupling and two independence findings
+are outside the supplied rows.
+
+| Unit complexity | High | Medium | Low | Total |
+| --- | ---: | ---: | ---: | ---: |
+| System baseline | 15 | 42 | 68 | 125 |
+| Phase 4 system | 14 | 42 | 65 | 121 |
+| Phase 4 engine | 0 | 1 | 9 | 10 |
+
+The [original match loop](#phase-3-match-review) dropped out of the
+complexity findings. All 14 remaining high findings are from the
+[baseline list](#high-complexity-units). The only medium engine finding
+is `apply_weather_timeouts` at 12. It had the same score before moving
+from the root to the engine.
+
+**Component independence** remains the engine's lowest rating at 1.2
+against a goal of 3.0. Sigrid flags eight engine interface modules
+covering 430 of 906 lines (47.5%), down from 511 of 511. The eight are
+`tournaments`, `draws`, `models`, `standings`, `brackets`, `results`,
+`catalogue` and `simulation`. A local import count also included the
+179 lines of `random_factors` because its root compatibility wrapper
+imports it. Sigrid omitted it from the interface findings.
+
+**Module coupling** has two low-severity engine findings. Both
+`models.py` and `standings.py` have a fan-in of 14. The former finding
+on `tournaments.py` at 20 is absent.
+
+**Next step.** Keep Phase 5 focused on `main()` (complexity 42).
+The other 13 high findings are in the browser, four in Python and
+nine in JavaScript. Review direct dependencies on engine internals
+when editing those callers. Preserve shared rules and existing imports.
+
+The system view reports 9.1K production lines and a **78% test code
+ratio**, up from 70% at baseline. This compares code volumes and says
+nothing about which lines the tests exercise. All five component rows
+show zero test lines. The source ZIP contains 181 Python test methods
+and browser suites under a separate `tests/` directory. The screenshots
+do not establish how Sigrid attributes those files to components.
+
 ### Comparing future scans
 
-Use the Phase 4 review commit on `refactor/maintainability` for the first
-follow-up scan. Its production code and tests match `67407b0`. With the
-review commit checked out and `dist/` available, run
-`git archive --format=zip -o dist/phase4.zip HEAD` to package all tracked
-sources. The browser build omits the CLI and tests.
+The browser build omits the CLI and tests. To reproduce the complete
+Phase 4 source snapshot with `dist/` available, run
+
+```bash
+git -c core.autocrlf=false -c core.eol=lf archive --format=zip -o dist/phase4.zip 0ccaf84
+```
 
 Compare the engine dependency cycle, match complexity, unit size and tournament
 coupling with the January baseline. Review any new findings before starting
