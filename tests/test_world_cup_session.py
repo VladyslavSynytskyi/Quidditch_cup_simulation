@@ -317,7 +317,10 @@ class WorldCupSessionTests(unittest.TestCase):
 
     def test_fill_accepts_custom_regions_and_leaves_existing_links_alone(self):
         draft = self.draft()
-        european = [e.id for e in self.fixture.catalogue.values() if e.continent == "Europe"][:12]
+        # update-draw can only link a saved team when it enters the draw.
+        drawn = {slot["id"] for slot in draft["lineups"]}
+        european = [e.id for e in self.fixture.catalogue.values()
+                    if e.continent == "Europe" and e.id not in drawn][:12]
         saved = self.fixture.catalogue[european[0]]
         self.save(dict(draft["lineups"][0], name=saved.name, badge="house:ravenclaw"))
         groups = [european[i:i + 3] + [None] for i in range(0, 12, 3)]
