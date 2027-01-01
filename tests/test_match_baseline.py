@@ -2,18 +2,18 @@
 
 import json
 import random
-import unittest
 from copy import deepcopy
 
 from engine.simulation import simulate_match_detailed
 from models import Team
-from tests.match_reference import CASES, REFERENCE, RELEASE, ROOT, random_state_digest
+from tests.release_reference import CASES, MATCHES, RELEASE, ROOT, random_state_digest
+from tests.snapshots import SnapshotTestCase
 
 
-class MatchBaselineTests(unittest.TestCase):
+class MatchBaselineTests(SnapshotTestCase):
     @classmethod
     def setUpClass(cls):
-        cls.reference = json.loads(REFERENCE.read_text(encoding="utf-8"))
+        cls.reference = json.loads(MATCHES.read_text(encoding="utf-8"))
 
     def test_reference_covers_the_release_cases(self):
         self.assertEqual(self.reference["release"], RELEASE)
@@ -23,20 +23,6 @@ class MatchBaselineTests(unittest.TestCase):
         self.assertEqual([(p["seed"], p["time_limit"]) for p in pairs], list(CASES))
         for pair in pairs:
             self.assertEqual(len(pair["games"]), 2)
-
-    def assert_snapshot(self, expected, actual, path):
-        """Stop at the first differing field, even in a long event stream."""
-        self.assertIs(type(actual), type(expected), path)
-        if isinstance(expected, dict):
-            self.assertEqual(expected.keys(), actual.keys(), path)
-            for key, value in expected.items():
-                self.assert_snapshot(value, actual[key], f"{path}.{key}")
-        elif isinstance(expected, list):
-            for index, (left, right) in enumerate(zip(expected, actual)):
-                self.assert_snapshot(left, right, f"{path}[{index}]")
-            self.assertEqual(len(expected), len(actual), f"{path} length")
-        else:
-            self.assertEqual(expected, actual, path)
 
     def test_matches_and_consecutive_rematches(self):
         self.addCleanup(random.setstate, random.getstate())

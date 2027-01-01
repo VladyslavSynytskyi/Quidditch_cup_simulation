@@ -11,14 +11,20 @@ Keep gameplay, saved files and both interfaces compatible throughout.
 See the [baseline and review workflow](maintainability.md) for what to
 measure and how to verify each change.
 
-1. [ ] **Behavioural baseline** before changing production code.
+1. [x] **Behavioural baseline** before changing production code.
    - [x] Record the Sigrid findings, compatibility requirements and test results.
    - [x] [Compare 12 matches with v2.1.1](maintainability.md#match-reference),
      including 484 events, input rosters and the random state after each match.
      All 129 Python tests passed. In separate runs, the new checks caught
      altered commentary, an extra random draw and a changed player skill.
-   - [ ] Compare cup progression, saved files and replays against the released
-     version, including a custom draw and all six World Cup formats.
+   - [x] [Compare cup progression, saves and replays with v2.1.1](maintainability.md#cup-reference)
+     at 40 checkpoints across the House Cup, six World Cup formats and the
+     European custom draw. The tests caught deliberate in-memory changes
+     to the next fixture, replay commentary and random state.
+   - Phase 1 passed all 131 Python tests. Chrome, Firefox and Edge each
+     passed 779 integration and 25 playback checks and loaded 242 badges
+     from the same ZIP. Production code is unchanged. A new Sigrid scan
+     is pending.
 2. [ ] **Engine boundaries.** Move shared models, results and random factors
    into the engine. Preserve legacy imports and verify the packaged worker.
 3. [ ] **Matches.** Separate clock, attack, Snitch, penalty and timeout

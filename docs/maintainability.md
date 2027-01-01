@@ -91,24 +91,44 @@ message. For example, `game 2.events[2].description` is the third event
 of the rematch. A state mismatch with an identical report can indicate an
 extra random draw that affects a future match.
 
-To verify the reference itself, run `python -I -B tests/match_reference.py`
-with Python 3.11 and the `v2.1.1` tag available locally. This loads an
-isolated Git archive. If reports differ, the script writes a fresh capture
-to `dist/matches-v2.1.1.json` for inspection and leaves the reference intact.
+### Cup reference
 
-### Cup comparison plan
+Run `python -m unittest -v tests.test_tournament_baseline` to compare
+the current simulator with eight uninterrupted cups from `v2.1.1`.
+The [reference ZIP](../tests/fixtures/v2.1.1/tournaments.zip) contains
+451 recordings with 37,888 events, including eight tied games.
 
-Use the [European clubs](../European-Clubs-16.json) and
-[kickoff file](../European-Clubs-Cup.json) alongside automatic draws.
-Compare the next fixture, standings, recordings and final results at
-kickoff, during play and after completion. Include a replay and a
-save and restore between games.
+| Cup | Saves compared |
+| --- | --- |
+| House Cup | Kickoff, after each of the first three fixtures and at full time |
+| Automatic 16-, 32- and 64-team World Cups, Standard and Canon | Kickoff, first match, end of groups, first knockout and final |
+| Custom draw using the [European clubs](../European-Clubs-16.json) and [kickoff file](../European-Clubs-Cup.json) | Same five World Cup saves, starting with all 16 clubs linked |
 
-Run both versions with the same Python version, input files and initial
-random state. Generate expected results from the release tag. Keep the
-reference independent of the refactored implementation and report the
-first differing field or event. Never reseed production matches or change
-the user file format to support these checks.
+The [tests](../tests/test_tournament_baseline.py) watch individual
+fixtures and simulate the remaining groups and finals. At each checkpoint
+they compare the full export, open the release save in a new cup session
+and compare the export again. After any completed fixture they also replay
+the latest recording and check that progress and random state stay intact.
+The next step continues from the restored cup.
+
+Each run uses seed 49 once, before cup setup. The tests keep the same
+Python random generator running across restores. A save preserves past
+results and the next fixture. It does not fix the outcome of future games.
+
+### Verifying the references
+
+With Python 3.11 and the local `v2.1.1` tag, run
+`python -I -B tests/release_reference.py`. The [capture script](../tests/release_reference.py)
+loads the simulator and example files from an isolated Git archive.
+If a reference differs, it writes a candidate to `dist/matches-v2.1.1.json`
+or `dist/tournaments-v2.1.1.zip` for review. The committed files stay intact.
+Regular tests only need the checked-in references.
+
+To inspect a cup, open its JSON file inside the ZIP. Each checkpoint
+stores the exported fields under `snapshot`. Add the cup's `lineups` and
+the first `played` entries of `results` to reconstruct the complete save.
+Storing each recording once keeps the archive small. The ZIP is test data
+and stays outside the browser package.
 
 ## Measurement baseline
 
