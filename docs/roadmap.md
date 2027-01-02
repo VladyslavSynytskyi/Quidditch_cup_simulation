@@ -161,6 +161,23 @@ measure and how to verify each change.
      badges from the same ZIP.
 6. [ ] **Browser Python.** Separate cup setup, live play, replay and file
    validation while preserving shared lineup and lock rules.
+   - [x] [Protect the browser command interface](maintainability.md#phase-6-browser-python-baseline).
+     Three new tests passed on both `v2.1.1` and the branch. They caught
+     eight deliberate faults in memory. All 80 focused checks and 202
+     Python tests passed. Production files are unchanged.
+   - [ ] Separate lineup selection and validation from applying edits in
+     `MatchSetup.save_lineup`. Preserve shared rosters, badges and locks.
+   - [ ] Split recording validation into event checks, score and statistics
+     reconstruction, and final result checks. Preserve import errors for
+     both cups and the Canon group time limit.
+   - [ ] Isolate House Cup setup, draft and live commands. Preserve stale
+     request checks, confirmations and the transition to full time.
+   - [ ] Isolate World Cup setup, draw changes and live commands. Keep
+     custom groups, direct starts and cross-round replay in fixture order.
+   - [ ] Review the two command paths together. Share matching playback
+     rules while keeping cup-specific actions and messages explicit.
+   - [ ] Compare complexity and behaviour with the baseline. Run the full
+     suite and verify one ZIP in Chrome, Firefox and Edge.
 7. [ ] **JavaScript.** Simplify worker messages, lineup editing, file
    selection and World Cup rendering without changing the controls.
 8. [ ] **Reassessment and release.** Compare Sigrid scans, review remaining

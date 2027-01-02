@@ -84,6 +84,24 @@ class HouseCupSessionTests(unittest.TestCase):
         self.assertEqual(saved["teams"][1]["players"], second["players"])
         self.assertEqual(self.command("start", cupId=cup_id)["lockedIds"], sorted(IDS[:2]))
 
+    def test_invalid_badge_during_rename_keeps_the_shared_team_and_draft_link(self):
+        self.save_houses(1)
+        self.fixture.select_json(json.dumps(IDS[:2]))
+        draft = self.command("setup", mode="mine", linkedIds=IDS[:1])
+        before = self.fixture.setup_json()
+        state = random.getstate()
+        players = self.fixture.teams[0].to_dict()["players"]
+        players[0]["name"] = "New captain"
+        edit = dict(id=IDS[0], name="Owls", players=players, badge="country:BAD", save=True)
+        with self.assertRaisesRegex(ValueError, "Choose a bundled badge"):
+            self.fixture.save_lineup_json(json.dumps(edit))
+        self.assertEqual(self.fixture.setup_json(), before)
+        self.assertEqual(self.command("status"), draft)
+        self.assertIs(self.fixture.teams[0], self.fixture.rosters[IDS[0]])
+        self.assertEqual(self.fixture.cup_links, {IDS[0]})
+        self.assertEqual(random.getstate(), state)
+        self.assertEqual(self.command("start", cupId=draft["cupId"])["lockedIds"], IDS[:1])
+
     def test_temporary_teams_never_touch_matching_saved_or_exhibition_teams(self):
         teams = self.save_houses(1)
         self.fixture.select_json(json.dumps(IDS[:2]))

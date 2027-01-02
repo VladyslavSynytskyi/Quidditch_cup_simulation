@@ -529,6 +529,40 @@ exhibitions, one House Cup and all three World Cup sizes under `standard`,
 643 fixtures. For failed loads, the script output and files matched
 `11a1101`, which already includes the recovery fix.
 
+### Phase 6 browser Python baseline
+
+The [CLI counting method](#phase-5-cli-review) reproduces the four high
+complexity findings in `web/python/` at both `v2.1.1` and `3b6fb83`.
+The six files contain 1,082 lines at the start of Phase 6.
+
+| Function | Complexity | Lines | Behaviour to protect |
+| --- | ---: | ---: | --- |
+| `MatchSetup.save_lineup` | 26 | 36 | A rejected edit leaves the exhibition, saved badge and draft links intact. |
+| `_recording` | 45 | 60 | Rebuild scores and statistics from events. Identify the first invalid fixture. |
+| `HouseCupSession._command` | 37 | 72 | A watched result changes the table once, at full time. |
+| `WorldCupSession._command` | 51 | 98 | Preserve the draw, fixture order and replay numbers across rounds. |
+
+The [command tests](../tests/test_cup_commands.py) use the same
+`report_file_errors=True` setting as [the browser](../web/js/engine.js).
+Both cups must allow status and lineup reads while watching or replaying.
+Exports remain blocked. An invalid second recording must return a
+`fileError` naming match 2 on preview and restore, without changing the
+live cup, saved teams, locks or random state. The [linked rename
+test](../tests/test_house_cup_session.py) also checks that a rejected
+badge leaves the original team available for kickoff.
+
+The new tests detected three changes in each cup in separate local runs.
+Those changes unlocked teams early, blocked lineup reads during a watched
+match or allowed the wrong fixture to end a replay. Two more checks caught
+accepting floating-point event points and losing a badge on a failed rename.
+
+Run the focused checks from the repository root. They include the
+[40 release checkpoints](#cup-reference) for saved games and replays.
+
+```bash
+python -m unittest tests.test_cup_commands tests.test_browser_bridge tests.test_house_cup_session tests.test_world_cup_session tests.test_tournament_file tests.test_world_cup_file tests.test_tournament_baseline
+```
+
 ### Dependency checks
 
 At `v2.1.1`, Sigrid reported **Root files → CLI → engine → Root files**.
