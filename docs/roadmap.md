@@ -165,8 +165,10 @@ measure and how to verify each change.
      Three new tests passed on both `v2.1.1` and the branch. They caught
      eight deliberate faults in memory. All 80 focused checks and 202
      Python tests passed. Production files are unchanged.
-   - [ ] Separate lineup selection and validation from applying edits in
-     `MatchSetup.save_lineup`. Preserve shared rosters, badges and locks.
+   - [x] [Separate lineup selection and validation from applying edits](maintainability.md#browser-lineup-saves).
+     All 900 requests across 50 seeds matched `v2.1.1`. All 82 focused
+     checks and 204 Python tests passed. Chrome passed 779 integration
+     and 25 playback checks and loaded 242 badges from the rebuilt ZIP.
    - [ ] Split recording validation into event checks, score and statistics
      reconstruction, and final result checks. Preserve import errors for
      both cups and the Canon group time limit.

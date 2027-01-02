@@ -563,6 +563,28 @@ Run the focused checks from the repository root. They include the
 python -m unittest tests.test_cup_commands tests.test_browser_bridge tests.test_house_cup_session tests.test_world_cup_session tests.test_tournament_file tests.test_world_cup_file tests.test_tournament_baseline
 ```
 
+### Browser lineup saves
+
+The [browser bridge](../web/python/bridge.py) resolves a creation by
+name and an edit by ID. Both paths check locks. Replacing an existing
+lineup by name requires confirmation of its ID and can change the order
+of positions. Editing by ID preserves the original slots even on a
+rename. The [bridge tests](../tests/test_browser_bridge.py) exercise
+both paths with the same reversed roster.
+
+`save_lineup()` checks the badge before releasing a saved name or
+changing any shared lineup. An edit to a saved team updates My Teams
+even when the request omits the save flag. Only the selected side of
+an exhibition needs updating. A temporary edit leaves My Teams alone.
+
+Local complexity fell from 26 to 7 in `save_lineup()`, which went from
+36 to 15 lines. The three helpers peak at 8 in `_prepare_lineup()`.
+Together these functions use 49 lines. Across seeds 0–49, 18 requests
+per session matched `v2.1.1` for JSON responses or error messages,
+catalogue and lineup data, badges, shared roster identity and random
+state. The sessions included invalid IDs, replacement confirmations,
+exhibition locks and renames between built-in teams and custom clubs.
+
 ### Dependency checks
 
 At `v2.1.1`, Sigrid reported **Root files → CLI → engine → Root files**.

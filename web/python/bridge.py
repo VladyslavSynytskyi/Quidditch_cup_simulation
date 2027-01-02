@@ -226,39 +226,58 @@ class MatchSetup:
     def save_lineup_json(self, payload):
         return json.dumps(self.save_lineup(json.loads(payload)))
 
-    def save_lineup(self, data):
-        """Save one shared roster, or apply an edit only to the current temporary side."""
+    def _creation_target(self, data):
+        """A new team can replace a saved or temporary lineup with confirmation."""
+        known = {self._name_key(e.name): e for e in self.catalogue.values()}
+        entry = self._resolve(data.get("name"), known)
+        self._check_unlocked(entry.id)
+        occupied = entry.id in self.ids or entry.id in self.rosters
+        if occupied and data.get("replaceId") != entry.id:
+            raise ValueError("Confirm replacement of the existing team.")
+        return entry
+
+    def _edit_target(self, data):
+        """Resolve a possible rename and keep the original roster for slot checks."""
+        key = data["id"]
+        if not isinstance(key, str) or key not in self.catalogue:
+            raise ValueError("Choose a known team.")
+        self._check_unlocked(key)
+        current = self.teams[self.ids.index(key)] if key in self.ids else self.rosters.get(key)
+        if current is None and data.get("save") is not True:
+            raise ValueError("Save this team to My Teams first.")
+        entry = self.catalogue[key]
+        if data.get("name", entry.name) != entry.name:
+            entry = self._rename_target(entry, data["name"])
+        return entry, current
+
+    def _prepare_lineup(self, data):
         if not isinstance(data, dict) or "id" not in data:
             raise ValueError("Choose a team.")
         key = data["id"]
-        save = data.get("save") is True
-        creating = key is None and save
-        if creating:
-            entry = self._resolve(data.get("name"), {self._name_key(e.name): e for e in self.catalogue.values()})
+        if key is None and data.get("save") is True:
+            entry = self._creation_target(data)
             key = entry.id
-        elif isinstance(key, str) and key in self.catalogue:
-            entry = self.catalogue[key]
+            current = None  # A replacement may use a different slot order.
         else:
-            raise ValueError("Choose a known team.")
-        self._check_unlocked(key)
-        active = key in self.ids
-        current = self.teams[self.ids.index(key)] if active else self.rosters.get(key)
-        if creating and current and data.get("replaceId") != key:
-            raise ValueError("Confirm replacement of the existing team.")
-        if not current and not save:
-            raise ValueError("Save this team to My Teams first.")
-        if not creating and data.get("name", entry.name) != entry.name:
-            entry = self._rename_target(entry, data["name"])
+            entry, current = self._edit_target(data)
+
         updated = checked_roster(entry.name, data.get("players"))
-        if not creating and current and any(p.role != slot.role for p, slot in zip(updated.players, current.players)):
+        if current and any(p.role != slot.role for p, slot in zip(updated.players, current.players)):
             raise ValueError("Keep each position in its original slot.")
+        return key, entry, updated
+
+    def save_lineup(self, data):
+        """Save one shared roster, or apply an edit only to the current temporary side."""
+        key, entry, updated = self._prepare_lineup(data)
         released = key if entry.id != key else None
-        if save or key in self.rosters:
-            self.badges[entry.id] = self.checked_badge(data.get("badge"))
+        active = key in self.ids
+        if data.get("save") is True or key in self.rosters:
+            badge = self.checked_badge(data.get("badge"))
             if released:
                 self._release(key)
             self.catalogue[entry.id] = entry
             self.rosters[entry.id] = updated
+            self.badges[entry.id] = badge
         if active:
             self._replace_side(key, entry.id, updated)
         return {"entry": self._entry(entry), "releasedId": released,

@@ -175,6 +175,49 @@ class BrowserBridgeTests(unittest.TestCase):
         self.assertEqual(fixture.teams[0].name, home.name)
         self.assertEqual(fixture.teams[0].players[0].name, "New Chaser")
 
+    def test_only_confirmed_replacement_can_reorder_existing_positions(self):
+        self.addCleanup(random.setstate, random.getstate())
+        fixture = MatchSetup()
+        home, away = fixture.teams
+        key = fixture.ids[0]
+        players = home.to_dict()["players"][::-1]
+        before = fixture.setup_json()
+        state = random.getstate()
+        for save in (False, True):
+            with self.subTest(save=save), self.assertRaisesRegex(ValueError, "original slot"):
+                fixture.save_lineup_json(json.dumps(dict(id=key, players=players, save=save)))
+        self.assertEqual(fixture.setup_json(), before)
+        self.assertFalse(fixture.badges)
+
+        payload = dict(id=None, name=home.name, players=players, save=True, replaceId=key)
+        result = json.loads(fixture.save_lineup_json(json.dumps(payload)))
+        self.assertEqual(result["teams"][0]["players"], players)
+        self.assertIs(fixture.teams[0], fixture.rosters[key])
+        self.assertIs(fixture.teams[1], away)
+        self.assertEqual(random.getstate(), state)
+
+    def test_saved_team_edits_stay_shared_after_switching_away(self):
+        self.addCleanup(random.setstate, random.getstate())
+        fixture = MatchSetup()
+        fixture.select_json('["country:DNK", "country:KOR"]')
+        players = fixture.teams[0].to_dict()["players"]
+        edit = dict(id="country:DNK", players=players, badge="house:ravenclaw")
+        fixture.save_lineup_json(json.dumps(dict(edit, save=True)))
+        fixture.select_json('["country:JPN", "country:KOR"]')
+        active = fixture.teams
+        state = random.getstate()
+        players[0]["name"] = "Captain"
+        result = json.loads(fixture.save_lineup_json(json.dumps(dict(edit, save=False, badge=None))))
+        self.assertIsNone(result["teams"])
+        self.assertIsNone(result["releasedId"])
+        self.assertIs(fixture.teams, active)
+        self.assertEqual(result["entry"]["players"], players)
+        self.assertIsNone(fixture.badges["country:DNK"])
+        fixture.select_json('["country:DNK", "country:KOR"]')
+        self.assertIs(fixture.teams[0], fixture.rosters["country:DNK"])
+        self.assertEqual(fixture.teams[0].players[0].name, "Captain")
+        self.assertEqual(random.getstate(), state)
+
     def test_replacing_imported_team_preserves_id_and_accepts_new_slot_order(self):
         fixture = MatchSetup()
         draft = dict(fixture.teams[0].to_dict(), name="Falcons")
