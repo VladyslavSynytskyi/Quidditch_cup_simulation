@@ -164,9 +164,7 @@ def _check_timing(event, previous):
         raise ValueError("Invalid time between plays.")
 
 
-def _recording(data, home, away, time_limit):
-    names = (home.name, away.name)
-    teams = (home, away)
+def _recording_data(data, names):
     if not isinstance(data, dict) or (data.get("team1"), data.get("team2")) != names:
         raise ValueError("Results must follow the scheduled fixtures in order.")
     factors = data.get("random_factors")
@@ -175,56 +173,98 @@ def _recording(data, home, away, time_limit):
     plays = data.get("events")
     if not isinstance(plays, list) or not plays:
         raise ValueError("The recording has no events.")
-    stats = (MatchStatistics(), MatchStatistics())
-    score = [0, 0]
-    events = []
-    for play in plays:
-        if not isinstance(play, dict) or set(play) != EVENT_FIELDS:
-            raise ValueError("Invalid match event.")
-        event = MatchEvent(**play)
-        kind = event.type
-        valid_team = event.team is None if kind in ("weather_timeout", "time_limit") else event.team in names
-        if type(event.minute) is not int or not _text(event.description) or not valid_team:
-            raise ValueError("Invalid event time, description or team.")
-        if kind == "time_limit" and event.minute != time_limit:
-            raise ValueError("This match cannot expire at that time.")
-        if time_limit is not None and (event.minute > time_limit or kind == "strategic_timeout"
-                                       or (kind == "weather_timeout" and event.minute == time_limit)):
-            raise ValueError("Invalid play for a timed group match.")
-        side = 0 if event.team == names[0] else 1
-        other = 1 - side
-        _check_details(kind, event.details, teams[side], teams[other])
-        _check_timing(event, events[-1] if events else None)
+    return factors, plays
 
-        if kind == "goal":
-            stats[side].attacks += 1
-            stats[side].goals += 1
-        elif kind == "save":
-            stats[other].attacks += 1
-            stats[side].saves += 1
-        elif kind in ("penalty_scored", "penalty_saved"):
-            stats[side].penalties_awarded += 1
-            stats[side].penalties_scored += int(kind == "penalty_scored")
-        elif kind not in ("weather_timeout", "strategic_timeout", "referee_bias", "snitch_caught", "time_limit"):
-            raise ValueError("Unknown match event.")
-        if (kind in ("snitch_caught", "time_limit")) != (len(events) == len(plays) - 1):
-            raise ValueError("A catch or time limit must end the recording.")
-        points = 150 if kind == "snitch_caught" else 10 if kind in ("goal", "penalty_scored") else 0
-        score[side] += points
-        if (type(event.points) is not int or event.points != points or event.score != score
-                or any(type(n) is not int for n in event.score)):
-            raise ValueError("Event score does not match the plays.")
-        event.score = tuple(score)
-        events.append(event)
 
-    result = MatchResult(*names, *score, events[-1].team, events[-1].minute, *stats, factors, events)
-    for key, expected in (("team1_stats", stats[0]), ("team2_stats", stats[1])):
-        if data.get(key) != asdict(expected) or any(type(n) is not int for n in data[key].values()):
-            raise ValueError("Match statistics do not match the recording.")
+def _check_match_limit(event, time_limit):
+    if event.type == "time_limit" and event.minute != time_limit:
+        raise ValueError("This match cannot expire at that time.")
+    if time_limit is None:
+        return
+    # A final attack may occur at the limit, but a weather break cannot.
+    if (event.minute > time_limit or event.type == "strategic_timeout"
+            or (event.type == "weather_timeout" and event.minute == time_limit)):
+        raise ValueError("Invalid play for a timed group match.")
+
+
+def _read_event(play, names, time_limit):
+    if not isinstance(play, dict) or set(play) != EVENT_FIELDS:
+        raise ValueError("Invalid match event.")
+    event = MatchEvent(**play)
+    neutral = event.type in ("weather_timeout", "time_limit")
+    valid_team = event.team is None if neutral else event.team in names
+    if type(event.minute) is not int or not _text(event.description) or not valid_team:
+        raise ValueError("Invalid event time, description or team.")
+    _check_match_limit(event, time_limit)
+    return event
+
+
+def _tally_play(kind, acting, opposing):
+    """Update both teams' statistics and return the points earned by the acting side."""
+    if kind == "goal":
+        acting.attacks += 1
+        acting.goals += 1
+        return 10
+    if kind == "save":
+        opposing.attacks += 1
+        acting.saves += 1
+        return 0
+    if kind in ("penalty_scored", "penalty_saved"):
+        scored = kind == "penalty_scored"
+        acting.penalties_awarded += 1
+        acting.penalties_scored += int(scored)
+        return 10 if scored else 0
+    if kind == "snitch_caught":
+        return 150
+    if kind in ("weather_timeout", "strategic_timeout", "referee_bias", "time_limit"):
+        return 0
+    raise ValueError("Unknown match event.")
+
+
+def _check_event_score(event, points, score):
+    if (type(event.points) is not int or event.points != points or event.score != score
+            or any(type(n) is not int for n in event.score)):
+        raise ValueError("Event score does not match the plays.")
+
+
+def _check_statistics(saved, expected):
+    if saved != asdict(expected) or any(type(n) is not int for n in saved.values()):
+        raise ValueError("Match statistics do not match the recording.")
+
+
+def _check_result(data, result):
+    _check_statistics(data.get("team1_stats"), result.team1_stats)
+    _check_statistics(data.get("team2_stats"), result.team2_stats)
     if (set(data) != RESULT_FIELDS or data["snitch_catcher"] != result.snitch_catcher
             or any(type(data[k]) is not int or data[k] != getattr(result, k)
                    for k in ("duration", "team1_score", "team2_score"))):
         raise ValueError("Match result does not match the recording.")
+
+
+def _recording(data, home, away, time_limit):
+    """Rebuild the result in fixture order without simulating any plays."""
+    names = (home.name, away.name)
+    teams = (home, away)
+    factors, plays = _recording_data(data, names)
+    stats = (MatchStatistics(), MatchStatistics())
+    score = [0, 0]
+    events = []
+    for number, play in enumerate(plays, 1):
+        event = _read_event(play, names, time_limit)
+        side = 0 if event.team == home.name else 1
+        other = 1 - side
+        _check_details(event.type, event.details, teams[side], teams[other])
+        _check_timing(event, events[-1] if events else None)
+        points = _tally_play(event.type, stats[side], stats[other])
+        if (event.type in ("snitch_caught", "time_limit")) != (number == len(plays)):
+            raise ValueError("A catch or time limit must end the recording.")
+        score[side] += points
+        _check_event_score(event, points, score)
+        event.score = tuple(score)
+        events.append(event)
+
+    result = MatchResult(*names, *score, events[-1].team, events[-1].minute, *stats, factors, events)
+    _check_result(data, result)
     return result
 
 

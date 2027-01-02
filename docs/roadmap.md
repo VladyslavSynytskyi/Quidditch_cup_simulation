@@ -169,9 +169,11 @@ measure and how to verify each change.
      All 900 requests across 50 seeds matched `v2.1.1`. All 82 focused
      checks and 204 Python tests passed. Chrome passed 779 integration
      and 25 playback checks and loaded 242 badges from the rebuilt ZIP.
-   - [ ] Split recording validation into event checks, score and statistics
-     reconstruction, and final result checks. Preserve import errors for
-     both cups and the Canon group time limit.
+   - [x] [Separate event checks, scoring and result validation](maintainability.md#tournament-recording-validation).
+     All 451 recordings and 7,667 rejection messages matched `v2.1.1`.
+     All 84 focused checks and 206 Python tests passed. Chrome passed
+     779 integration and 25 playback checks and loaded all 242 badges
+     from the rebuilt ZIP.
    - [ ] Isolate House Cup setup, draft and live commands. Preserve stale
      request checks, confirmations and the transition to full time.
    - [ ] Isolate World Cup setup, draw changes and live commands. Keep

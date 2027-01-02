@@ -585,6 +585,31 @@ catalogue and lineup data, badges, shared roster identity and random
 state. The sessions included invalid IDs, replacement confirmations,
 exhibition locks and renames between built-in teams and custom clubs.
 
+### Tournament recording validation
+
+Both cup importers use [`_recording()`](../web/python/tournament_file.py)
+to rebuild a match from its plays. The loop checks each event against
+the fixture, clock, lineups and previous play. `_tally_play()` credits a
+regular save to the defending side and the attack to its opponent.
+Penalties count separately and belong to the shooting side even on a
+save. Each event gets a snapshot of the verified score in fixture order.
+
+The [worker command tests](../tests/test_cup_commands.py) check which
+error the player sees first. An invalid running score takes precedence
+over bad statistics, then the final result. Even an equal-valued float
+is invalid in an integer field. Canon group matches can end with an
+attack and expiry at minute 240. A weather break cannot start there.
+The [World Cup file tests](../tests/test_world_cup_file.py) also replay
+a valid expiry and a tied knockout match.
+
+Local complexity fell from 45 to 5 in `_recording()`, which went from
+60 to 23 lines. The seven new helpers peak at 8. Together with the loop
+they use 84 lines. A local comparison with `v2.1.1` rebuilt all 451
+[reference recordings](#cup-reference) with 37,888 events. For each
+match, 17 malformed variants changed fixture names, conditions, event
+fields, the ending, statistics or result fields. All 7,667 errors matched
+the release messages. Neither run consumed a random draw.
+
 ### Dependency checks
 
 At `v2.1.1`, Sigrid reported **Root files → CLI → engine → Root files**.
