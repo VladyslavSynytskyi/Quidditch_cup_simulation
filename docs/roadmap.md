@@ -213,8 +213,11 @@ measure and how to verify each change.
      All 88 local checkpoints matched `v2.1.1`. All 37 focused checks and
      212 Python tests passed. Chrome passed 804 integration and 25 playback
      checks and loaded 242 badges on both the release and the rebuilt branch.
-   - [ ] Split lineup submission into validation, player collection and
-     save decisions for temporary, saved and cup teams.
+   - [x] [Separate lineup validation, player collection and save decisions](maintainability.md#lineup-submission).
+     All 3,600 simulated submissions matched `v2.1.1`. All 37 focused
+     checks and 212 Python tests passed. Chrome passed 809 integration
+     and 25 playback checks and loaded 242 badges on both the release
+     and the rebuilt branch.
    - [ ] Simplify lineup editor event handlers. Preserve draft names,
      badges, ratings and replacement confirmations.
    - [ ] Separate team file selection and conflict rules from dialog

@@ -1387,6 +1387,12 @@ async function checkSessionRoundTrip() {
   await resize(320, 540);
   await create("Draft");
   check(focused() === get("new-team-name"), "The new team name receives focus at 320px");
+  typeTeamName("   ");
+  get("save-team").click();
+  check(get("lineup-editor").open && !get("editor-error").hidden &&
+        focused() === get("new-team-name") && !find("#directory li").length,
+        "A blank team name keeps the draft open and returns focus to the name");
+  typeTeamName("Draft");
   const tools = get("lineup-editor").querySelector(".editor-tools");
   const buttons = [...tools.querySelectorAll("button")];
   const toolbarFits = () => fits(get("lineup-editor")) && fits(tools) && buttons.every(fits);
@@ -1401,6 +1407,7 @@ async function checkSessionRoundTrip() {
   const home = "Café Comets";
   const away = "Harbour Hawks";
   await create("Comets");
+  get("player-name-0").value = "  chaser 1  ";
   get("player-name-6").value = "Zoë";
   const skill = find("#editor-players input[type=range]")[6];
   skill.value = "9";
@@ -1418,6 +1425,7 @@ async function checkSessionRoundTrip() {
   check(focused() === card("Comets"), "Down arrow moves from directory search to the first result");
   search("directory-search", "comets", "Enter");
   check(get("lineup-editor").open, "Enter opens a matching team in the directory");
+  check(get("player-name-0").value === "", "A role label with different casing leaves the name field blank");
   get("rename-team").click();
   typeTeamName(home);
   await resize(667, 320);
@@ -1488,8 +1496,15 @@ async function checkSessionRoundTrip() {
   get("skip").click();
   check(!get("replay").hidden && fits(app.contentDocument.documentElement), "Two original clubs complete a match at 320px");
   find('[aria-controls="lineups"]')[0].click();
+  const finished = report();
+  find(".roster.home .edit-lineup")[0].click();
+  get("save-lineup").click();
+  check(!get("lineup-editor").open && !get("replay").hidden && report() === finished && !get("simulate").disabled,
+        "Saving an unchanged shared club closes immediately and preserves the replay");
   const file = await captureExport("export-teams");
   const saved = JSON.parse(await file.text());
+  check(saved[0].players[0].name === "chaser 1",
+        "A rename and an unchanged save preserve the trimmed role label's original casing");
   check(saved.length === 2 && saved[0].name === home && saved[1].name === away &&
         saved[0].players[6].name === "Zoë" && saved[0].players[6].skill === 9 &&
         saved[0].badge.startsWith("data:image/png;") && saved[1].badge === "house:ravenclaw",
@@ -1570,6 +1585,11 @@ async function checkCupSetup() {
   await checkFit(320);
   await checkFit(768);
   await checkFit(1280);
+  const privateHouse = house("gryffindor");
+  edit("gryffindor");
+  get("save-lineup").click();
+  check(!get("lineup-editor").open && !get("cups-view").inert && house("gryffindor") === privateHouse,
+        "Applying an unchanged private lineup closes the editor without rebuilding the cup draft");
   edit("gryffindor");
   get("player-name-0").value = "Avery";
   get("change-badge").click();

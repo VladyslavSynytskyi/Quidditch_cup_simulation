@@ -355,73 +355,94 @@ function createLineupEditor(send) {
     submitLineup(get("save-team"), replacing);
   });
 
+  function reviewReplacement(id, warning) {
+    replacing = id;
+    get("replace-note").textContent = warning;
+    replace.showModal();
+  }
+
+  function validateNewTeam(name, replaceId) {
+    const existing = updateName();
+    if (!name || matched?.locked) {
+      if (!name) {
+        error.textContent = "Enter a team name.";
+        error.hidden = false;
+      }
+      newName.focus();
+      return false;
+    }
+    if (existing && replaceId !== matched.id) {
+      reviewReplacement(matched.id, note.textContent + " This will save the lineup and badge you just chose. You can’t undo this change.");
+      return false;
+    }
+    return true;
+  }
+
+  function submissionName(replaceId) {
+    const name = newName.hidden ? entry.name : newName.value.trim();
+    if (!entry.id) return validateNewTeam(name, replaceId) ? name : null;
+    if (!entry.players || newName.hidden) return name;
+    if (!updateRename()) {
+      newName.focus();
+      return null;
+    }
+    return matched && matched.kind !== "custom" ? matched.name : name;
+  }
+
+  function readPlayer(row, index) {
+    const player = team.players[index];
+    const label = row.querySelector("label").textContent;
+    // Preserve the casing in the original rosters on an unchanged save.
+    const fallback = player.name.toLowerCase() === label.toLowerCase() ? player.name : label;
+    return {
+      role: player.role,
+      name: row.querySelector("[type=text]").value.trim() || fallback,
+      skill: row.querySelector("[type=range]").valueAsNumber,
+    };
+  }
+
+  function matchesOriginal(name, players) {
+    return name === entry.name && badge === entry.badge &&
+      players.every((p, i) => p.name === team.players[i].name && p.skill === team.players[i].skill);
+  }
+
+  function cupReplacementWarning() {
+    const where = cup.entry.players ? "My Teams" : "Exhibition";
+    let warning = "Saving replaces the " + entry.name + " lineup and badge in " + where + ".";
+    if (isCupLinked(cup.entry)) warning += " This also updates the " + cupName(cup.entry) + ".";
+    if (isSelected(entry.id)) {
+      if (cup.entry.players) warning += " Exhibition will also update.";
+      if (!get("replay").hidden) warning += " This clears the report and replay.";
+    }
+    return warning + " Future changes will be shared with this cup.";
+  }
+
+  function submitCupLineup(players, share, replaceId) {
+    if (share) {
+      if (get("save-team").hidden || cup.entry.locked) return;
+      if (replaceId !== entry.id && (cup.entry.players || isSelected(entry.id))) {
+        return reviewReplacement(entry.id, cupReplacementWarning());
+      }
+    } else if (matchesOriginal(entry.name, players)) {
+      return dialog.close();
+    }
+    cup.apply({ id: entry.id, players, badge, save: share, replaceId });
+  }
+
   function submitLineup(submitter, replaceId) {
     if (busy) return;
-    const save = !side || !!entry.players || submitter === get("save-team");
-    let name = newName.hidden ? entry.name : newName.value.trim();
-    if (entry.players && !newName.hidden) {
-      if (!updateRename()) {
-        newName.focus();
-        return;
-      }
-      if (matched && matched.kind !== "custom") name = matched.name;
-    }
-    if (!entry.id) {
-      const existing = updateName();
-      if (!name || matched?.locked) {
-        if (!name) {
-          error.textContent = "Enter a team name.";
-          error.hidden = false;
-        }
-        newName.focus();
-        return;
-      }
-      if (existing && replaceId !== matched.id) {
-        replacing = matched.id;
-        get("replace-note").textContent = note.textContent + " This will save the lineup and badge you just chose. You can’t undo this change.";
-        replace.showModal();
-        return;
-      }
-    }
-    const players = Array.from(list.children, (row, index) => {
-      const player = team.players[index];
-      const label = row.querySelector("label").textContent;
-      // Preserve the casing in the original rosters on an unchanged save.
-      const fallback = player.name.toLowerCase() === label.toLowerCase() ? player.name : label;
-      return {
-        role: player.role,
-        name: row.querySelector("[type=text]").value.trim() || fallback,
-        skill: row.querySelector("[type=range]").valueAsNumber,
-      };
-    });
-    const unchanged = name === entry.name && badge === entry.badge &&
-      players.every((p, i) => p.name === team.players[i].name && p.skill === team.players[i].skill);
-    if (cup) {
-      const share = submitter === get("save-team");
-      if (share && (submitter.hidden || cup.entry.locked)) return;
-      if (!share && unchanged) return dialog.close();
-      if (share && (cup.entry.players || isSelected(entry.id)) && replaceId !== entry.id) {
-        replacing = entry.id;
-        const where = cup.entry.players ? "My Teams" : "Exhibition";
-        let warning = "Saving replaces the " + name + " lineup and badge in " + where + ".";
-        if (isCupLinked(cup.entry)) warning += " This also updates the " + cupName(cup.entry) + ".";
-        if (isSelected(entry.id)) {
-          if (cup.entry.players) warning += " Exhibition will also update.";
-          if (!get("replay").hidden) warning += " This clears the report and replay.";
-        }
-        get("replace-note").textContent = warning + " Future changes will be shared with this cup.";
-        replace.showModal();
-        return;
-      }
-      cup.apply({ id: entry.id, players, badge, save: share, replaceId });
-      return;
-    }
-    if ((!save || entry.players) && unchanged) {
-      dialog.close();
-      return;
-    }
+    const name = submissionName(replaceId);
+    if (name === null) return;
+    const players = Array.from(list.children, readPlayer);
+    const share = submitter === get("save-team");
+    if (cup) return submitCupLineup(players, share, replaceId);
+
+    const save = !side || !!entry.players || share;
+    const firstSave = save && !entry.players;
+    if (!firstSave && matchesOriginal(name, players)) return dialog.close();
     send({ type: "save-lineup", lineup: { id: entry.id, name, players, badge, save, replaceId } });
   }
+
   function showError() {
     error.textContent = "Could not update the lineup. Check the names and skills and try again.";
     error.hidden = false;

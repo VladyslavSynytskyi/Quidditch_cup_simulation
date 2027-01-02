@@ -820,6 +820,29 @@ Local complexity in `applyUpdate()` fell from 26 to 4 and its size from
 `v2.1.1` at 88 checkpoints, including overlapping cup and exhibition
 locks, restored teams and focus changes.
 
+### Lineup submission
+
+The [lineup editor](../web/js/lineup.js) validates the team name before
+reading the player rows. Blank player names fall back to their role labels.
+When a stored name already matches its label apart from casing, the editor
+keeps the original spelling so an unchanged save preserves the replay.
+
+An unchanged lineup can still need saving. A first save adds the team to
+My Teams. Sharing a private cup lineup can replace a saved or exhibition
+team and requires confirmation in either case. Applying that same lineup
+only to the cup closes the editor immediately if nothing changed.
+
+The [browser tests](../tests/browser.js) cover blank team names, role
+labels through rename and export, and unchanged saves in a finished
+exhibition and a private cup draft. A local comparison used a simulated
+editor to check requests, warnings, focus and dialog state against
+`v2.1.1`. All 3,600 submissions matched, including 360 confirmations.
+
+Local complexity in `submitLineup()` fell from 39 to 9 and its size from
+66 to 12 lines. The function and its seven helpers total 78 lines and
+peak at complexity 9. The surrounding `createLineupEditor()` still
+measures 27 ahead of the event handler review.
+
 ### Dependency checks
 
 At `v2.1.1`, Sigrid reported **Root files → CLI → engine → Root files**.
