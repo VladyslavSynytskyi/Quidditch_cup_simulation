@@ -100,7 +100,9 @@ and look for **All checks passed**.
 - [Playback tests](http://127.0.0.1:8000/tests/playback.html) check the clock,
   speeds, event order, filters and playback controls without downloading Pyodide.
 - [Browser integration tests](http://127.0.0.1:8000/tests/browser.html) simulate
-  startup failures and retry with the real worker. They check team management,
+  startup failures and retry with the real worker. They deliberately send
+  invalid requests to check recovery, so expected worker errors may appear
+  in the console. Read the result on the test page. The suite covers team management,
   playback, keyboard focus and layouts from 320 to 1280 pixels wide. The
   team file checks create clubs, rename and remove teams, play, export and
   reload the embedded simulator. They import the unchanged file and play

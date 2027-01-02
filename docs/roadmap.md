@@ -195,6 +195,31 @@ measure and how to verify each change.
      and 25 playback checks and loaded all 242 badges from the same ZIP.
 7. [ ] **JavaScript.** Simplify worker messages, lineup editing, file
    selection and World Cup rendering without changing the controls.
+   - [x] [Establish the JavaScript baseline and protect worker recovery](maintainability.md#phase-7-javascript-baseline).
+     Chrome passed 787 integration and 25 playback checks and loaded
+     all 242 badges on both `v2.1.1` and the branch. All 212 Python
+     tests passed. The new checks caught two deliberate faults in
+     temporary builds.
+   - [ ] Separate worker startup from command handling. Preserve reply
+     types, error phases, cup actions and the order of match locking.
+   - [ ] Separate startup, retry and error handling in the page. Ignore
+     late replies from previous workers and restore controls after failures.
+   - [ ] Separate catalogue and fixture updates from view refreshes.
+     Preserve shared rosters, locks, badges, focus and replay availability.
+   - [ ] Split lineup submission into validation, player collection and
+     save decisions for temporary, saved and cup teams.
+   - [ ] Simplify lineup editor event handlers. Preserve draft names,
+     badges, ratings and replacement confirmations.
+   - [ ] Separate team file selection and conflict rules from dialog
+     updates. Keep file order, import destinations and download fallback.
+   - [ ] Separate World Cup draft synchronisation from group rendering.
+     Preserve vacancies, linked teams, open rows and keyboard focus.
+   - [ ] Route World Cup replies by action and stage. Preserve restores,
+     watched results and the return to the original replay button.
+   - [ ] Simplify World Cup progress updates. Keep standings, the visible
+     group, bracket, skills and champion in sync.
+   - [ ] Compare all nine functions and their helpers with the baseline.
+     Run the Python suite and verify one ZIP in Chrome, Firefox and Edge.
 8. [ ] **Reassessment and release.** Compare Sigrid scans, review remaining
    risks, rerun cross-browser checks and follow the [release process](development.md#publish-a-github-release).
    - [ ] Compare the system-wide test code ratio with 70% at baseline

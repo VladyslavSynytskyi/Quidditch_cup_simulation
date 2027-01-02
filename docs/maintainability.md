@@ -713,6 +713,48 @@ Chrome, Firefox and Edge each passed 779 integration checks and 25 playback
 checks and loaded all 242 badges. The ZIP's SHA-256 digest stayed the same
 through all three runs.
 
+### Phase 7 JavaScript baseline
+
+The JavaScript in `web/js/` is unchanged between `v2.1.1` and `d946e9a`.
+The [nine high-complexity findings](#high-complexity-units) span five
+files. Compare changes with the local column during development and
+use the Phase 8 scan to confirm the Sigrid results.
+
+| File and function | Sigrid complexity | Local complexity | Lines | Behaviour to protect |
+| --- | ---: | ---: | ---: | --- |
+| `worker.js` · `onmessage` | 26 | 26 | 78 | Report startup in order and route errors back to the requesting view. |
+| `app.js` · `start.active.onmessage` | 50 | 49 | 111 | Ignore stale replies and update the catalogue before refreshing related views. |
+| `lineup.js` · `submitLineup` | 39 | 39 | 66 | Preserve unchanged reports and confirm replacements before sharing edits. |
+| `lineup.js` · `createLineupEditor` | 27 | 27 | 102 | Keep names, skills and badges in the draft until save. |
+| `team-files.js` · `createTeamFiles` | 33 | 32 | 89 | Allow cancellation and retry without losing the selection. |
+| `team-files.js` · `updateSelection` | 28 | 28 | 45 | Apply file order and block only selected locked teams. |
+| `world-cup.js` · `setTeams` | 27 | 26 | 52 | Keep edited slots and linked teams consistent across filtered groups. |
+| `world-cup.js` · `accept` | 46 | 45 | 90 | Restore the correct view and focus after a draw change, replay or import. |
+| `world-cup.js` · `renderProgress` | 26 | 26 | 48 | Show the right table and bracket as the cup advances. |
+
+The local check used Acorn 8.18.0 to read the JavaScript syntax tree.
+Start each function at 1. Add one for each `if`, loop, `catch`,
+non-default `case`, conditional expression and logical operator.
+Count inline callbacks with their caller. Measure nested named functions
+and functions assigned with `=` to properties such as `active.onmessage`
+separately. Count physical lines excluding those nested functions,
+blank lines and lines beginning with `//` after indentation. All nine
+line counts match the export. Four local complexity counts are one lower.
+The simulator and its tests require no JavaScript parser installation.
+
+The [browser tests](../tests/browser.js) now exercise eight more cases.
+They check startup order, a late failure after retry, three rejected
+requests, file order after reverse selection and invalid previews for
+both cups. The rejection tests change a request as it leaves the page
+so the real worker and Python validation handle the error. A subsequent
+valid action must still work in the same session.
+
+Chrome passed all 787 integration and 25 playback checks and loaded 242
+badges on separate builds of `v2.1.1` and `d946e9a`. In two temporary
+builds, the new checks caught a missing worker identity check and a
+World Cup edit failure sent to the dashboard instead of the open editor.
+All 212 Python tests passed on the branch.
+
 ### Dependency checks
 
 At `v2.1.1`, Sigrid reported **Root files → CLI → engine → Root files**.

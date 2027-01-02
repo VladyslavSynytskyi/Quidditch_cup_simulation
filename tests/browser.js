@@ -296,13 +296,16 @@ function checkPlayFeedback() {
 async function checkStartupRecovery() {
   const worker = app.contentWindow.Worker.prototype;
   const post = worker.postMessage;
+  let interrupted;
   let phase = "match";
   try {
     worker.postMessage = function (request, ...args) {
       if (request.type === "init") {
         this.onmessage({ data: { type: "connected" } });
         if (phase === "engine") this.onmessage({ data: { type: "python", pythonVersion: "test" } });
-      } else if (request.type !== "simulate") {
+      } else if (request.type === "simulate") {
+        interrupted = this.onmessage;
+      } else {
         return post.call(this, request, ...args);
       }
       this.onmessage({ data: { type: "error", phase } });
@@ -323,9 +326,33 @@ async function checkStartupRecovery() {
   }
   get("retry").click();
   await waitFor(() => !get("match").hidden, "a fresh session after retry");
+  interrupted({ data: { type: "error", phase: "match" } });
+  check(get("startup").hidden && !get("match").hidden && get("retry").hidden,
+        "A late failure from the interrupted worker cannot close the new session");
   check(["browser", "worker", "python", "engine"].every(id => get(id).dataset.state === "done") &&
         find(".player").length === 14 && !get("simulate").disabled && get("replay").hidden,
         "Retry starts a working session with two lineups and no stale recording");
+}
+
+// Send an invalid request through the real worker without changing the visible draft.
+async function rejectRequest(button, type, fields) {
+  const worker = app.contentWindow.Worker.prototype;
+  const post = worker.postMessage;
+  let sent = false;
+  try {
+    worker.postMessage = function (request, ...args) {
+      if (request.type === type) {
+        sent = true;
+        request = { ...request, ...fields };
+      }
+      return post.call(this, request, ...args);
+    };
+    button.click();
+  } finally {
+    worker.postMessage = post;
+  }
+  if (!sent) throw new Error("Missing worker request for " + type);
+  await waitFor(() => !get("cups-view").inert, "recovery after rejected " + type);
 }
 
 async function checkNavigation() {
@@ -418,6 +445,12 @@ async function checkPicker() {
   get("picker").querySelector("form button").click();
   check(!get("picker").open && report() === previous && !get("replay").hidden,
         "Cancelling selection keeps the report and replay");
+
+  get("change-home").click();
+  await rejectRequest(option("house:ravenclaw"), "select", { ids: [] });
+  check(!get("selection-error").hidden && !get("change-home").disabled &&
+        !get("replay").disabled && report() === previous,
+        "A rejected team selection leaves the finished report playable and the picker available");
 
   get("change-home").click();
   filter("house");
@@ -554,6 +587,10 @@ async function checkLineups() {
   edit("home");
   const customName = "Jo <West> O’Neill";
   change(get("player-name-0"), customName);
+  await rejectRequest(get("save-lineup"), "save-lineup", { lineup: {} });
+  check(editor.open && !get("editor-error").hidden && !get("save-lineup").disabled &&
+        names()[0] === customName && roster("home") === home,
+        "A rejected lineup save keeps the draft editable and the original roster intact");
   await generate("random-skills");
   check(names()[0] === customName, "Random skills preserve draft names");
   setDraftSkills(1, 1);
@@ -749,8 +786,13 @@ async function checkTeamFiles() {
   get("toggle-file-teams").click();
   check(find("#file-teams input:checked").length === 2 && get("file-side-label").hidden,
         "Select all restores the pair and hides the single-team side choice");
+  get("toggle-file-teams").click();
+  checks()[1].click();
+  checks()[0].click();
   await confirmImport();
   await get("home-badge").decode();
+  check(get("home").textContent === pair[0].name && get("away").textContent === pair[1].name,
+        "Selecting teams in reverse order still imports the matchup in file order");
   check(get("replay").hidden && get("home-badge").naturalWidth === 192 && get("home").textContent === pair[0].name,
         "Reimporting a pair restores the custom image and clears the old replay");
 
@@ -2486,6 +2528,11 @@ async function checkWorldCupSetup() {
   rows()[60].querySelector(".world-edit").click();
   check(get("save-team").hidden && get("rename-team").hidden, "A temporary country's lineup stays private");
   get("player-name-0").value = "Temporary captain";
+  await rejectRequest(get("save-lineup"), "world-cup", { cupId: -1 });
+  check(get("lineup-editor").open && !get("editor-error").hidden && get("world-error").hidden &&
+        get("player-name-0").value === "Temporary captain" && get("world-filter").value === "16" &&
+        !rows()[60].textContent.includes("Temporary captain"),
+        "A stale World Cup edit shows the error in the editor and preserves the filtered draw");
   await send("save-lineup");
   button("redraw-world");
   find('#world-confirm [value="cancel"]')[0].click();
@@ -3407,6 +3454,7 @@ async function checkWorldCupWorker(send) {
 async function checkTournamentWorker() {
   // Exercise the complete tournament independently of the setup screen.
   const worker = new Worker("../web/js/worker.js?v=13", { type: "module" });
+  const startup = [];
   function send(message) {
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => reject(new Error("Tournament worker timed out")), 95000);
@@ -3415,6 +3463,7 @@ async function checkTournamentWorker() {
         reject(new Error(event.message));
       };
       worker.onmessage = ({ data }) => {
+        if (message.type === "init") startup.push(data.type);
         if (data.type === "connected" || data.type === "python") return;
         clearTimeout(timer);
         if (data.type === "error") reject(new Error("Worker failed during " + data.phase));
@@ -3425,6 +3474,12 @@ async function checkTournamentWorker() {
   }
   try {
     await send({ type: "init" });
+    check(startup.join() === "connected,python,ready", "The worker reports startup stages in order");
+    for (const type of ["cup", "world-cup"]) {
+      const response = await send({ type, action: "preview", snapshot: {} });
+      check(response.type === type && response.action === "preview" && !!response.fileError,
+            "An invalid " + type + " preview returns a file error to the requesting cup");
+    }
     const selection = { type: "select", ids: ["house:gryffindor", "house:slytherin"] };
     const [home, away] = (await send(selection)).teams;
     const badge = document.createElement("canvas").toDataURL("image/png");
