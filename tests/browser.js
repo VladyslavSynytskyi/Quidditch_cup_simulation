@@ -296,29 +296,46 @@ function checkPlayFeedback() {
 async function checkStartupRecovery() {
   const worker = app.contentWindow.Worker.prototype;
   const post = worker.postMessage;
-  let interrupted;
-  let phase = "match";
+  let interrupted, retrying;
   try {
     worker.postMessage = function (request, ...args) {
       if (request.type === "init") {
-        this.onmessage({ data: { type: "connected" } });
-        if (phase === "engine") this.onmessage({ data: { type: "python", pythonVersion: "test" } });
+        retrying = this;
       } else if (request.type === "simulate") {
-        interrupted = this.onmessage;
+        interrupted = this;
+        this.onmessage({ data: { type: "error", phase: "match" } });
       } else {
         return post.call(this, request, ...args);
       }
-      this.onmessage({ data: { type: "error", phase } });
     };
     get("simulate").click();
     check(get("match").hidden && !get("retry").hidden && get("retry").textContent === "Start new session" &&
           get("message").textContent.includes("exported"), "An interrupted match warns that restarting resets the session");
-    phase = "python";
     get("retry").click();
+    retrying.onerror(new Event("error"));
+    check(get("worker").dataset.state === "failed" && get("python").dataset.state === "waiting" &&
+          get("message").textContent.includes("could not load") && app.contentDocument.activeElement === get("retry"),
+          "A worker load failure marks the first unfinished step and focuses Retry");
+    get("retry").click();
+    retrying.onmessage({ data: { type: "connected" } });
+    check(get("worker").dataset.state === "done" && get("python").dataset.state === "loading" &&
+          get("engine").dataset.state === "waiting" && get("retry").hidden,
+          "Retry clears the previous failure before downloading Python");
+    retrying.onmessage({ data: { type: "error", phase: "python" } });
     check(get("python").dataset.state === "failed" && get("message").textContent.includes("cdn.jsdelivr.net") &&
           get("retry").textContent === "Try again", "A failed Python download identifies the host and offers a retry");
-    phase = "engine";
     get("retry").click();
+    retrying.onmessage({ data: { type: "connected" } });
+    retrying.onmessage({ data: { type: "python", pythonVersion: "test" } });
+    check(get("python").textContent === "Python test" && get("python").dataset.state === "done" &&
+          get("engine").dataset.state === "loading", "Python reports its version before the engine is ready");
+    retrying.onerror(new Event("error"));
+    check(get("engine").dataset.state === "failed" && get("message").textContent.includes("stopped unexpectedly"),
+          "A worker crash during engine setup identifies the current step");
+    get("retry").click();
+    retrying.onmessage({ data: { type: "connected" } });
+    retrying.onmessage({ data: { type: "python", pythonVersion: "test" } });
+    retrying.onmessage({ data: { type: "error", phase: "engine" } });
     check(get("engine").dataset.state === "failed" && get("python").dataset.state === "done" &&
           get("message").textContent.includes("engine or team data"), "Missing engine files have a separate startup error");
   } finally {
@@ -326,7 +343,8 @@ async function checkStartupRecovery() {
   }
   get("retry").click();
   await waitFor(() => !get("match").hidden, "a fresh session after retry");
-  interrupted({ data: { type: "error", phase: "match" } });
+  interrupted.onerror(new Event("error"));
+  interrupted.onmessage({ data: { type: "error", phase: "match" } });
   check(get("startup").hidden && !get("match").hidden && get("retry").hidden,
         "A late failure from the interrupted worker cannot close the new session");
   check(["browser", "worker", "python", "engine"].every(id => get(id).dataset.state === "done") &&

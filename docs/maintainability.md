@@ -780,6 +780,27 @@ Local complexity in `onmessage` fell from 26 to 4 and its size from 78 to
 4 lines. The largest function is now `handleCommand()` at 28 lines and
 complexity 8. The whole worker went from 82 to 69 lines.
 
+### Page startup and recovery
+
+Each connection in [the page controller](../web/js/app.js) tracks its
+own startup step. A retry creates a new worker. Only that worker can
+advance the startup display or interrupt the new session. During play,
+a rejected edit, import, team selection or cup command clears the timer
+and restores the controls. Cup errors go to the open lineup editor first.
+Match and startup failures still stop the worker and offer a restart.
+
+The [browser tests](../tests/browser.js) check the loading indicators,
+Python version, retry focus and both late messages and late errors from
+a replaced worker. Chrome passed 798 integration checks and 25 playback
+checks and loaded 242 badges on both `v2.1.1` and the rebuilt branch.
+A local comparison with simulated workers, timers and views matched the
+release at 49 checkpoints, including timeouts at each startup step.
+
+Local complexity in `active.onmessage` fell from 49 to 5 and its size
+from 111 to 25 lines. The existing catalogue and fixture updates moved
+together into `applyUpdate()`. At 42 lines and complexity 26, that
+function remains the next target.
+
 ### Dependency checks
 
 At `v2.1.1`, Sigrid reported **Root files → CLI → engine → Root files**.

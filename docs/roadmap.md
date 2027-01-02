@@ -205,8 +205,10 @@ measure and how to verify each change.
      focused checks and 212 Python tests passed. Chrome passed 794
      integration and 25 playback checks and loaded all 242 badges on
      both the release and the rebuilt branch.
-   - [ ] Separate startup, retry and error handling in the page. Ignore
-     late replies from previous workers and restore controls after failures.
+   - [x] [Separate page startup, retry and error handling](maintainability.md#page-startup-and-recovery).
+     All 49 local checkpoints matched `v2.1.1`. All 37 focused checks and
+     212 Python tests passed. Chrome passed 798 integration and 25 playback
+     checks and loaded 242 badges on both the release and the rebuilt branch.
    - [ ] Separate catalogue and fixture updates from view refreshes.
      Preserve shared rosters, locks, badges, focus and replay availability.
    - [ ] Split lineup submission into validation, player collection and

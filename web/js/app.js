@@ -114,7 +114,10 @@ function start() {
     return;
   }
 
-  const active = worker;
+  connectWorker(worker);
+}
+
+function connectWorker(active) {
   let pending = workerCheck;
   timer = setTimeout(() => {
     fail(pending, pending === python
@@ -123,11 +126,10 @@ function start() {
   }, startupTimeout);
 
   active.onerror = () => {
-    if (worker === active) {
-      fail(pending, pending === workerCheck
-        ? "The background worker could not load. Check your connection and allow this site to run workers."
-        : "The background worker stopped unexpectedly. Try starting it again.");
-    }
+    if (worker !== active) return;
+    fail(pending, pending === workerCheck
+      ? "The background worker could not load. Check your connection and allow this site to run workers."
+      : "The background worker stopped unexpectedly. Try starting it again.");
   };
   active.onmessage = ({ data }) => {
     if (worker !== active) return;
@@ -147,100 +149,108 @@ function start() {
         statusHeading.textContent = "Loading match engine…";
         message.textContent = "Preparing the teams.";
         break;
-      case "new-roster":
-        clearTimeout(timer);
-        setBusy(false);
-        editor.startDraft(data.team);
-        break;
-      case "draft":
-        clearTimeout(timer);
-        setBusy(false);
-        editor.applySkills(data.skills);
-        break;
-      case "ready":
-      case "selected":
-      case "imported":
-      case "team-removed":
-      case "lineup-saved":
-      case "cup":
-      case "world-cup":
-        clearTimeout(timer);
-        engine.dataset.state = "done";
-        if (data.type === "ready") {
-          catalogue = data.catalogue;
-          playing = false;
-          cupView.reset();
-          worldView.reset();
-        }
-        const previous = data.entry && catalogue.find(e => e.id === data.entry.id);
-        const showSaved = data.type === "imported" || (data.entry?.players &&
-          (!previous?.players || previous.name !== data.entry.name));
-        if (data.type === "imported") teamFiles.accept(data.entries);
-        if (data.action === "restore" && data.entries) {
-          for (const entry of data.entries) {
-            const saved = catalogue.find(e => e.id === entry.id);
-            if (saved) Object.assign(saved, entry);
-            else catalogue.push(entry);
-          }
-        }
-        if (data.entry || data.releasedId) editor.accept(data.entry, data.releasedId);
-        if (data.teams) {
-          fixture = data.teams;
-          for (const entry of catalogue) {
-            if (!entry.players && !fixture.some(t => t.catalogueId === entry.id)) delete entry.badge;
-          }
-          teamFiles.setTeams(fixture, catalogue);
-          picker.setTeams(fixture, catalogue);
-          matchView.prepare(fixture, catalogue);
-        }
-        if (data.lockedIds) updateLocks(data.lockedIds, data.type);
-        setBusy(false);
-        editor.setTeams(fixture, catalogue);
-        if (data.type === "cup") cupView.accept(data, catalogue);
-        else cupView.setTeams(catalogue, data.releasedId);
-        if (data.type === "world-cup") worldView.accept(data, catalogue);
-        else worldView.setTeams(catalogue, data.releasedId);
-        document.getElementById("selection-error").hidden = true;
-        startup.hidden = true;
-        matchPage.hidden = false;
-        navigationView.setCatalogue(catalogue, showSaved, data.entry?.id || data.releasedId || data.entries?.[0]?.id);
-        if (data.teams && (data.type === "selected" || data.type === "imported") &&
-            !document.getElementById("exhibition-view").hidden) simulate.focus();
-        break;
-      case "result":
-        clearTimeout(timer);
-        matchView.play(data.result);
-        break;
       case "error":
-        if (data.phase === "cup" || data.phase === "world-cup") {
-          clearTimeout(timer);
-          setBusy(false);
-          if (document.getElementById("lineup-editor").open) editor.showError();
-          else if (data.phase === "world-cup") worldView.showError(data.action);
-          else cupView.showError(data.action);
-        } else if (data.phase === "import") {
-          clearTimeout(timer);
-          setBusy(false);
-          teamFiles.showError();
-        } else if (data.phase === "lineup") {
-          clearTimeout(timer);
-          setBusy(false);
-          editor.showError();
-        } else if (data.phase === "selection") {
-          clearTimeout(timer);
-          setBusy(false);
-          document.getElementById("selection-error").hidden = false;
-        } else if (data.phase === "match") {
-          fail(engine, "The match could not finish. Try restarting the engine.");
-        } else if (data.phase === "engine") {
-          fail(engine, "Could not load the match engine or team data. Check your connection and try again. If this continues, the site may be missing files.");
-        } else {
-          fail(pending, "Python could not load. Check your connection and access to cdn.jsdelivr.net.");
-        }
+        handleWorkerError(data, pending);
         break;
+      default:
+        handleWorkerReply(data);
     }
   };
   active.postMessage({ type: "init" });
+}
+
+function showCupError(view, action) {
+  if (document.getElementById("lineup-editor").open) editor.showError();
+  else view.showError(action);
+}
+
+const requestErrors = new Map([
+  ["cup", action => showCupError(cupView, action)],
+  ["world-cup", action => showCupError(worldView, action)],
+  ["import", () => teamFiles.showError()],
+  ["lineup", () => editor.showError()],
+  ["selection", () => { document.getElementById("selection-error").hidden = false; }],
+]);
+
+function finishRequest() {
+  clearTimeout(timer);
+  setBusy(false);
+}
+
+function handleWorkerError({ phase, action }, pending) {
+  const recover = requestErrors.get(phase);
+  if (recover) {
+    finishRequest();
+    recover(action);
+  } else if (phase === "match") {
+    fail(engine, "The match could not finish. Try restarting the engine.");
+  } else if (phase === "engine") {
+    fail(engine, "Could not load the match engine or team data. Check your connection and try again. If this continues, the site may be missing files.");
+  } else {
+    fail(pending, "Python could not load. Check your connection and access to cdn.jsdelivr.net.");
+  }
+}
+
+const updateTypes = new Set(["ready", "selected", "imported", "team-removed", "lineup-saved", "cup", "world-cup"]);
+
+function handleWorkerReply(data) {
+  if (updateTypes.has(data.type)) {
+    clearTimeout(timer);
+    engine.dataset.state = "done";
+    applyUpdate(data);
+  } else if (data.type === "new-roster") {
+    finishRequest();
+    editor.startDraft(data.team);
+  } else if (data.type === "draft") {
+    finishRequest();
+    editor.applySkills(data.skills);
+  } else if (data.type === "result") {
+    clearTimeout(timer);
+    matchView.play(data.result);
+  }
+}
+
+function applyUpdate(data) {
+  if (data.type === "ready") {
+    catalogue = data.catalogue;
+    playing = false;
+    cupView.reset();
+    worldView.reset();
+  }
+  const previous = data.entry && catalogue.find(e => e.id === data.entry.id);
+  const showSaved = data.type === "imported" || (data.entry?.players &&
+    (!previous?.players || previous.name !== data.entry.name));
+  if (data.type === "imported") teamFiles.accept(data.entries);
+  if (data.action === "restore" && data.entries) {
+    for (const entry of data.entries) {
+      const saved = catalogue.find(e => e.id === entry.id);
+      if (saved) Object.assign(saved, entry);
+      else catalogue.push(entry);
+    }
+  }
+  if (data.entry || data.releasedId) editor.accept(data.entry, data.releasedId);
+  if (data.teams) {
+    fixture = data.teams;
+    for (const entry of catalogue) {
+      if (!entry.players && !fixture.some(t => t.catalogueId === entry.id)) delete entry.badge;
+    }
+    teamFiles.setTeams(fixture, catalogue);
+    picker.setTeams(fixture, catalogue);
+    matchView.prepare(fixture, catalogue);
+  }
+  if (data.lockedIds) updateLocks(data.lockedIds, data.type);
+  setBusy(false);
+  editor.setTeams(fixture, catalogue);
+  if (data.type === "cup") cupView.accept(data, catalogue);
+  else cupView.setTeams(catalogue, data.releasedId);
+  if (data.type === "world-cup") worldView.accept(data, catalogue);
+  else worldView.setTeams(catalogue, data.releasedId);
+  document.getElementById("selection-error").hidden = true;
+  startup.hidden = true;
+  matchPage.hidden = false;
+  navigationView.setCatalogue(catalogue, showSaved, data.entry?.id || data.releasedId || data.entries?.[0]?.id);
+  if (data.teams && (data.type === "selected" || data.type === "imported") &&
+      !document.getElementById("exhibition-view").hidden) simulate.focus();
 }
 
 simulate.addEventListener("click", () => {
