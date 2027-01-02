@@ -493,6 +493,42 @@ previous ranks use that same calculation. The [away win test](../tests/test_tour
 checks both sides of each threshold, and the [cup reference](#cup-reference)
 checks the resulting tables after restore.
 
+### Phase 5 CLI review
+
+The [menu loop](../main.py) now handles exit, invalid choices and
+replacement of the active teams. The table covers `main.py` and every
+Python file under `cli/`, including the existing match and cup reports.
+
+| Local measure | `v2.1.1` | `43649cb` |
+| --- | ---: | ---: |
+| Lines in `main()` | 126 | 16 |
+| Complexity of `main()` | 42 | 5 |
+| Longest CLI function, in lines | 126 | 28 |
+| Highest CLI function complexity | 42 | 8 |
+| Lines in `main.py` | 171 | 55 |
+| Lines across the CLI | 311 | 358 |
+
+These are local Python 3.11 measurements. Use the [Phase 3 counting
+method](#phase-3-match-review) and add one decision per `except` clause.
+The two handlers in the original loop bring its count from 40 to 42,
+matching the Sigrid baseline. The next scan can confirm the new values.
+
+The longest function is the existing 28-line `run_tournament()`.
+The highest complexity belongs to [`_read_team()`](../cli/team_files.py),
+which checks imported players. Of the 47 additional lines, two predate
+Phase 5 and 21 came from the [failed-load fix](#cli-menu-reference)
+in `a31d887`. The remaining 24 cover the menu and command split.
+For example, changing a menu label or its action now touches one entry
+in `_MENU`. The [menu tests](../tests/test_cli_menu.py) check the displayed
+order and verify that edits and saves use the latest loaded collection.
+
+In 100 sessions with seeds 0–99, output, saved bytes and final random
+states matched `v2.1.1`. Another 11 sessions with seed 42 compared two
+exhibitions, one House Cup and all three World Cup sizes under `standard`,
+`canon` and `fifa`. The transcripts and final random states matched across
+643 fixtures. For failed loads, the script output and files matched
+`11a1101`, which already includes the recovery fix.
+
 ### Dependency checks
 
 At `v2.1.1`, Sigrid reported **Root files → CLI → engine → Root files**.
@@ -576,10 +612,10 @@ imports it. Sigrid omitted it from the interface findings.
 `models.py` and `standings.py` have a fan-in of 14. The former finding
 on `tournaments.py` at 20 is absent.
 
-**Next step.** Keep Phase 5 focused on `main()` (complexity 42).
-The other 13 high findings are in the browser, four in Python and
-nine in JavaScript. Review direct dependencies on engine internals
-when editing those callers. Preserve shared rules and existing imports.
+**Follow-up.** The [Phase 5 review](#phase-5-cli-review) covers `main()`.
+The other 13 high findings from this scan are in the browser, four in
+Python and nine in JavaScript. Review direct dependencies on engine
+internals when editing those callers. Preserve shared rules and existing imports.
 
 The system view reports 9.1K production lines and a **78% test code
 ratio**, up from 70% at baseline. This compares code volumes and says

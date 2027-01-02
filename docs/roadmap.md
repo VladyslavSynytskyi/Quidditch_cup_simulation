@@ -126,7 +126,7 @@ measure and how to verify each change.
      Sigrid reports no component cycle and no high-complexity engine
      units. The 14 remaining high findings are in `main()` and the browser.
      Proceed with Phase 5 and review engine dependencies as callers change.
-5. [ ] **CLI.** Separate menu dispatch from input handling and reporting.
+5. [x] **CLI.** Separate menu dispatch from input handling and reporting.
    - [x] [Protect menu sessions](maintainability.md#cli-menu-reference)
      before changing `main()`. Seven new tests passed against `v2.1.1`
      and caught seven deliberate changes in memory. All 24 focused
@@ -154,8 +154,11 @@ measure and how to verify each change.
      a restored roster matched the previous commit byte for byte. All 35
      focused CLI checks and 199 Python tests passed. The 100 save and
      reload sessions and 11 gameplay sessions still matched `v2.1.1`.
-   - [ ] Compare CLI sessions and complexity with the release, run the
-     full suite and verify one ZIP in Chrome, Firefox and Edge.
+   - [x] [Compare CLI sessions and complexity with the release](maintainability.md#phase-5-cli-review).
+     Local complexity fell from 42 to 5 in `main()` and peaked at 8 across
+     the CLI. All 199 Python tests passed. Chrome, Firefox and Edge each
+     passed 779 integration and 25 playback checks and loaded all 242
+     badges from the same ZIP.
 6. [ ] **Browser Python.** Separate cup setup, live play, replay and file
    validation while preserving shared lineup and lock rules.
 7. [ ] **JavaScript.** Simplify worker messages, lineup editing, file
