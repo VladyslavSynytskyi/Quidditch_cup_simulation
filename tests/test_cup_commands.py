@@ -61,6 +61,51 @@ class CupCommandTests(unittest.TestCase):
                 self.assertEqual(saved["results"], [watched["recording"]])
                 self.assertEqual(random.getstate(), state)
 
+    def test_cups_with_the_same_id_keep_independent_matches_and_replays(self):
+        fixture = MatchSetup()
+        house = HouseCupSession(fixture)
+        world = WorldCupSession(fixture)
+        key = send(house, "setup", mode="temporary")["cupId"]
+        send(house, "start", cupId=key)
+        before = send(world, "start", size=16, rules="canon")
+        self.assertEqual(before["cupId"], key)
+        game = dict(cupId=key, fixtureNumber=1)
+        first = send(house, "watch-next", **game)
+        second = send(world, "watch-next", **game)
+        state = random.getstate()
+
+        send(house, "finish-watched", **game)
+        self.assertEqual(send(house, "replay", **game), first)
+        self.assertEqual(send(world, "status"), before)
+        for session, label in ((house, "cup"), (world, "World Cup")):
+            self.assertEqual(send(session, "preview"),
+                             {"fileError": f"Return to the {label} before importing a tournament."})
+        send(world, "finish-watched", **game)
+        self.assertEqual(send(world, "replay", **game), second)
+        send(house, "end-replay", **game)
+        with self.assertRaisesRegex(ValueError, "Return to the World Cup before continuing"):
+            send(world, "export", cupId=key)
+        send(world, "end-replay", **game)
+        self.assertEqual(random.getstate(), state)
+
+    def test_live_cups_validate_unsupported_actions_in_their_original_order(self):
+        house, home = start_linked(HouseCupSession)
+        world, away = start_linked(WorldCupSession)
+        state = random.getstate()
+        for action, number in (("edit", None), ("simulate-groups", 1), ("simulate-round", 1)):
+            with self.assertRaisesRegex(ValueError, "Lineups are fixed after kickoff"):
+                send(house, action, cupId=home["cupId"], fixtureNumber=number)
+        for number, message in ((True, "Choose a valid fixture number"),
+                                (2, "Only the next scheduled fixture can be played"),
+                                (1, "Invalid action for this World Cup stage")):
+            with self.assertRaisesRegex(ValueError, message):
+                send(world, "edit", cupId=away["cupId"], fixtureNumber=number)
+        for session, start in ((house, home), (world, away)):
+            with self.assertRaisesRegex(ValueError, "Confirm before simulating"):
+                send(session, "finish-cup", cupId=start["cupId"], fixtureNumber=1, confirmed=1)
+            self.assertEqual(send(session, "status"), start)
+        self.assertEqual(random.getstate(), state)
+
     def test_recording_checks_scores_before_statistics_and_final_result(self):
         for kind in (HouseCupSession, WorldCupSession):
             with self.subTest(cup=kind.__name__):

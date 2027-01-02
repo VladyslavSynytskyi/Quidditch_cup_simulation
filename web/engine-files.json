@@ -18,6 +18,7 @@
   "world_population.csv",
   "web/python/bridge.py",
   "web/python/cup_lineups.py",
+  "web/python/cup_playback.py",
   "web/python/house_cup.py",
   "web/python/world_cup.py",
   "web/python/world_cup_file.py",

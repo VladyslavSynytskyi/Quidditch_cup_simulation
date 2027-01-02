@@ -3,27 +3,17 @@
 import json
 
 from web.python.cup_lineups import CupLineups, apply_links, link_options
+from web.python.cup_playback import FIXTURE_ACTIONS, CupPlayback
 from web.python.tournament_file import HOUSES, previous_ranks, progress, restore, snapshot
 
 
-def _fixture_number(request):
-    number = request.get("fixtureNumber")
-    if type(number) is not int or number < 1:
-        raise ValueError("Choose a valid fixture number.")
-    return number
-
-
-class HouseCupSession:
+class HouseCupSession(CupPlayback):
     """Keep tournament progress separate from the exhibition fixture."""
 
     def __init__(self, fixture):
+        super().__init__("cup")
         self.fixture = fixture
-        self.cup_id = 0
         self.lineups = CupLineups(fixture, HOUSES)
-        self.frozen = None
-        self.cup = None
-        self.pending = None
-        self.replaying = None
 
     def command_json(self, payload, *, report_file_errors=False):
         request = json.loads(payload)
@@ -55,14 +45,6 @@ class HouseCupSession:
             return self._draft_command(action, request)
         return self._live_command(action, request)
 
-    def _check_request(self, action, cup_id):
-        if type(cup_id) is not int or cup_id != self.cup_id:
-            raise ValueError("This request belongs to a different cup.")
-        if self.pending is not None and action not in ("finish-watched", "lineups"):
-            raise ValueError("Finish watching the current match first.")
-        if self.replaying is not None and action not in ("end-replay", "lineups"):
-            raise ValueError("Return to the cup before continuing.")
-
     def _discard(self, confirmed):
         if self.cup and self.cup.next_fixture and confirmed is not True:
             raise ValueError("Confirm before abandoning a live cup.")
@@ -84,51 +66,12 @@ class HouseCupSession:
             return {"cupId": self.cup_id, "mode": self.lineups.mode, "lineups": self.frozen}
         if action == "export":
             return {"snapshot": snapshot(self.cup, self.lineups.mode, self.frozen)}
-        if action in ("recording", "replay", "end-replay"):
-            return self._recording_command(action, _fixture_number(request))
-        if action in ("simulate-next", "watch-next", "finish-watched", "finish-cup"):
-            return self._play_fixture(action, _fixture_number(request), request.get("confirmed"))
-        raise ValueError("Lineups are fixed after kickoff.")
-
-    def _recording_command(self, action, number):
-        if action == "end-replay":
-            if self.replaying != number:
-                raise ValueError("This replay is not active.")
-            self.replaying = None
-            return {"cupId": self.cup_id}
-
-        results = self.cup.rounds[0].results
-        if number > len(results):
-            raise ValueError("This fixture has not been played.")
-        if action == "replay":
-            self.replaying = number
-        return {"cupId": self.cup_id, "fixtureNumber": number, "recording": results[number - 1].to_dict()}
-
-    def _play_fixture(self, action, number, confirmed):
-        if not self.cup.next_fixture or number != len(self.cup.rounds[0].results) + 1:
-            raise ValueError("Only the next scheduled fixture can be played.")
-        if action == "watch-next":
-            self.pending = self.cup.generate_next_result()
-            return {"cupId": self.cup_id, "fixtureNumber": number, "recording": self.pending.to_dict()}
-        if action == "finish-watched":
-            if self.pending is None:
-                raise ValueError("There is no match awaiting full time.")
-            # Only commit the original recording held by the worker.
-            self.cup.record_result(self.pending)
-            self.pending = None
-        elif action == "finish-cup":
-            if confirmed is not True:
-                raise ValueError("Confirm before simulating the remaining fixtures.")
-            self.cup.simulate_remaining()
-        else:
-            self.cup.simulate_next()
-        if not self.cup.next_fixture:
-            self.lineups.unlock()
-        return self._summary()
+        if action not in FIXTURE_ACTIONS:
+            raise ValueError("Lineups are fixed after kickoff.")
+        return self._fixture_command(action, request)
 
     def _load_file(self, request):
-        if self.pending is not None or self.replaying is not None:
-            raise ValueError("Return to the cup before importing a tournament.")
+        self._check_import()
         data = request.get("snapshot")
         candidate = restore(data, self.fixture.checked_badge)
         lineups = data["lineups"]

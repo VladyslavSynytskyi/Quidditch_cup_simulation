@@ -8,15 +8,12 @@ from engine.draws import get_team_allocation
 from engine.standings import ranked_names
 from engine.tournaments import Tournament
 from web.python.bridge import checked_team_name
+from web.python.cup_playback import played
 from web.python.tournament_file import checked_teams, restore_progress
 
 
 HEADER = {"type": "quidditch-tournament", "version": 1, "format": "world-cup"}
 CUSTOM_HEADER = {**HEADER, "version": 2, "draw": "custom"}
-
-
-def played(cup):
-    return sum(len(round_.results) for round_ in cup.rounds)
 
 
 def progress(cup):

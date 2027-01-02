@@ -659,6 +659,26 @@ group simulation and confirmed discard. All 1,030 responses or errors,
 including 360 rejected requests, matched `v2.1.1`. Team links, locks
 and random state also matched after each request.
 
+### Shared cup playback
+
+Both browser sessions inherit [CupPlayback](../web/python/cup_playback.py).
+Each session holds its own pending result and replay number. Watching a
+match generates the result once. Only `finish-watched` commits it, and
+the last fixture releases that cup's lineup locks. Replays read completed
+results in fixture order across rounds.
+
+The House Cup rejects unsupported actions before checking the fixture
+number. The World Cup checks the number and schedule first, and handles
+round and group simulation in its own session. The [command tests](../tests/test_cup_commands.py)
+cover that ordering and interleave two cups with the same ID and team
+library. Ending one replay leaves the other cup's export blocked.
+
+The two sessions and World Cup file handler went from 495 lines to 469
+including the new module. The highest local complexity in the shared
+module is 7. Repeating both command comparisons against `v2.1.1` gave
+identical responses, errors, team links, locks and random state for all
+7,430 requests, including 3,432 rejections.
+
 ### Dependency checks
 
 At `v2.1.1`, Sigrid reported **Root files → CLI → engine → Root files**.

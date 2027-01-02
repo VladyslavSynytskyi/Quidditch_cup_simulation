@@ -184,8 +184,10 @@ measure and how to verify each change.
      All 88 focused checks and 210 Python tests passed. Chrome passed
      779 integration and 25 playback checks and loaded all 242 badges
      from the rebuilt ZIP.
-   - [ ] Review the two command paths together. Share matching playback
-     rules while keeping cup-specific actions and messages explicit.
+   - [x] [Share playback rules while preserving each cup's commands and messages](maintainability.md#shared-cup-playback).
+     All 7,430 requests matched `v2.1.1` across both cups. All 90 focused
+     checks and 212 Python tests passed. Chrome passed 779 integration
+     and 25 playback checks and loaded all 242 badges from the rebuilt ZIP.
    - [ ] Compare complexity and behaviour with the baseline. Run the full
      suite and verify one ZIP in Chrome, Firefox and Edge.
 7. [ ] **JavaScript.** Simplify worker messages, lineup editing, file
