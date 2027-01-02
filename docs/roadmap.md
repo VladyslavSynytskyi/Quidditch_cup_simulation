@@ -174,8 +174,11 @@ measure and how to verify each change.
      All 84 focused checks and 206 Python tests passed. Chrome passed
      779 integration and 25 playback checks and loaded all 242 badges
      from the rebuilt ZIP.
-   - [ ] Isolate House Cup setup, draft and live commands. Preserve stale
-     request checks, confirmations and the transition to full time.
+   - [x] [Separate House Cup draft, live and replay commands](maintainability.md#house-cup-commands).
+     All 6,400 requests matched `v2.1.1`, including 3,072 rejections.
+     All 86 focused checks and 208 Python tests passed. Chrome passed
+     779 integration and 25 playback checks and loaded all 242 badges
+     from the rebuilt ZIP.
    - [ ] Isolate World Cup setup, draw changes and live commands. Keep
      custom groups, direct starts and cross-round replay in fixture order.
    - [ ] Review the two command paths together. Share matching playback

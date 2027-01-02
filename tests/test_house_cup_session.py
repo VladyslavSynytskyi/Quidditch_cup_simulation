@@ -223,6 +223,46 @@ class HouseCupSessionTests(unittest.TestCase):
                 self.command("edit", **payload)
             self.assertEqual(self.command("status"), draft)
 
+    def test_discard_checks_follow_the_current_cup_and_stage(self):
+        self.save_houses(1)
+        draft = self.command("setup", mode="mine", linkedIds=IDS[:1])
+        old = draft["cupId"]
+        self.assertEqual(self.command("discard", cupId=old), {"cupId": old, "lockedIds": []})
+        self.assertFalse(self.fixture.cup_links)
+
+        key = self.command("setup", mode="mine", linkedIds=IDS[:1])["cupId"]
+        with self.assertRaisesRegex(ValueError, "Start the cup before playing"):
+            self.command("simulate-next", cupId=key)
+        live = self.command("start", cupId=key)
+        state = random.getstate()
+        with self.assertRaisesRegex(ValueError, "Lineups are fixed after kickoff"):
+            self.command("edit", cupId=key)
+        with self.assertRaisesRegex(ValueError, "Confirm before abandoning"):
+            self.command("discard", cupId=key, confirmed=1)
+        with self.assertRaisesRegex(ValueError, "different cup"):
+            self.command("discard", cupId=old, confirmed=True)
+        self.assertEqual(self.command("status"), live)
+        self.assertEqual(self.fixture.cup_locks, {IDS[0]})
+        self.assertEqual(random.getstate(), state)
+
+    def test_completed_cup_requires_ending_replay_before_discard(self):
+        key = self.start_temporary()["cupId"]
+        final = dict(cupId=key, fixtureNumber=6)
+        finished = self.command("finish-cup", cupId=key, fixtureNumber=1, confirmed=True)
+        state = random.getstate()
+        report = self.command("recording", **final)
+        self.assertEqual(self.command("replay", **final), report)
+        with self.assertRaisesRegex(ValueError, "different cup"):
+            self.command("end-replay", cupId=key + 1, fixtureNumber=6)
+        with self.assertRaisesRegex(ValueError, "Return to the cup"):
+            self.command("discard", cupId=key, confirmed=True)
+        self.assertEqual(self.command("status"), finished)
+        self.assertEqual(self.command("end-replay", **final), {"cupId": key})
+        self.assertEqual(self.command("discard", cupId=key), {"cupId": key, "lockedIds": []})
+        with self.assertRaisesRegex(ValueError, "Set up a House Cup first"):
+            self.command("status")
+        self.assertEqual(random.getstate(), state)
+
     def test_schedule_and_recordings_through_full_time(self):
         cup = self.start_temporary()
         pairs = [frozenset((f["team1"], f["team2"])) for f in cup["schedule"]]

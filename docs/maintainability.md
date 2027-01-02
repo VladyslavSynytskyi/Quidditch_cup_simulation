@@ -610,6 +610,29 @@ match, 17 malformed variants changed fixture names, conditions, event
 fields, the ending, statistics or result fields. All 7,667 errors matched
 the release messages. Neither run consumed a random draw.
 
+### House Cup commands
+
+The [House Cup session](../web/python/house_cup.py) handles setup,
+file imports and status before checking the active cup ID. For commands
+that require an ID, a stale request fails before playback or confirmation
+checks. Discarding a draft or completed cup needs no confirmation.
+Abandoning a live cup requires explicit confirmation. During playback
+the user must finish watching or end the replay before discarding.
+
+Draft commands can change a lineup or start the cup. After kickoff,
+recording and replay commands read completed fixtures. Watching the next
+fixture leaves the table unchanged until `finish-watched` commits the
+worker's pending result. The [session tests](../tests/test_house_cup_session.py)
+cover stale requests, locks at full time and ending a replay of the final.
+
+Local complexity fell from 37 to 8 in `_command()`, which went from 72
+to 16 lines. The highest count in the module is now 9 in `_play_fixture()`.
+The module grew from 127 to 139 lines. A local comparison used seeds
+0–63 to exercise all 64 ways to watch or simulate six games. Each run
+restored a linked cup after fixture three, then finished a separate
+temporary cup in one command. Responses, errors, lineup links, locks
+and random state matched `v2.1.1` after every request.
+
 ### Dependency checks
 
 At `v2.1.1`, Sigrid reported **Root files → CLI → engine → Root files**.
