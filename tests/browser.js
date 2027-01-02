@@ -3455,7 +3455,7 @@ async function checkTournamentWorker() {
   // Exercise the complete tournament independently of the setup screen.
   const worker = new Worker("../web/js/worker.js?v=13", { type: "module" });
   const startup = [];
-  function send(message) {
+  function exchange(message) {
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => reject(new Error("Tournament worker timed out")), 95000);
       worker.onerror = event => {
@@ -3466,16 +3466,31 @@ async function checkTournamentWorker() {
         if (message.type === "init") startup.push(data.type);
         if (data.type === "connected" || data.type === "python") return;
         clearTimeout(timer);
-        if (data.type === "error") reject(new Error("Worker failed during " + data.phase));
-        else resolve(data);
+        resolve(data);
       };
       worker.postMessage(message);
     });
   }
+  async function send(message) {
+    const data = await exchange(message);
+    if (data.type === "error") throw new Error("Worker failed during " + data.phase);
+    return data;
+  }
+  async function expectFailure(message, phase) {
+    const data = await exchange(message);
+    check(data.type === "error" && data.phase === phase && data.action === message.action,
+          "Rejected " + message.type + " returns the correct error phase and action");
+  }
   try {
-    await send({ type: "init" });
-    check(startup.join() === "connected,python,ready", "The worker reports startup stages in order");
+    worker.postMessage({ type: "new-roster" });
+    const ready = send({ type: "init" });
+    worker.postMessage({ type: "init" });
+    await ready;
+    check(startup.join() === "connected,python,ready", "The worker starts once and reports each stage in order");
+    await expectFailure({ type: "draft", id: "missing" }, "lineup");
+    await expectFailure({ type: "import-teams", teams: [] }, "import");
     for (const type of ["cup", "world-cup"]) {
+      await expectFailure({ type, action: "watch-next", cupId: 1, fixtureNumber: 1 }, type);
       const response = await send({ type, action: "preview", snapshot: {} });
       check(response.type === type && response.action === "preview" && !!response.fileError,
             "An invalid " + type + " preview returns a file error to the requesting cup");
@@ -3519,11 +3534,17 @@ async function checkTournamentWorker() {
     const after = await send(selection);
     check(JSON.stringify(exhibition.teams) === JSON.stringify(after.teams),
           "Cup games leave the same houses in Exhibition untouched");
-    await send({ type: "simulate" });
+    const match = await send({ type: "simulate" });
+    check(match.type === "result" && match.result.team1 === home.name && match.result.team2 === away.name,
+          "The exhibition result belongs to the selected teams");
+    await expectFailure(selection, "selection");
     const status = await send({ type: "cup", action: "status" });
     check(status.champion === cup.champion && JSON.stringify(status.schedule) === JSON.stringify(cup.schedule),
           "Playing an exhibition preserves the finished cup");
     worker.postMessage({ type: "lock", value: false });
+    const unlocked = await send(selection);
+    check(unlocked.type === "selected" && JSON.stringify(unlocked.teams) === JSON.stringify(exhibition.teams),
+          "Unlocking after playback allows selection again with the same rosters");
     await send({ type: "save-lineup", lineup: { ...lineup, badge } });
     const frozen = await send({ ...request, action: "lineups" });
     check(!cup.lockedIds.length && frozen.lineups[0].badge === lineup.badge,

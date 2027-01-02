@@ -200,8 +200,11 @@ measure and how to verify each change.
      all 242 badges on both `v2.1.1` and the branch. All 212 Python
      tests passed. The new checks caught two deliberate faults in
      temporary builds.
-   - [ ] Separate worker startup from command handling. Preserve reply
-     types, error phases, cup actions and the order of match locking.
+   - [x] [Separate worker startup from command handling](maintainability.md#worker-startup-and-commands).
+     All ten commands matched `v2.1.1` in a local comparison. All 37
+     focused checks and 212 Python tests passed. Chrome passed 794
+     integration and 25 playback checks and loaded all 242 badges on
+     both the release and the rebuilt branch.
    - [ ] Separate startup, retry and error handling in the page. Ignore
      late replies from previous workers and restore controls after failures.
    - [ ] Separate catalogue and fixture updates from view refreshes.

@@ -755,6 +755,31 @@ builds, the new checks caught a missing worker identity check and a
 World Cup edit failure sent to the dashboard instead of the open editor.
 All 212 Python tests passed on the branch.
 
+### Worker startup and commands
+
+The [worker](../web/js/worker.js) ignores commands until the engine is
+ready. Only one startup can run at a time. If loading fails, the worker
+reports whether Python or the engine failed and allows another attempt.
+Once ready, it ignores further startup requests.
+
+The four lineup commands share an error phase. Both tournament commands
+return the requesting cup and action, including on failure. A rejected
+file preview returns a `fileError` to the importer. Exhibition simulation
+locks the fixture before generating a result. Playback releases that
+lock with a separate command that sends no reply.
+
+The [browser tests](../tests/browser.js) send duplicate startup requests,
+check rejected commands and verify that the same team selection fails
+during playback and succeeds after unlocking. Chrome passed 794 integration
+checks and 25 playback checks and loaded 242 badges on both `v2.1.1` and
+the rebuilt branch. A separate local comparison used a simulated engine
+to force failures during startup and each of the ten commands. Calls,
+replies, error messages and retries matched the release.
+
+Local complexity in `onmessage` fell from 26 to 4 and its size from 78 to
+4 lines. The largest function is now `handleCommand()` at 28 lines and
+complexity 8. The whole worker went from 82 to 69 lines.
+
 ### Dependency checks
 
 At `v2.1.1`, Sigrid reported **Root files → CLI → engine → Root files**.
