@@ -679,6 +679,40 @@ module is 7. Repeating both command comparisons against `v2.1.1` gave
 identical responses, errors, team links, locks and random state for all
 7,430 requests, including 3,432 rejections.
 
+### Phase 6 browser Python review
+
+The [local counting method](#phase-5-cli-review) gives the same values
+for the four target functions at `v2.1.1` and at the start of Phase 6
+(`3b6fb83`). Both “after” columns measure `d47428d`.
+
+| Function | Complexity before | Complexity after | Lines before | Lines after |
+| --- | ---: | ---: | ---: | ---: |
+| [Save a lineup](#browser-lineup-saves) | 26 | 7 | 36 | 15 |
+| [Validate a recording](#tournament-recording-validation) | 45 | 5 | 60 | 23 |
+| [House Cup commands](#house-cup-commands) | 37 | 8 | 72 | 16 |
+| [World Cup commands](#world-cup-commands) | 51 | 9 | 98 | 13 |
+
+Across `web/python/`, peak complexity fell from 51 to 23 and the longest
+function shrank from 98 to 36 lines. The remaining peaks are the existing
+`_check_timing()` in `tournament_file.py` and `CupLineups.change()`,
+respectively. All 38 new or changed functions measure at most 9 in
+complexity and 23 lines. The next Sigrid scan can confirm the findings.
+
+The trade-off is 42 extra lines and more functions to navigate. The
+phase took browser Python from 1,082 to 1,124 lines and from 74 to 103
+function definitions. Direct engine imports stayed the same. A change to
+when a watched match updates the table now belongs in [one playback
+module](../web/python/cup_playback.py). The [command tests](../tests/test_cup_commands.py)
+check that finishing one cup's match leaves the other cup's table alone.
+
+All 13 tests added during Phase 6 passed against `v2.1.1`. Repeating
+the comparisons at `d47428d` matched the release on 900 lineup requests,
+7,430 cup commands, 451 recordings and 7,667 invalid recording variants.
+The 90 focused tests and all 212 Python tests passed on Python 3.11.9.
+Chrome, Firefox and Edge each passed 779 integration checks and 25 playback
+checks and loaded all 242 badges. The ZIP's SHA-256 digest stayed the same
+through all three runs.
+
 ### Dependency checks
 
 At `v2.1.1`, Sigrid reported **Root files → CLI → engine → Root files**.
@@ -762,10 +796,10 @@ imports it. Sigrid omitted it from the interface findings.
 `models.py` and `standings.py` have a fan-in of 14. The former finding
 on `tournaments.py` at 20 is absent.
 
-**Follow-up.** The [Phase 5 review](#phase-5-cli-review) covers `main()`.
-The other 13 high findings from this scan are in the browser, four in
-Python and nine in JavaScript. Review direct dependencies on engine
-internals when editing those callers. Preserve shared rules and existing imports.
+**Follow-up.** The [Phase 5 review](#phase-5-cli-review) covers `main()`
+and the [Phase 6 review](#phase-6-browser-python-review) covers the four
+browser Python findings. Phase 7 targets the nine [JavaScript functions](#high-complexity-units)
+from this scan. Phase 8 will compare the results with Sigrid.
 
 The system view reports 9.1K production lines and a **78% test code
 ratio**, up from 70% at baseline. This compares code volumes and says

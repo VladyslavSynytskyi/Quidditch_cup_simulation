@@ -159,7 +159,7 @@ measure and how to verify each change.
      the CLI. All 199 Python tests passed. Chrome, Firefox and Edge each
      passed 779 integration and 25 playback checks and loaded all 242
      badges from the same ZIP.
-6. [ ] **Browser Python.** Separate cup setup, live play, replay and file
+6. [x] **Browser Python.** Separate cup setup, live play, replay and file
    validation while preserving shared lineup and lock rules.
    - [x] [Protect the browser command interface](maintainability.md#phase-6-browser-python-baseline).
      Three new tests passed on both `v2.1.1` and the branch. They caught
@@ -188,8 +188,11 @@ measure and how to verify each change.
      All 7,430 requests matched `v2.1.1` across both cups. All 90 focused
      checks and 212 Python tests passed. Chrome passed 779 integration
      and 25 playback checks and loaded all 242 badges from the rebuilt ZIP.
-   - [ ] Compare complexity and behaviour with the baseline. Run the full
-     suite and verify one ZIP in Chrome, Firefox and Edge.
+   - [x] [Compare browser Python complexity and behaviour with the release](maintainability.md#phase-6-browser-python-review).
+     Local complexity peaked at 9 across the new and changed functions.
+     All 13 new tests passed on `v2.1.1` and all 212 Python tests passed
+     on the branch. Chrome, Firefox and Edge each passed 779 integration
+     and 25 playback checks and loaded all 242 badges from the same ZIP.
 7. [ ] **JavaScript.** Simplify worker messages, lineup editing, file
    selection and World Cup rendering without changing the controls.
 8. [ ] **Reassessment and release.** Compare Sigrid scans, review remaining
