@@ -877,12 +877,18 @@ async function checkOwnership(preview, confirmImport) {
     return choice.dataset.id;
   }
   const id = await pickCountry();
+  const flag = get("away-badge").src;
   editAway();
   get("player-name-0").value = "One match only";
+  get("change-badge").click();
+  find('#badge-options [data-id="house:ravenclaw"]')[0].click();
   get("save-lineup").click();
   await waitSave();
+  check(hasBadge(get("away-badge"), "/houses/ravenclaw.svg"),
+        "A temporary team can use a different badge for the current matchup");
   await pickCountry();
   await pickCountry(id);
+  check(get("away-badge").src === flag, "Reselecting a temporary country restores its own flag");
   check(!find(".roster.away")[0].textContent.includes("One match only"),
         "Switching away discards a temporary lineup");
   editAway();
@@ -898,12 +904,18 @@ async function checkOwnership(preview, confirmImport) {
   get("picker").close();
   await navigate("teams");
   select("directory-kind", "mine");
+  const search = get("directory-search");
+  const countryName = get("away").textContent;
+  change(search, countryName);
   directory(id).click();
   check(get("player-name-0").value === "Shared player" && get("editor-note").textContent.includes("Exhibition"),
         "The Teams editor opens the exhibition roster and warns about shared edits");
   get("player-name-0").value = "Changed in Teams";
   get("save-lineup").click();
   await waitSave();
+  check(search.value === countryName && app.contentDocument.activeElement === directory(id),
+        "Editing a saved lineup preserves the search and focuses the updated team");
+  change(search, "");
   await navigate("exhibition");
   check(find(".roster.away")[0].textContent.includes("Changed in Teams"), "Teams edits update the current exhibition");
   editAway();
@@ -969,6 +981,8 @@ async function checkOwnership(preview, confirmImport) {
         "Matching names prompt before replacing an existing shared roster");
   select("file-conflict", "replace");
   await confirmImport();
+  check(app.contentDocument.activeElement === directory(id),
+        "Replacing an exhibition participant from Teams focuses its updated card");
   check(find(".roster.away")[0].textContent.includes("Player 0") && get("replay").hidden,
         "Confirmed collection replacement updates the same side and clears the obsolete replay");
   check(!get("directory").textContent.includes("Excluded Flyers") &&
@@ -1415,6 +1429,8 @@ async function checkSessionRoundTrip() {
         "Landscape keyboard navigation brings the entire save button into view");
   get("save-lineup").click();
   await editorClosed();
+  check(!get("directory-search").value && focused() === card(home),
+        "Renaming a club clears the previous search and focuses the renamed card");
   await resize(320, 540);
   await create(away);
   get("change-badge").focus();
@@ -1450,6 +1466,7 @@ async function checkSessionRoundTrip() {
   check(focused() === get("cancel-remove"), "Removal confirmation initially focuses Go back");
   get("confirm-remove").click();
   await editorClosed();
+  check(focused() === get("new-team"), "Removing a custom club returns focus to Create team");
   setCupPrompts(true);
   check(fits(app.contentDocument.documentElement) && card(home) && card(away) && find("#directory li").length === 2,
         "The phone directory shows only the two remaining clubs");

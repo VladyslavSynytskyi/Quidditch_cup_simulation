@@ -66,7 +66,7 @@ For connection errors, see [Startup help](manual.md#startup-help).
 - `main.py` – Command-line interface that ties everything together.
 - `web/` – Browser interface, playback controls, worker and Python bridge.
 - `web/python/cup_playback.py` – Shared rules for watching, recording and replaying tournament fixtures.
-- `web/js/identity.js` – Maps catalogue IDs to bundled badges.
+- `web/js/identity.js` – Updates shared catalogue entries and maps team IDs to badges.
 - `tools/build_web.py` – Builds the static site archive.
 - `tools/check_web.py` – Runs the browser checks against the built archive.
 - `tests/` – Python suite and browser test pages.

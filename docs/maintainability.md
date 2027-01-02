@@ -798,8 +798,27 @@ release at 49 checkpoints, including timeouts at each startup step.
 
 Local complexity in `active.onmessage` fell from 49 to 5 and its size
 from 111 to 25 lines. The existing catalogue and fixture updates moved
-together into `applyUpdate()`. At 42 lines and complexity 26, that
-function remains the next target.
+together into `applyUpdate()` for the [next step](#catalogue-and-fixture-updates).
+
+### Catalogue and fixture updates
+
+The [page controller](../web/js/app.js) checks for a new or renamed team
+before updating the catalogue. A rename clears the directory search so
+the new card can receive focus. Editing players on an existing team keeps
+the current search. The editor, team imports and cup restores all use
+[`mergeCatalogueEntry()`](../web/js/identity.js) to update an existing
+team in place, preserving references held by linked drafts.
+
+Only a reply with exhibition teams prepares a new fixture. This keeps
+the replay available when an unrelated team changes. A temporary badge
+expires when its team leaves the matchup. The controller applies any cup
+locks before enabling the controls and refreshing both cup views.
+
+Local complexity in `applyUpdate()` fell from 26 to 4 and its size from
+42 to 13 lines. The highest local complexity in `app.js` is now 9 in
+`refreshViews()`. A comparison with simulated workers and views matched
+`v2.1.1` at 88 checkpoints, including overlapping cup and exhibition
+locks, restored teams and focus changes.
 
 ### Dependency checks
 

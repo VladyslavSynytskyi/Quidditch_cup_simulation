@@ -217,40 +217,54 @@ function applyUpdate(data) {
     cupView.reset();
     worldView.reset();
   }
-  const previous = data.entry && catalogue.find(e => e.id === data.entry.id);
-  const showSaved = data.type === "imported" || (data.entry?.players &&
-    (!previous?.players || previous.name !== data.entry.name));
+
+  // Compare names before the editor updates the shared entry in place.
+  const showSaved = shouldShowSaved(data);
+  updateCatalogue(data);
+  if (data.teams) prepareFixture(data.teams);
+  if (data.lockedIds) updateLocks(data.lockedIds, data.type);
+  refreshViews(data, showSaved);
+}
+
+function shouldShowSaved({ type, entry }) {
+  const previous = entry && catalogue.find(team => team.id === entry.id);
+  return type === "imported" || (entry?.players && (!previous?.players || previous.name !== entry.name));
+}
+
+function updateCatalogue(data) {
   if (data.type === "imported") teamFiles.accept(data.entries);
   if (data.action === "restore" && data.entries) {
-    for (const entry of data.entries) {
-      const saved = catalogue.find(e => e.id === entry.id);
-      if (saved) Object.assign(saved, entry);
-      else catalogue.push(entry);
-    }
+    for (const entry of data.entries) mergeCatalogueEntry(catalogue, entry);
   }
   if (data.entry || data.releasedId) editor.accept(data.entry, data.releasedId);
-  if (data.teams) {
-    fixture = data.teams;
-    for (const entry of catalogue) {
-      if (!entry.players && !fixture.some(t => t.catalogueId === entry.id)) delete entry.badge;
-    }
-    teamFiles.setTeams(fixture, catalogue);
-    picker.setTeams(fixture, catalogue);
-    matchView.prepare(fixture, catalogue);
+}
+
+function prepareFixture(teams) {
+  fixture = teams;
+  // A temporary badge expires when its team leaves the exhibition.
+  for (const entry of catalogue) {
+    if (!entry.players && !fixture.some(team => team.catalogueId === entry.id)) delete entry.badge;
   }
-  if (data.lockedIds) updateLocks(data.lockedIds, data.type);
+  teamFiles.setTeams(fixture, catalogue);
+  picker.setTeams(fixture, catalogue);
+  matchView.prepare(fixture, catalogue);
+}
+
+function refreshViews(data, showSaved) {
   setBusy(false);
   editor.setTeams(fixture, catalogue);
   if (data.type === "cup") cupView.accept(data, catalogue);
   else cupView.setTeams(catalogue, data.releasedId);
   if (data.type === "world-cup") worldView.accept(data, catalogue);
   else worldView.setTeams(catalogue, data.releasedId);
+
   document.getElementById("selection-error").hidden = true;
   startup.hidden = true;
   matchPage.hidden = false;
-  navigationView.setCatalogue(catalogue, showSaved, data.entry?.id || data.releasedId || data.entries?.[0]?.id);
-  if (data.teams && (data.type === "selected" || data.type === "imported") &&
-      !document.getElementById("exhibition-view").hidden) simulate.focus();
+  const focusId = data.entry?.id || data.releasedId || data.entries?.[0]?.id;
+  navigationView.setCatalogue(catalogue, showSaved, focusId);
+  const newMatchup = data.teams && (data.type === "selected" || data.type === "imported");
+  if (newMatchup && !document.getElementById("exhibition-view").hidden) simulate.focus();
 }
 
 simulate.addEventListener("click", () => {

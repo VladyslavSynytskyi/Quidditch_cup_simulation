@@ -209,8 +209,10 @@ measure and how to verify each change.
      All 49 local checkpoints matched `v2.1.1`. All 37 focused checks and
      212 Python tests passed. Chrome passed 798 integration and 25 playback
      checks and loaded 242 badges on both the release and the rebuilt branch.
-   - [ ] Separate catalogue and fixture updates from view refreshes.
-     Preserve shared rosters, locks, badges, focus and replay availability.
+   - [x] [Separate catalogue and fixture updates from view refreshes](maintainability.md#catalogue-and-fixture-updates).
+     All 88 local checkpoints matched `v2.1.1`. All 37 focused checks and
+     212 Python tests passed. Chrome passed 804 integration and 25 playback
+     checks and loaded 242 badges on both the release and the rebuilt branch.
    - [ ] Split lineup submission into validation, player collection and
      save decisions for temporary, saved and cup teams.
    - [ ] Simplify lineup editor event handlers. Preserve draft names,

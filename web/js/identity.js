@@ -17,6 +17,13 @@ function teamNameKey(name) {
   return name.trim().normalize("NFC").toLowerCase();
 }
 
+function mergeCatalogueEntry(catalogue, entry) {
+  // Keep the object that linked drafts reference, including its current locks.
+  const existing = catalogue.find(team => team.id === entry.id);
+  if (existing) Object.assign(existing, entry);
+  else catalogue.push(entry);
+}
+
 // Only catalogue IDs can select a file. Never build paths from roster names.
 function badgeFor(id, override) {
   if (override?.startsWith("data:image/png;base64,")) return override;

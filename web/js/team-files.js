@@ -302,9 +302,7 @@ function createTeamFiles(send) {
   function accept(entries) {
     entries.forEach((entry, i) => {
       entry.badge = pendingImport[i].badge;
-      const current = catalogue.find(e => e.id === entry.id);
-      if (current) Object.assign(current, entry);
-      else catalogue.push(entry);
+      mergeCatalogueEntry(catalogue, entry);
     });
     dialog.close();
   }

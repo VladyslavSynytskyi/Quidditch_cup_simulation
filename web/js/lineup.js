@@ -188,9 +188,7 @@ function createLineupEditor(send) {
     if (!saved) return;
     // The cup worker uses null for default artwork. Team files omit that field.
     saved.badge = badge ?? undefined;
-    const existing = catalogue.find(e => e.id === saved.id);
-    if (existing) Object.assign(existing, saved);
-    else catalogue.push(saved);
+    mergeCatalogueEntry(catalogue, saved);
   }
 
   get("rename-team").addEventListener("click", () => {
