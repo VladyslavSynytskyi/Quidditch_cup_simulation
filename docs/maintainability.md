@@ -633,6 +633,32 @@ restored a linked cup after fixture three, then finished a separate
 temporary cup in one command. Responses, errors, lineup links, locks
 and random state matched `v2.1.1` after every request.
 
+### World Cup commands
+
+The [World Cup session](../web/python/world_cup.py) treats `start` with
+no `cupId` as a direct simulation. It keeps the CLI's numbered player
+names. Starting a draft requires its current ID. Passing `null` or the
+ID of an earlier draw cannot start a new cup or bypass a draft edit.
+
+The [session tests](../tests/test_world_cup_session.py) watch the last
+group fixture in a 16-team Canon cup. The bracket appears only after
+`finish-watched` records fixture 24. A request to replay fixture 25
+before it has been played must leave fixture 24 available for replay.
+The lookup counts completed results across rounds in fixture order.
+
+Local complexity fell from 51 to 9 in `_command()`, which went from 98
+to 13 lines. The new helpers peak at 9. The module grew from 237 to
+256 lines. The existing `_update_draw()` and `_fill()` still measure
+17 and 15 respectively.
+
+A local comparison used seeds 0–11 for direct starts and custom draws
+across all six size and rule combinations. Each run watched the last
+group match and first knockout, restored the cup, finished it and
+replayed fixtures across rounds. A separate temporary draw exercised
+group simulation and confirmed discard. All 1,030 responses or errors,
+including 360 rejected requests, matched `v2.1.1`. Team links, locks
+and random state also matched after each request.
+
 ### Dependency checks
 
 At `v2.1.1`, Sigrid reported **Root files → CLI → engine → Root files**.

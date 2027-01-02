@@ -179,8 +179,11 @@ measure and how to verify each change.
      All 86 focused checks and 208 Python tests passed. Chrome passed
      779 integration and 25 playback checks and loaded all 242 badges
      from the rebuilt ZIP.
-   - [ ] Isolate World Cup setup, draw changes and live commands. Keep
-     custom groups, direct starts and cross-round replay in fixture order.
+   - [x] [Separate World Cup setup, draw changes and live commands](maintainability.md#world-cup-commands).
+     All 1,030 requests matched `v2.1.1` across the six World Cup formats.
+     All 88 focused checks and 210 Python tests passed. Chrome passed
+     779 integration and 25 playback checks and loaded all 242 badges
+     from the rebuilt ZIP.
    - [ ] Review the two command paths together. Share matching playback
      rules while keeping cup-specific actions and messages explicit.
    - [ ] Compare complexity and behaviour with the baseline. Run the full

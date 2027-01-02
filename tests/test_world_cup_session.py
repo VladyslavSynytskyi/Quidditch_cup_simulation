@@ -399,6 +399,57 @@ class WorldCupSessionTests(unittest.TestCase):
         self.assertEqual(self.fixture.cup_links, {first["id"]})
         self.assertEqual(random.getstate(), state)
 
+    def test_start_requires_the_current_draw_id_once_setup_has_begun(self):
+        options = dict(size=16, rules="canon")
+        state = random.getstate()
+        with self.assertRaisesRegex(ValueError, "Choose saved teams after the draw"):
+            self.send("start", **options, linkedIds=["country:DNK"])
+        with self.assertRaisesRegex(ValueError, "Set up a World Cup first"):
+            self.send("start", **options, cupId=None)
+        self.assertEqual(random.getstate(), state)
+
+        draft = self.draft()
+        old = draft["cupId"]
+        groups = draft["groups"]
+        groups[0], groups[1] = groups[1], groups[0]
+        changed = self.send("update-draw", cupId=old, groups=groups)
+        state = random.getstate()
+        with self.assertRaisesRegex(ValueError, "Close the current World Cup first"):
+            self.send("start", **options)
+        for stale in (None, old, True):
+            with self.subTest(stale=stale), self.assertRaisesRegex(ValueError, "different World Cup"):
+                self.send("start", cupId=stale)
+        self.assertEqual(self.send("status"), changed)
+        key = changed["cupId"]
+        self.send("start", cupId=key)
+        saved = self.send("export", cupId=key)["snapshot"]
+        self.assertEqual(saved["draw"], "custom")
+        self.assertEqual(saved["lineups"], changed["lineups"])
+        self.assertEqual(random.getstate(), state)
+
+    def test_watched_group_final_opens_knockouts_only_at_full_time(self):
+        key = self.send("start", size=16, rules="canon")["cupId"]
+        for number in (1, 7, 13):
+            self.send("simulate-round", cupId=key, fixtureNumber=number)
+        for number in range(19, 24):
+            self.send("simulate-next", cupId=key, fixtureNumber=number)
+        before = self.send("status")
+        final = dict(cupId=key, fixtureNumber=24)
+        watched = self.send("watch-next", **final)
+        state = random.getstate()
+        self.assertEqual(self.send("status"), before)
+        self.assertEqual(before["stage"], "groups")
+        self.assertEqual(len(before["rounds"]), 4)
+        after = self.send("finish-watched", **final)
+        self.assertEqual(after["stage"], "knockout")
+        self.assertEqual(after["nextFixture"]["fixtureNumber"], 25)
+        with self.assertRaisesRegex(ValueError, "has not been played"):
+            self.send("replay", cupId=key, fixtureNumber=25)
+        self.assertEqual(self.send("replay", **final), watched)
+        self.send("end-replay", **final)
+        self.assertEqual(self.send("status"), after)
+        self.assertEqual(random.getstate(), state)
+
     def test_watch_commits_only_the_pending_fixture_once(self):
         before = self.send("start", size=16, rules="canon")
         key = dict(cupId=before["cupId"], fixtureNumber=1)

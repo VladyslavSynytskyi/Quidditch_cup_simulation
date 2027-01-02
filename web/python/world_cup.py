@@ -133,23 +133,29 @@ class WorldCupSession:
         if action in ("preview", "restore"):
             return self._load_file(request)
         if action == "setup" or (action == "start" and "cupId" not in request):
-            if self.lineups:
-                raise ValueError("Close the current World Cup first.")
-            if request.get("linkedIds", []) != []:
-                raise ValueError("Choose saved teams after the draw.")
-            if action == "start":
-                # Direct simulations retain the CLI's numbered player labels.
-                self._setup(request.get("size"), request.get("rules"), "temporary",
-                            roster_factory=create_random_team)
-                return self._start()
-            self._setup(request.get("size"), request.get("rules"), request.get("mode"))
-            return self._draft()
+            return self._new_cup(request)
         if self.lineups is None:
             raise ValueError("Set up a World Cup first.")
-        if not self.cup:
+        if self.cup is None:
             self._sync_clubs()
         if action == "status":
             return self._summary() if self.cup else self._draft()
+        return self._current_command(action, request)
+
+    def _new_cup(self, request):
+        if self.lineups:
+            raise ValueError("Close the current World Cup first.")
+        if request.get("linkedIds", []) != []:
+            raise ValueError("Choose saved teams after the draw.")
+        size, rules = request.get("size"), request.get("rules")
+        if request["action"] == "start":
+            # Direct simulations retain the CLI's numbered player labels.
+            self._setup(size, rules, "temporary", roster_factory=create_random_team)
+            return self._start()
+        self._setup(size, rules, request.get("mode"))
+        return self._draft()
+
+    def _current_command(self, action, request):
         cup_id = request.get("cupId")
         if type(cup_id) is not int or cup_id != self.cup_id:
             raise ValueError("This request belongs to a different World Cup.")
@@ -158,29 +164,38 @@ class WorldCupSession:
         if self.replaying is not None and action not in ("end-replay", "lineups"):
             raise ValueError("Return to the World Cup before continuing.")
         if action == "discard":
-            if self.cup and self.cup.next_fixture and request.get("confirmed") is not True:
-                raise ValueError("Confirm before abandoning a live World Cup.")
-            self.lineups.release()
-            self.lineups = self.frozen = self.cup = self.rules = self.groups = None
-            return {"cupId": cup_id, "lockedIds": []}
-        if not self.cup:
-            if action == "start":
-                return self._start()
-            if action == "update-draw":
-                return self._update_draw(request.get("groups"), request.get("linkedIds", []))
-            if action in ("fill-empty", "randomise-group"):
-                return self._fill(request)
-            if action == "redraw":
-                if request.get("confirmed") is not True:
-                    raise ValueError("Confirm before replacing the draw.")
-                self._setup(4 * len(self.groups), self.rules, self.lineups.mode)
-                return self._draft()
-            if action in ("choose", "edit"):
-                change = self.lineups.change(request)
-                return {**self._draft(), **change}
-            raise ValueError("Start the World Cup before playing a fixture.")
+            return self._discard(request.get("confirmed"))
+        if self.cup is None:
+            return self._draft_command(action, request)
+        return self._live_command(action, request)
+
+    def _discard(self, confirmed):
+        if self.cup and self.cup.next_fixture and confirmed is not True:
+            raise ValueError("Confirm before abandoning a live World Cup.")
+        self.lineups.release()
+        self.lineups = self.frozen = self.cup = self.rules = self.groups = None
+        return {"cupId": self.cup_id, "lockedIds": []}
+
+    def _draft_command(self, action, request):
+        if action == "start":
+            return self._start()
+        if action == "update-draw":
+            return self._update_draw(request.get("groups"), request.get("linkedIds", []))
+        if action in ("fill-empty", "randomise-group"):
+            return self._fill(request)
+        if action == "redraw":
+            if request.get("confirmed") is not True:
+                raise ValueError("Confirm before replacing the draw.")
+            self._setup(4 * len(self.groups), self.rules, self.lineups.mode)
+            return self._draft()
+        if action in ("choose", "edit"):
+            change = self.lineups.change(request)
+            return {**self._draft(), **change}
+        raise ValueError("Start the World Cup before playing a fixture.")
+
+    def _live_command(self, action, request):
         if action == "lineups":
-            return {"cupId": cup_id, "mode": self.lineups.mode, "lineups": self.frozen}
+            return {"cupId": self.cup_id, "mode": self.lineups.mode, "lineups": self.frozen}
         if action == "export":
             return {"snapshot": snapshot(self.cup, self.lineups.mode, self.frozen,
                                          custom_draw=self.custom_draw)}
@@ -188,48 +203,62 @@ class WorldCupSession:
         number = request.get("fixtureNumber")
         if type(number) is not int or number < 1:
             raise ValueError("Choose a valid fixture number.")
+        if action in ("recording", "replay", "end-replay"):
+            return self._recording_command(action, number)
+        return self._play_fixture(action, number, request.get("confirmed"))
+
+    def _recorded_result(self, number):
+        """Fixture numbers continue across groups and knockout rounds."""
+        index = number - 1
+        for round_ in self.cup.rounds:
+            if index < len(round_.results):
+                return round_.results[index]
+            index -= len(round_.results)
+        raise ValueError("This fixture has not been played.")
+
+    def _recording_command(self, action, number):
         if action == "end-replay":
             if self.replaying != number:
                 raise ValueError("This replay is not active.")
             self.replaying = None
-            return {"cupId": cup_id}
-        if action in ("recording", "replay"):
-            index = number - 1
-            for round_ in self.cup.rounds:
-                if index < len(round_.results):
-                    if action == "replay":
-                        self.replaying = number
-                    return {"cupId": cup_id, "fixtureNumber": number,
-                            "recording": round_.results[index].to_dict()}
-                index -= len(round_.results)
-            raise ValueError("This fixture has not been played.")
+            return {"cupId": self.cup_id}
 
+        result = self._recorded_result(number)
+        if action == "replay":
+            self.replaying = number
+        return {"cupId": self.cup_id, "fixtureNumber": number, "recording": result.to_dict()}
+
+    def _play_fixture(self, action, number, confirmed):
         if not self.cup.next_fixture or number != played(self.cup) + 1:
             raise ValueError("Only the next scheduled fixture can be played.")
         if action == "watch-next":
             self.pending = self.cup.generate_next_result()
-            return {"cupId": cup_id, "fixtureNumber": number, "recording": self.pending.to_dict()}
+            return {"cupId": self.cup_id, "fixtureNumber": number, "recording": self.pending.to_dict()}
         if action == "finish-watched":
             if self.pending is None:
                 raise ValueError("There is no match awaiting full time.")
             # Only the worker's original result can change the table or bracket.
             self.cup.record_result(self.pending)
             self.pending = None
-        elif action == "simulate-next":
+        else:
+            self._simulate(action, confirmed)
+        if not self.cup.next_fixture:
+            self.lineups.unlock()
+        return self._summary()
+
+    def _simulate(self, action, confirmed):
+        if action == "simulate-next":
             self.cup.simulate_next()
         elif action == "simulate-round":
             self.cup.simulate_round()
         elif action == "simulate-groups" and self.cup.stage == "groups":
             self.cup.simulate_group_stage()
         elif action == "finish-cup":
-            if request.get("confirmed") is not True:
+            if confirmed is not True:
                 raise ValueError("Confirm before simulating the remaining fixtures.")
             self.cup.simulate_remaining()
         else:
             raise ValueError("Invalid action for this World Cup stage.")
-        if not self.cup.next_fixture:
-            self.lineups.unlock()
-        return self._summary()
 
     def _load_file(self, request):
         if self.pending is not None or self.replaying is not None:
